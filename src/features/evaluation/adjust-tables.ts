@@ -60,6 +60,7 @@ export const WATER_LIMITS_X_DOSE: Record<Method, [number, number]> = {
   v60: [2, Infinity],
   aeropress: [2, Infinity],
   espresso: [1.5, 3],
+  sifon: [2, Infinity],
 }
 
 /** Bloom mínimo tras acortar (s) */

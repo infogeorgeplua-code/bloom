@@ -17,7 +17,8 @@ export interface TimerRingProps {
    * grams: "Vierte agua hasta" + meta de gramos (num-hero).
    * time: "tiempo total" + tiempo (num-time), para pasos sin meta de gramos.
    */
-  mode: 'grams' | 'time'
+  /** action: texto de acción en el centro ("Agita 10 veces", paso stir). TODO(ds-pendiente): P-29 */
+  mode: 'grams' | 'time' | 'action'
   /** Dato central ya formateado: "45" o "2:47" */
   primary: string
   status?: RingStatus | null
@@ -96,8 +97,10 @@ export function TimerRing({
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="t-caption text-fg-3">{mode === 'grams' ? 'Vierte agua hasta' : 'tiempo total'}</span>
-          {mode === 'grams' ? (
+          {mode === 'action' ? null : <span className="t-caption text-fg-3">{mode === 'grams' ? 'Vierte agua hasta' : 'tiempo total'}</span>}
+          {mode === 'action' ? (
+            <span className="t-title-lg max-w-[80%] text-fg">{primary}</span>
+          ) : mode === 'grams' ? (
             <span className="flex items-baseline gap-1.5 text-fg">
               <span className="t-num-hero">{primary}</span>
               <span className="t-title">g</span>

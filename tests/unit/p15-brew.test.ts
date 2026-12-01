@@ -1,0 +1,204 @@
+import 'fake-indexeddb/auto'
+import Dexie from 'dexie'
+import { afterEach, describe, expect, it } from 'vitest'
+import { SEED, seedRecipe } from '@/lib/recipes'
+import { ambientC, servingPlan } from '@/lib/water-and-serving'
+import { brewWater, fillTemplate, templateVars } from '@/features/brew-mode/water-view'
+import { firstStepText, goalText, stepStartText, stirText, tempText, timedView } from '@/features/brew-mode/step-view'
+import { activeStepAt, nominalEndS } from '@/features/brew-mode/brew-machine'
+import { BloomDB, ensureSeed } from '@/lib/offline-db'
+import { getRecipeVersion, saveBrewSession, saveBaseBlend } from '@/lib/library-db'
+import type { Method } from '@/lib/schemas/recipe-seed'
+
+const water = (id: string, preferredBlendId: string | null = null) => {
+  const r = seedRecipe(id)!
+  return brewWater({
+    method: r.method,
+    params: r.params,
+    blends: SEED.waterBlends,
+    sources: SEED.waterSources,
+    defaults: SEED.waterPlanDefaults as Record<Method, never[]>,
+    preferredBlendId,
+    cups: 1,
+  })
+}
+
+describe('agua total y mezcla (spec P-15 §4.2, D-22)', () => {
+  it('Simpo Brew con Dasani: 490 g = 436 g de Dasani + 54 g de Tesalia', () => {
+    const w = water('simpo-brew@1', 'simpo-dasani')
+    expect(w.plan?.kettleTotalG).toBe(490)
+    expect(w.split).toEqual({ baseLabel: 'Dasani', baseG: 436, tesaliaG: 54 })
+    expect(w.options.map((o) => o.baseLabel)).toEqual(['Dasani', 'Splendor'])
+  })
+  it('Simpo Brew con Splendor: 490 g = 475 g de Splendor + 15 g de Tesalia', () => {
+    expect(water('simpo-brew@1', 'simpo-splendor').split).toEqual({ baseLabel: 'Splendor', baseG: 475, tesaliaG: 15 })
+  })
+  it('una base que la receta no acepta cae en su primera mezcla', () => {
+    expect(water('simpo-brew@1', 'otra').blendId).toBe('simpo-dasani')
+  })
+  it.each([
+    ['video-16-240@1', 490, 0],
+    ['kasuya-46@1', 550, 0],
+    ['kasuya-multipour@1', 550, 0],
+    ['sifon-bluebottle@1', 400, 200],
+  ])('%s: hervidor %i g, aparte %i g', (id, kettle, separate) => {
+    const w = water(id)
+    expect(w.plan?.kettleTotalG).toBe(kettle)
+    expect(w.plan?.separateG).toBe(separate)
+    expect(w.split).toBeNull()
+  })
+  it('espresso no tiene plan de agua (la caldera no sale del hervidor)', () => {
+    expect(water('base-espresso@1').plan).toBeNull()
+  })
+  it('la plantilla del primer paso prep se llena con la mezcla elegida', () => {
+    const step = seedRecipe('simpo-brew@1')!.params.steps[0]!
+    expect(fillTemplate(step.instruction!, templateVars(water('simpo-brew@1', 'simpo-dasani')))).toBe(
+      'Mezcla 436 g de Dasani y 54 g de Tesalia (490 g). Calienta a 92 °C.',
+    )
+    expect(fillTemplate(step.instruction!, templateVars(water('simpo-brew@1', 'simpo-splendor')))).toMatch(/^Mezcla 475 g de Splendor y 15 g de Tesalia \(490 g\)/)
+  })
+  it('sin dato, el placeholder queda tal cual: nunca se inventa', () => {
+    expect(fillTemplate('Usa {blend.base.g} g', {})).toBe('Usa {blend.base.g} g')
+  })
+})
+
+describe('plan de servicio de Simpo Brew en noviembre en Salinas (spec P-15 §6.3)', () => {
+  it('40 + 70 + 70 ml a los min 1, 4 y 7; ideal 70 / 67 / 64 °C; jarra ~80/76/71 y taza ~76/72/67', () => {
+    const p = seedRecipe('simpo-brew@1')!.params
+    const plan = servingPlan({ method: 'v60', beverageG: null, waterG: p.waterG, doseG: p.doseG, tiempos: 3, firstMl: 40, cupMaxMl: 78, ambientC: ambientC('salinas', 10) })!
+    expect(plan.times.map((t) => [t.atMin, t.ml, t.targetC, t.jarraC, t.cupC])).toEqual([
+      [1, 40, 70, 80, 76],
+      [4, 70, 67, 76, 72],
+      [7, 70, 64, 71, 67],
+    ])
+  })
+})
+
+describe('Brew Mode con la spec P-15 (§5.3, D-25)', () => {
+  it('un solo tiempo por paso y una sola meta', () => {
+    const p = seedRecipe('simpo-brew@1')!.params
+    expect(p.steps.map(stepStartText)).toEqual([null, null, '0:00', '0:45', '1:05', '1:25', '1:40'])
+    expect(goalText(p)).toBe('Termina antes de 2:00')
+    expect(goalText(seedRecipe('sifon-hario@1')!.params)).toBeNull()
+  })
+
+  it('cuenta regresiva con el texto del primer paso con tiempo', () => {
+    expect(firstStepText(seedRecipe('simpo-brew@1')!.params, 'v60')).toBe('Primer paso: vierte 45 g de agua a 92 °C')
+    expect(firstStepText(seedRecipe('sifon-bluebottle@1')!.params, 'sifon')).toBe('Primer paso: agrega el café')
+    expect(firstStepText(seedRecipe('sifon-hario@1')!.params, 'sifon')).toBe('Primer paso: remueve')
+  })
+
+  it('temperatura con rango y punto cuando no hay un valor único', () => {
+    expect(tempText(seedRecipe('sifon-bluebottle@1')!.params)).toBe('85–90,5 °C en la cámara superior')
+    expect(tempText(seedRecipe('sifon-hario@1')!.params)).toBeNull()
+    expect(tempText(seedRecipe('simpo-brew@1')!.params)).toBe('92 °C')
+  })
+
+  it('stir: "Agita 10 veces" con conteo; sin conteo, la técnica corta', () => {
+    const bb = seedRecipe('sifon-bluebottle@1')!.params
+    expect(stirText(bb.steps.find((s) => s.id === 'bb-stir')!)).toBe('Agita 10 veces')
+    expect(stirText(bb.steps.find((s) => s.id === 'bb-add')!)).toBe('Agrega los 20 g y sumérgelos con la paleta.')
+    const v = timedView(bb, 75_000, 'sifon')
+    expect(v.ring).toMatchObject({ mode: 'action', primary: 'Agita 10 veces' })
+  })
+
+  it('último paso con endS null: tiempo total corriendo y sin "En la ventana objetivo"', () => {
+    const ha = seedRecipe('sifon-hario@1')!.params
+    const v = timedView(ha, 200_000, 'sifon')
+    expect(v.isLast).toBe(true)
+    expect(v.ring).toMatchObject({ mode: 'time', primary: '3:20', durationMs: 0 })
+    expect(v.status).toBeNull()
+    expect(activeStepAt(ha, 200_000).kind).toBe('step') // nunca "hold" ni avanza solo (D-17)
+    expect(nominalEndS(ha)).toBe(70)
+  })
+
+  it('con totales publicados, el último paso sigue mostrando la ventana objetivo', () => {
+    expect(timedView(seedRecipe('simpo-brew@1')!.params, 110_000, 'v60').status).toEqual({ kind: 'inWindow' })
+  })
+})
+
+describe('Dexie v3 (spec P-15 §7; choques C y E)', () => {
+  let db: BloomDB | null = null
+  afterEach(() => db?.close())
+
+  it('una base v2 de la fase 3 con brews migra a v3 sin perder nada y con los ids nuevos', async () => {
+    const name = `bloom-v3-${Date.now()}`
+    const old = new Dexie(name)
+    old.version(2).stores({
+      recipes: 'id, recipeId, method, source, coffeeId',
+      activeBrew: 'id',
+      brewSessions: 'id, versionId, finishedAtEpochMs, syncState, coffeeId, bagId',
+      syncQueue: '++seq, createdAtEpochMs',
+      meta: 'key',
+      coffees: 'id, createdAtEpochMs',
+      bags: 'id, coffeeId, status',
+      stockAdjustments: 'id, bagId',
+    })
+    const legacy = { ...seedRecipe('base-v60@1')!, id: 'v60-base-v1', recipeId: 'v60-base', source: 'seed', origin: undefined, retired: undefined, status: 'locked', createdAtEpochMs: 5 }
+    const derived = { ...legacy, id: 'ajustada', number: 2, parentVersionId: 'v60-base-v1', source: 'engine', status: 'active' }
+    await old.table('recipes').bulkPut([legacy, derived])
+    await old.table('brewSessions').bulkPut([
+      { id: 'b1', versionId: 'v60-base-v1', method: 'v60', coffeeId: null, bagId: null, startedAtEpochMs: 1, finishedAtEpochMs: 2, gramsUsed: 15, durationS: 170, outcome: 'completed', rating: 3, symptoms: [], notes: null, syncState: 'synced' },
+      { id: 'b2', versionId: 'ajustada', method: 'v60', coffeeId: null, bagId: null, startedAtEpochMs: 3, finishedAtEpochMs: 4, gramsUsed: 15, durationS: 170, outcome: 'completed', rating: 4, symptoms: [], notes: null, syncState: 'local' },
+    ])
+    await old.table('coffees').put({ id: 'c1', name: 'Finca', createdAtEpochMs: 1, archived: false })
+    await old.table('syncQueue').add({ op: { table: 'recipe_versions', id: 'v60-base-v1' }, createdAtEpochMs: 1, attempts: 0 })
+    await old.table('meta').put({ key: 'seedVersion', value: '2' })
+    old.close()
+
+    db = new BloomDB(name)
+    expect(await db.recipes.get('v60-base-v1')).toBeUndefined()
+    expect(await db.recipes.get('base-v60@1')).toMatchObject({ recipeId: 'base-v60', origin: 'sistema', retired: false, status: 'locked' })
+    expect(await db.recipes.get('ajustada')).toMatchObject({ parentVersionId: 'base-v60@1', recipeId: 'base-v60', origin: 'motor' })
+    expect((await db.brewSessions.get('b1'))?.versionId).toBe('base-v60@1')
+    expect(await db.brewSessions.count()).toBe(2)
+    expect(await db.coffees.count()).toBe(1)
+    expect((await db.syncQueue.toArray())[0]?.op).toEqual({ table: 'recipe_versions', id: 'base-v60@1' })
+    expect((await db.meta.get('defaultRecipeByMethod'))?.value).toEqual(SEED.defaultRecipeByMethod)
+
+    // El seed v2 (versión 3) se carga, conserva el bloqueo y el brew viejo apunta a una versión que existe
+    await ensureSeed(db, 99)
+    expect(await db.recipes.count()).toBe(10) // 9 del seed + la ajustada
+    expect((await db.recipes.get('base-v60@1'))?.status).toBe('locked')
+    for (const b of await db.brewSessions.toArray()) expect(await getRecipeVersion(db, b.versionId)).not.toBeNull()
+    expect((await db.water.toArray()).map((w) => w.id)).toEqual(expect.arrayContaining(['blend:simpo-dasani', 'src:tesalia']))
+  })
+
+  it('el brew guarda la mezcla usada ("Base de hoy")', async () => {
+    db = new BloomDB(`bloom-blend-${Date.now()}`)
+    await ensureSeed(db, 1)
+    await saveBaseBlend(db, 'simpo-splendor')
+    const base = { method: 'v60' as const, coffeeId: null, bagId: null, startedAtEpochMs: 1, finishedAtEpochMs: 2, gramsUsed: 15, durationS: 100, outcome: 'completed' as const, rating: null, symptoms: [], notes: null, syncState: 'local' as const }
+    await saveBrewSession(db, { ...base, id: 's1', versionId: 'simpo-brew@1' })
+    await saveBrewSession(db, { ...base, id: 's2', versionId: 'kasuya-46@1' })
+    expect((await db.brewSessions.get('s1'))?.waterBlendId).toBe('simpo-splendor')
+    expect((await db.brewSessions.get('s2'))?.waterBlendId).toBeNull()
+  })
+})
+
+describe('R0 y copia por café (spec P-15 §2.2; choque J)', () => {
+  let db: BloomDB | null = null
+  afterEach(() => db?.close())
+
+  it('el Recomendado preparado con un café usa una copia del café; la plantilla no cambia', async () => {
+    const { createCoffee, coffeeHistoryVersion, templateVersionForCoffee } = await import('@/lib/library-db')
+    const { evaluateBrew } = await import('@/lib/evaluation-db')
+    db = new BloomDB(`bloom-r0-${Date.now()}`)
+    await ensureSeed(db, 1)
+    const coffeeId = await createCoffee(db, { name: 'Finca', roaster: null, originCountry: null, variety: null, process: null, roastLevel: null, roastDateISO: null, altitudeM: null }, 250, 1)
+    const coffee = (await db.coffees.get(coffeeId))!
+    expect(await coffeeHistoryVersion(db, coffeeId, 'v60')).toBeNull() // sin historial → Recomendado
+
+    const simpo = seedRecipe('simpo-brew@1')!
+    const copyId = await templateVersionForCoffee(db, coffee, simpo, 2)
+    expect(await db.recipes.get(copyId)).toMatchObject({ coffeeId, parentVersionId: 'simpo-brew@1', origin: 'autor', params: simpo.params })
+    expect(await templateVersionForCoffee(db, coffee, simpo, 3)).toBe(copyId) // reusa la copia
+
+    const base = { method: 'v60' as const, coffeeId: null, bagId: null, startedAtEpochMs: 4, finishedAtEpochMs: 5, gramsUsed: 15, durationS: 100, outcome: 'completed' as const, rating: null, symptoms: [], notes: null, syncState: 'local' as const }
+    await saveBrewSession(db, { ...base, id: 's1', versionId: copyId })
+    expect((await db.brewSessions.get('s1'))).toMatchObject({ coffeeId, waterBlendId: 'simpo-dasani' }) // el stock descuenta
+    await evaluateBrew(db, { sessionId: 's1', rating: 4, symptoms: [], notes: null, todayISO: '2026-11-29' })
+    expect((await coffeeHistoryVersion(db, coffeeId, 'v60'))?.id).toBe(copyId) // ahora R0 → tu historial
+    expect((await db.recipes.get('simpo-brew@1'))?.params).toEqual(simpo.params) // la plantilla no se tocó
+  })
+})

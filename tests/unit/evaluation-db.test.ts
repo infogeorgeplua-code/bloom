@@ -133,32 +133,32 @@ describe('recetas base (seed) y motor anterior', () => {
   it('evaluar una receta base crea versiones dentro de la misma receta', async () => {
     fresh()
     await ensureSeed(db, 1)
-    const r = await brewAndRate('v60-base-v1', 2, ['muy_intenso'])
+    const r = await brewAndRate('base-v60@1', 2, ['muy_intenso'])
     if (r?.outcome.kind !== 'propose') throw new Error('se esperaba propuesta')
     const v2 = await acceptProposal(db, { base: r.outcome.base, changes: r.outcome.changes, meta: r.outcome.meta })
-    expect(await db.recipes.get(v2)).toMatchObject({ recipeId: 'v60-base', number: 2, params: { waterG: 250 } })
-    expect((await nextVersionFor(db, 'v60-base-v1'))?.id).toBe(v2)
+    expect(await db.recipes.get(v2)).toMatchObject({ recipeId: 'base-v60', number: 2, params: { waterG: 250 } })
+    expect((await nextVersionFor(db, 'base-v60@1'))?.id).toBe(v2)
   })
 
   it('receta base preparada sin pasar por el Home (seed aún no en IndexedDB): la propuesta es V2 y gana después', async () => {
     fresh()
-    const r = await brewAndRate('v60-base-v1', 3, ['falta_dulzor'])
+    const r = await brewAndRate('base-v60@1', 3, ['falta_dulzor'])
     expect(r?.nextNumber).toBe(2)
     if (r?.outcome.kind !== 'propose') throw new Error('se esperaba propuesta')
     const v2 = await acceptProposal(db, { base: r.outcome.base, changes: r.outcome.changes, meta: r.outcome.meta, nowEpochMs: 5 })
     expect((await db.recipes.get(v2))?.number).toBe(2)
     await db.meta.delete('seedVersion') // simula una actualización del seed
     await ensureSeed(db, 999)
-    expect((await nextVersionFor(db, 'v60-base-v1'))?.id).toBe(v2)
+    expect((await nextVersionFor(db, 'base-v60@1'))?.id).toBe(v2)
   })
 
   it('actualizar el seed conserva el bloqueo y la fecha de una receta base', async () => {
     fresh()
     await ensureSeed(db, 1)
-    await lockVersion(db, 'v60-base-v1', 7)
+    await lockVersion(db, 'base-v60@1', 7)
     await db.meta.delete('seedVersion')
     await ensureSeed(db, 999)
-    expect(await db.recipes.get('v60-base-v1')).toMatchObject({ status: 'locked', lockedAtEpochMs: 7, createdAtEpochMs: 1 })
+    expect(await db.recipes.get('base-v60@1')).toMatchObject({ status: 'locked', lockedAtEpochMs: 7, createdAtEpochMs: 1 })
   })
 
   it('una V1 del motor P-14 sin evaluar no se reutiliza; con brews evaluados sí', async () => {
@@ -173,7 +173,7 @@ describe('recetas base (seed) y motor anterior', () => {
 describe('evaluación pendiente en Home', () => {
   it('el último brew sin evaluar de las últimas 24 h', async () => {
     fresh()
-    const s = session('v60-base-v1')
+    const s = session('base-v60@1')
     await saveBrewSession(db, s)
     expect((await pendingEvaluation(db, s.finishedAtEpochMs + 1000))?.id).toBe(s.id)
     expect(await pendingEvaluation(db, s.finishedAtEpochMs + 25 * 3_600_000)).toBeNull()

@@ -12,7 +12,10 @@ import { getDb } from '@/lib/offline-db'
 import type { RecipeVersion } from '@/lib/schemas/recipe-seed'
 import { COUNTDOWN_MS, currentElapsed, restore } from './brew-machine'
 import { useBrewStore } from './brew-store'
-import { firstStepText, timedView } from './step-view'
+import { firstStepText, tempValue, timedView } from './step-view'
+import { brewWater } from './water-view'
+import { SEED } from '@/lib/recipes'
+import { getWaterSetup, saveBaseBlend } from '@/lib/library-db'
 import { useBrewRuntime } from './useBrewRuntime'
 import { Countdown } from './screens/Countdown'
 import { Paused } from './screens/Paused'
@@ -28,6 +31,24 @@ export function BrewMode({ recipe }: { recipe: RecipeVersion }) {
   const state = useBrewStore((s) => s.state)
   const now = useBrewStore((s) => s.nowEpochMs)
   const dispatch = useBrewStore((s) => s.dispatch)
+  // "Base de hoy" (spec P-15 §4.3): se recuerda entre brews
+  const [baseBlendId, setBaseBlendId] = useState<string | null>(null)
+  useEffect(() => {
+    void getWaterSetup(getDb()).then((w) => setBaseBlendId(w.baseBlendId))
+  }, [])
+  const water = brewWater({
+    method: recipe.method,
+    params: recipe.params,
+    blends: SEED.waterBlends,
+    sources: SEED.waterSources,
+    defaults: SEED.waterPlanDefaults,
+    preferredBlendId: baseBlendId,
+    cups: SEED.servingDefaults.personas,
+  })
+  const chooseBlend = (id: string) => {
+    setBaseBlendId(id)
+    void saveBaseBlend(getDb(), id)
+  }
 
   // Cargar o retomar (SDD §3.4)
   useEffect(() => {
@@ -81,12 +102,21 @@ export function BrewMode({ recipe }: { recipe: RecipeVersion }) {
   switch (state.status) {
     case 'idle':
     case 'preview':
-      screen = <Preview recipe={recipe} onBack={goHome} onStart={() => dispatch({ type: 'START', nowEpochMs: nowMs() })} />
+      screen = (
+        <Preview
+          recipe={recipe}
+          water={water}
+          onChooseBlend={chooseBlend}
+          onBack={goHome}
+          onStart={() => dispatch({ type: 'START', nowEpochMs: nowMs() })}
+        />
+      )
       break
     case 'prep':
       screen = (
         <PrepStep
           recipe={recipe}
+          water={water}
           prepIndex={state.prepIndex}
           onClose={() => setExitOpen(true)}
           onDone={() => dispatch({ type: 'PREP_DONE', nowEpochMs: nowMs() })}
@@ -171,7 +201,7 @@ export function BrewMode({ recipe }: { recipe: RecipeVersion }) {
         totalText={formatDuration((state.finishedElapsedMs ?? 0) / 1000)}
         coffeeG={formatNumber(p.doseG)}
         waterG={formatNumber(p.waterG)}
-        tempC={formatNumber(p.tempC)}
+        tempC={tempValue(p)}
         onEvaluate={() => state.sessionId && router.push(`/evaluar?s=${encodeURIComponent(state.sessionId)}`)}
         onLater={goHome}
       />

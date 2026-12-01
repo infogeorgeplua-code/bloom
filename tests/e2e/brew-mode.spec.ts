@@ -25,9 +25,11 @@ test.describe('Brew Mode', () => {
   })
 
   test('V60 completo: vista previa → prep → 3-2-1 → pasos → "Terminar brew" → resumen → Home', async ({ page }) => {
+    // Id del seed v1: sigue abriendo la base V60 (alias, choque E)
     await page.goto('/brew-mode/v60-base-v1')
-    await expect(page.getByText('Tiempo objetivo')).toBeVisible()
-    await expect(page.getByText('2:40 – 3:00').first()).toBeVisible()
+    await expect(page.getByText('Termina antes de 3:00')).toBeVisible()
+    // D-25: un solo tiempo por paso, nunca rangos
+    await expect(page.getByText('0:45 – 1:10')).toHaveCount(0)
     await expect(page.getByRole('list', { name: 'Pasos de la receta' }).getByRole('listitem')).toHaveCount(6)
 
     await page.getByRole('button', { name: 'Empezar' }).click()
@@ -69,7 +71,7 @@ test.describe('Brew Mode', () => {
 
     // El Home refleja el brew recién terminado
     await expect(page.getByRole('heading', { name: '¿Qué preparamos?' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'V60 · receta base' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Base Bloom V60' })).toBeVisible()
     await expect(page.getByText('100% del mes')).toBeVisible()
   })
 

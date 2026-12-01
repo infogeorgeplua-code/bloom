@@ -548,6 +548,8 @@ wcc.coffee ↗
 
 ### 3.20 `StepTimeline` (resumen de pasos antes de empezar)
 
+> **D-25 (29 nov 2026):** la segunda línea de cada fila muestra solo el inicio del paso ("0:45"), nunca la ventana; la meta de la receta es una sola ("Termina antes de 2:00"), también en la barra `brew` ("META 2:00", o "—" si la fuente no publica tiempo total).
+
 - Filas: número + nombre del paso (`body` 500) · meta acumulada (`num-md`) · ventana de tiempo (`caption` mono `--text-3`).
 - Pasos de preparación: ícono `list-checks`, sin meta ni ventana, texto `caption` "Preparación".
 - Barra vertical de 1.5 px conectando ícono de cada paso.

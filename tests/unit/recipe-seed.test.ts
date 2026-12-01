@@ -1,66 +1,137 @@
 import { describe, expect, it } from 'vitest'
 import seedJson from '@/data/recipes.seed.json'
-import { SEED, seedRecipe } from '@/lib/recipes'
-import { RecipeParams, RecipeSeedFile } from '@/lib/schemas/recipe-seed'
+import seedV2Original from '../../docs/recipes.seed.v2.json'
+import { RecipeSeedFile, RecipeVersion, METHODS } from '@/lib/schemas/recipe-seed'
+import {
+  LEGACY_SEED_IDS,
+  PRERENDER_IDS,
+  SEED,
+  SEED_VERSION,
+  brewHref,
+  recommendedRecipe,
+  seedRecipe,
+  seedRecipes,
+  systemRecipe,
+} from '@/lib/recipes'
+import { SEED_COPY } from '@/lib/seed-copy'
 
-describe('recipes.seed.json', () => {
-  it('valida con Zod y trae las 3 recetas de product §9', () => {
+const strip = <T extends { _meta?: unknown }>(j: T) => {
+  const { _meta, ...rest } = j
+  void _meta
+  return rest
+}
+
+describe('seed de recetas v2 (spec P-15, D-24)', () => {
+  it('valida con el esquema Zod y trae las 9 recetas', () => {
     expect(() => RecipeSeedFile.parse(seedJson)).not.toThrow()
-    expect(SEED.recipes.map((r) => r.method)).toEqual(['v60', 'aeropress', 'espresso'])
+    expect(SEED.recipes).toHaveLength(9)
   })
 
-  it('V60: 15 g / 240 g / 92 °C, 2:40–3:00 y ventanas de product §9 (P-20)', () => {
-    const p = seedRecipe('v60-base-v1')!.params
-    expect([p.doseG, p.waterG, p.tempC, p.totalMinS, p.totalMaxS]).toEqual([15, 240, 92, 160, 180])
-    expect(p.grind).toEqual({ descriptor: 'media-fina', clicks: 18 })
-    const timed = p.steps.filter((s) => s.type !== 'prep').map((s) => [s.name, s.targetG, s.startS, s.endS])
-    expect(timed).toEqual([
-      ['Bloom', 45, 0, 40],
-      ['Primer vertido', 140, 45, 70],
-      ['Segundo vertido', 200, 90, 110],
-      ['Vertido final', 240, 130, 150],
-      ['Decantación', null, 150, 180],
-    ])
-    expect(p.steps[0]!.type).toBe('prep')
+  it('es el archivo de George sin un solo número cambiado: solo _meta.version pasa a "3"', () => {
+    expect(SEED_VERSION).toBe('3')
+    expect(strip(seedJson as never)).toEqual(strip(seedV2Original as never))
   })
 
-  it('AeroPress: 15 g / 200 g / 88 °C, 2:00–2:20', () => {
-    const p = seedRecipe('aeropress-base-v1')!.params
-    expect([p.doseG, p.waterG, p.tempC, p.totalMinS, p.totalMaxS]).toEqual([15, 200, 88, 120, 140])
-    expect(p.steps.filter((s) => s.type !== 'prep').map((s) => [s.targetG, s.startS, s.endS])).toEqual([
-      [30, 0, 20],
-      [200, 30, 50],
-      [null, 50, 90],
-      [null, 90, 120],
-    ])
-  })
-
-  it('Espresso: 18 g / 36 g / 93 °C, 27–32 s, dos prep y aviso de calibración', () => {
-    const p = seedRecipe('espresso-base-v1')!.params
-    expect([p.doseG, p.waterG, p.tempC, p.totalMinS, p.totalMaxS]).toEqual([18, 36, 93, 27, 32])
-    expect(p.steps.filter((s) => s.type === 'prep')).toHaveLength(2)
-    expect(p.warnings[0]).toMatch(/calibración/)
-    expect(p.steps.find((s) => s.id === 'esp-pre')!.optional).toBe(true)
-  })
-
-  it('todos los pasos con tiempo tienen propósito (P-13 resuelto) y nunca "gr" ni "vertir"', () => {
+  it('ids únicos, ventanas en orden, metas acumuladas monótonas y la última meta = agua', () => {
+    const ids = new Set<string>()
     for (const r of SEED.recipes) {
-      for (const s of r.params.steps.filter((x) => x.type !== 'prep')) expect(s.purpose, s.id).toBeTruthy()
-      const text = JSON.stringify(r)
-      expect(text).not.toMatch(/\bgr\b|vertir|Blooming/)
+      expect(ids.has(r.id)).toBe(false)
+      ids.add(r.id)
+      const timed = r.params.steps.filter((s) => s.type !== 'prep')
+      let lastEnd = 0
+      let lastTarget = 0
+      timed.forEach((s, i) => {
+        expect(s.startS!).toBeGreaterThanOrEqual(lastEnd)
+        if (s.endS === null) expect(i).toBe(timed.length - 1) // endS null solo en el último (P-15 §5.1)
+        lastEnd = s.endS ?? s.startS!
+        if (s.targetG !== null) {
+          expect(s.targetG).toBeGreaterThan(lastTarget)
+          lastTarget = s.targetG
+        }
+        if (s.type === 'stir') expect(s.targetG).toBeNull()
+      })
+      if (r.method !== 'espresso' && lastTarget) expect(lastTarget).toBe(r.params.waterG)
+      expect((r.params.totalMinS === null) === (r.params.totalMaxS === null)).toBe(true)
     }
   })
 
-  it('rechaza ventanas solapadas, metas que bajan y prep después de un paso con tiempo', () => {
-    const base = structuredClone(seedRecipe('v60-base-v1')!.params)
-    const overlap = structuredClone(base)
-    overlap.steps[2]!.startS = 30
-    expect(RecipeParams.safeParse(overlap).success).toBe(false)
-    const down = structuredClone(base)
-    down.steps[3]!.targetG = 100
-    expect(RecipeParams.safeParse(down).success).toBe(false)
-    const prepLate = structuredClone(base)
-    prepLate.steps.push({ ...base.steps[0]!, id: 'late' })
-    expect(RecipeParams.safeParse(prepLate).success).toBe(false)
+  it('cada método tiene su Recomendado y existe (D-19)', () => {
+    expect(recommendedRecipe('v60')?.id).toBe('simpo-brew@1')
+    expect(recommendedRecipe('aeropress')?.id).toBe('base-aeropress@1')
+    expect(recommendedRecipe('espresso')?.id).toBe('base-espresso@1')
+    expect(recommendedRecipe('sifon')?.id).toBe('sifon-bluebottle@1')
+    for (const m of METHODS) expect(systemRecipe(m)).not.toBeNull()
+    expect(systemRecipe('v60')?.id).toBe('base-v60@1') // la base V60 sigue como una receta más
+    expect(systemRecipe('sifon')?.id).toBe('sifon-bluebottle@1') // sifón no tiene base del sistema
+  })
+
+  it('Simpo Brew: 15 g / 240 g / 92 °C, termina antes de 2:00, dos mezclas (D-19)', () => {
+    const s = seedRecipe('simpo-brew@1')!
+    expect(s).toMatchObject({ origin: 'autor', author: { name: 'George' }, name: 'Simpo Brew' })
+    expect(s.params).toMatchObject({ doseG: 15, waterG: 240, tempC: 92, totalMaxS: 120, waterBlendIds: ['simpo-dasani', 'simpo-splendor'] })
+    expect(s.params.steps.filter((x) => x.targetG).map((x) => [x.startS, x.targetG])).toEqual([[0, 45], [45, 150], [85, 240]])
+  })
+
+  it('Hario: sin temperatura ni tiempo total publicados y último paso abierto', () => {
+    const h = seedRecipe('sifon-hario@1')!
+    expect(h.params).toMatchObject({ tempC: null, totalMinS: null, totalMaxS: null, tempPoint: 'esfera_inferior' })
+    expect(h.params.steps.at(-1)?.endS).toBeNull()
+  })
+
+  it('las recetas de autor tienen nombre y autor', () => {
+    for (const r of SEED.recipes.filter((x) => x.origin === 'autor')) expect(r.author?.name).toBeTruthy()
+  })
+})
+
+describe('ids del seed v1 (choque E)', () => {
+  it('los ids viejos resuelven a la receta nueva y sus URLs siguen prerenderizadas', () => {
+    expect(seedRecipe('v60-base-v1')?.id).toBe('base-v60@1')
+    expect(seedRecipe('aeropress-base-v1')?.id).toBe('base-aeropress@1')
+    expect(seedRecipe('espresso-base-v1')?.id).toBe('base-espresso@1')
+    for (const old of Object.keys(LEGACY_SEED_IDS)) expect(PRERENDER_IDS).toContain(old)
+    expect(brewHref('v60-base-v1')).toBe('/brew-mode/base-v60%401')
+    expect(brewHref('simpo-brew@1')).toBe('/brew-mode/simpo-brew%401')
+    expect(brewHref('uuid-de-motor')).toBe('/brew?v=uuid-de-motor')
+  })
+})
+
+describe('capa de textos del seed (choque F)', () => {
+  const texts = seedRecipes().flatMap((r) => r.params.steps.flatMap((s) => [s.purpose, s.technique, s.instruction, s.name])).filter(Boolean) as string[]
+
+  it('solo cambia texto: los números de cada paso son los del seed de George', () => {
+    for (const r of seedRecipes()) {
+      const original = SEED.recipes.find((x) => x.id === r.id)!
+      expect(r.params.steps.map((s) => [s.id, s.type, s.targetG, s.startS, s.endS, s.count])).toEqual(
+        original.params.steps.map((s) => [s.id, s.type, s.targetG, s.startS, s.endS, s.count]),
+      )
+      expect(() => RecipeVersion.parse(r)).not.toThrow()
+    }
+    for (const [rid, steps] of Object.entries(SEED_COPY)) {
+      const r = seedRecipe(rid)!
+      for (const sid of Object.keys(steps)) expect(r.params.steps.some((s) => s.id === sid)).toBe(true)
+    }
+  })
+
+  it('P-27: la técnica de las recetas base dice qué se mueve', () => {
+    const base = seedRecipe('base-v60@1')!.params.steps
+    expect(base.find((s) => s.id === 'v60-bloom')?.technique).toBe('Vierte en espiral rápida y gira suavemente el dripper 3 veces.')
+    const aero = seedRecipe('base-aeropress@1')!.params.steps
+    expect(aero.find((s) => s.id === 'aero-bloom')?.technique).toBe('Remueve el café con la paleta 5 veces.')
+  })
+
+  it('P-13: los pasos con tiempo de AeroPress tienen propósito', () => {
+    for (const s of seedRecipe('base-aeropress@1')!.params.steps.filter((x) => x.type !== 'prep')) expect(s.purpose).toBeTruthy()
+  })
+
+  it('sin promesas sensoriales en las recetas base, nunca "gr" ni "vertir"', () => {
+    for (const rid of ['base-v60@1', 'base-aeropress@1']) {
+      for (const s of seedRecipe(rid)!.params.steps) {
+        expect(s.purpose ?? '').not.toMatch(/mejora el dulzor|profundidad|mayor claridad|más claridad|retrogusto|cuerpo y dulzor/i)
+      }
+    }
+    for (const t of texts) {
+      expect(t).not.toMatch(/\bgr\b/)
+      expect(t).not.toMatch(/vertir/i)
+    }
   })
 })

@@ -21,6 +21,7 @@ import { ensureSeed, getDb, type BrewSessionRecord } from '@/lib/offline-db'
 import { brewHref } from '@/lib/recipes'
 import type { RecipeParams, RecipeVersion } from '@/lib/schemas/recipe-seed'
 import { formatShare, METHOD_LABEL, monthlyStats, startOfMonth, type MonthlyStats } from './monthly-stats'
+import { tempValue } from '@/features/brew-mode/step-view'
 
 /** Lo que muestra la tarjeta "Tu café habitual" */
 type Hero =
@@ -47,7 +48,7 @@ function dateLabel(now: number): string {
 const heroParams = (p: RecipeParams): HeroParam[] => [
   { value: formatNumber(p.doseG), unit: 'g', label: 'Café' },
   { value: formatNumber(p.waterG), unit: 'g', label: 'Agua' },
-  { value: formatNumber(p.tempC), unit: '°C', label: 'Temp.' },
+  { value: tempValue(p), unit: '°C', label: 'Temp.' },
   { value: formatRatio(p.waterG, p.doseG), label: 'Ratio' },
 ]
 

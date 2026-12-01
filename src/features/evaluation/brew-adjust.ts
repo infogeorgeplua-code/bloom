@@ -86,6 +86,8 @@ export function materialize(c: Candidate, half: boolean, params: RecipeParams, c
   const k = half ? HALF_STEP_FACTOR : 1
   switch (c.variable) {
     case 'tempC': {
+      // Sin temperatura publicada no hay de dónde ajustar
+      if (params.tempC === null) return null
       const after = params.tempC + c.delta * k
       // Fuera del rango del método o sobre la ebullición local: no aplica
       if (clampTempC(after, ctx.method, ctx.prepAltitudeM).tempC !== after) return null
@@ -149,8 +151,8 @@ export function applyChanges(params: RecipeParams, changes: AdjustChange[], meth
       const i = p.steps.findIndex((s) => s.id === c.stepId)
       p = {
         ...p,
-        totalMinS: p.totalMinS + shift,
-        totalMaxS: p.totalMaxS + shift,
+        totalMinS: p.totalMinS === null ? null : p.totalMinS + shift,
+        totalMaxS: p.totalMaxS === null ? null : p.totalMaxS + shift,
         steps: p.steps.map((s, k) => {
           if (k < i || s.startS === null || s.endS === null) return s
           if (k === i) return { ...s, endS: s.endS + shift }

@@ -12,7 +12,9 @@ export interface GrinderPreset {
   maxClicks: number
   clicksPerStep: number
   /** Rango recomendado por método; `inferido` cuando el fabricante no lo da */
-  ranges: Record<Method, { min: number; max: number; status: 'observado' | 'inferido' }>
+  /** Sifón: el fabricante no lo da y aún no hay calibración (P-15c) */
+  ranges: Record<Exclude<Method, 'sifon'>, { min: number; max: number; status: 'observado' | 'inferido' }> &
+    Partial<Record<'sifon', { min: number; max: number; status: 'observado' | 'inferido' }>>
 }
 
 export const LEBURRY_38: GrinderPreset = {
@@ -31,8 +33,8 @@ export const LEBURRY_38: GrinderPreset = {
 export const GRINDER_PRESETS: GrinderPreset[] = [LEBURRY_38]
 
 /** Punto de partida: centro del rango del método, redondeado */
-export function presetBase(p: GrinderPreset): Record<Method, number> {
-  const mid = (m: Method) => Math.round((p.ranges[m].min + p.ranges[m].max) / 2)
+export function presetBase(p: GrinderPreset): GrinderSetup['base'] {
+  const mid = (m: Exclude<Method, 'sifon'>) => Math.round((p.ranges[m].min + p.ranges[m].max) / 2)
   return { v60: mid('v60'), aeropress: mid('aeropress'), espresso: mid('espresso') }
 }
 

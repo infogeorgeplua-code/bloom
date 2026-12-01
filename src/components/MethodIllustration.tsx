@@ -6,7 +6,8 @@ import { cn } from '@/lib/cn'
 const assetSrc = (asset: unknown): string =>
   typeof asset === 'string' ? asset : (asset as { src: string }).src
 
-export type IllustratedMethod = 'v60' | 'aeropress' | 'espresso'
+/** sifon: placeholder hasta tener su SVG (P-31) */
+export type IllustratedMethod = 'v60' | 'aeropress' | 'espresso' | 'sifon'
 
 export interface MethodIllustrationProps {
   method: IllustratedMethod

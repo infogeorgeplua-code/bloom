@@ -1,6 +1,7 @@
 import { Pause } from 'lucide-react'
-import { Button, IconButton, InfoList, ProgressDots, TimerRing, TopBar } from '@/components'
-import { formatDuration, formatRange } from '@/lib/format'
+import { Button, IconButton, InfoList, TimerRing, TopBar } from '@/components'
+import { formatDuration } from '@/lib/format'
+import { StepProgress } from './StepProgress'
 import type { RecipeVersion } from '@/lib/schemas/recipe-seed'
 import { STEP_ICON } from '../icons'
 import type { TimedView } from '../step-view'
@@ -33,11 +34,11 @@ export function TimedStep({
     <div className="flex min-h-dvh flex-col gap-3 px-5 pt-2 pb-6" aria-hidden={paused || undefined}>
       <TopBar
         variant="brew"
-        windowText={formatRange(p.totalMinS, p.totalMaxS)}
+        windowText={p.totalMaxS === null ? '—' : formatDuration(p.totalMaxS)}
         elapsedText={formatDuration(elapsedMs / 1000)}
         onExit={onExit}
       />
-      <ProgressDots total={p.steps.length} current={view.index + 1} align="center" />
+      <StepProgress total={p.steps.length} current={view.index + 1} align="center" />
       <div key={view.step.id} className="step-enter flex flex-col gap-3">
         <h1 className="t-title-lg flex items-center justify-center gap-2.5 pt-2 text-fg">
           <Icon size={28} strokeWidth={1.5} aria-hidden="true" />

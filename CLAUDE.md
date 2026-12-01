@@ -15,7 +15,7 @@ Si dos documentos chocan manda el de arriba:
    **+ Figma** (`b6fW2A40LxfXyqHOloXxnv`, sección `7:12`, componentes `6:2`) manda en lo visual: layout, jerarquía, composición y copy (D-14).
 4. `docs/bloom_product.md` v0.5 — PRD: flujos, recetas seed (§9), motor de ajuste (§10), inventario (§13).
 - `docs/SDD.md` — cómo se construye todo: versiones fijadas, modelo de datos, máquina del brew, módulos, IA, tests.
-- `docs/prompts/fase-N.md` — prompt de arranque de cada fase.
+- `docs/prompts/fase-N.md` — prompt de arranque de cada fase. `docs/P-15-recetas-autor-sifon-servicio.md` (spec P-15) manda sobre product §6, §8, §9, §12, §15, §20, §21 y SDD §3.1/§3.5 donde choque; prompt en `docs/prompts/P-15.md`.
 - `docs/bloom_seed_champions.json` — seed curado. **Solo lectura.**
 
 ## Comandos

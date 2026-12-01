@@ -78,7 +78,8 @@ export const GrinderSetup = z.object({
   /** Cuántas posiciones equivale "un paso" de molienda en el motor */
   clicksPerStep: z.number().int().positive(),
   /** Punto de partida por método (calibrable por el usuario) */
-  base: z.object({ v60: z.number().int(), aeropress: z.number().int(), espresso: z.number().int() }),
+  /** sifon: sin punto de partida hasta calibrarlo en Setup (P-15c); sin él, la receta muestra el descriptor */
+  base: z.object({ v60: z.number().int(), aeropress: z.number().int(), espresso: z.number().int(), sifon: z.number().int().optional() }),
 })
 export type GrinderSetup = z.infer<typeof GrinderSetup>
 

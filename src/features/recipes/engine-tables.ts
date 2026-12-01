@@ -111,7 +111,11 @@ export interface ObjectiveRule {
 
 const KEEP_BASE = (note: string): ObjectiveRule => ({ variable: null, delta: 0, evidence: null, sources: [], note })
 
-export const OBJECTIVE_RULES: Record<TechnicalObjective, Record<Method, ObjectiveRule>> = {
+/** Métodos con reglas de objetivo. Sifón: todo BASE, no hay evidencia (spec P-15 §5.2) → ruleFor */
+export type RuledMethod = Exclude<Method, 'sifon'>
+export const SIFON_RULE: ObjectiveRule = { variable: null, delta: 0, evidence: null, sources: [], note: 'Sin evidencia para sifón (spec P-15 §5.2): se parte de la receta tal cual.' }
+
+export const OBJECTIVE_RULES: Record<TechnicalObjective, Record<RuledMethod, ObjectiveRule>> = {
   equilibrado: {
     v60: KEEP_BASE('Receta base + ajuste por tueste.'),
     aeropress: KEEP_BASE('Receta base + ajuste por tueste.'),
@@ -253,6 +257,7 @@ export function ruleFor(
   method: Method,
   enableHypotheses: boolean = ENABLE_HYPOTHESIS_RULES,
 ): ObjectiveRule {
+  if (method === 'sifon') return SIFON_RULE
   const rule = OBJECTIVE_RULES[objective][method]
   if (rule.evidence === 'hipotesis' && !enableHypotheses) {
     return KEEP_BASE(`Hipótesis desactivada: ${rule.note}`)
@@ -275,13 +280,14 @@ export const ROAST_TEMP_EVIDENCE: Evidence = 'heuristica'
 
 /** Guardrails, no recomendaciones. Seeds de product §9: V60 92, AeroPress 88, espresso 93. */
 export const TEMP_LIMITS_BY_METHOD: Record<Method, [number, number]> = {
+  sifon: [85, 100], //   guardrail (spec P-15 §5.2): Blue Bottle 85–90 °C, Hario agua recién hervida
   v60: [85, 96], //       centro SCA filtrado 94 ± 2 °C en contacto [SCA_2018]
   aeropress: [80, 96], // recetas WAC 84–96 °C; instrucción clásica 80 °C [WAC_SEEDS]
   espresso: [88, 96], //  rango ensayado en [ANDUEZA_2003]
 }
 
 /** Hervidor abierto = la ebullición local es el techo. La caldera de espresso está presurizada. */
-export const OPEN_KETTLE: Record<Method, boolean> = { v60: true, aeropress: true, espresso: false }
+export const OPEN_KETTLE: Record<Method, boolean> = { v60: true, aeropress: true, sifon: true, espresso: false }
 
 /**
  * Punto de ebullición del agua (°C) a una altitud (m). Atmósfera estándar + ecuación de Antoine.
@@ -333,6 +339,7 @@ export const RATIO_DEFINITION: Record<Method, 'agua_extraccion_sobre_dosis' | 'b
   v60: 'agua_extraccion_sobre_dosis', //      240 / 15 = 16
   aeropress: 'agua_extraccion_sobre_dosis', // 200 / 15 = 13,3 (seed sin bypass)
   espresso: 'bebida_en_taza_sobre_dosis', //  36 / 18 = 2
+  sifon: 'agua_extraccion_sobre_dosis', //    300 / 20 = 15 (spec P-15 §5.2)
 }
 
 // ─── Frescura ──────────────────────────────────────────────────────────────────────────────────

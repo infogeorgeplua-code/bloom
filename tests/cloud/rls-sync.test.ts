@@ -27,7 +27,7 @@ const version = (id: string, coffeeId: string | null): SyncOp => ({
   table: 'recipe_versions',
   row: {
     id, recipe_id: `${coffeeId}:v60:equilibrado`, number: 1, parent_version_id: null, status: 'active', method: 'v60',
-    objective: 'equilibrado', coffee_id: coffeeId, source: 'engine', seed_version: null, name: 'Finca A · Equilibrado',
+    objective: 'equilibrado', coffee_id: coffeeId, source: 'engine', origin: 'motor', author: null, retired: false, serving: null, seed_version: null, name: 'Finca A · Equilibrado',
     params: { doseG: 15, waterG: 240 }, traceability: { kind: 'regla_tecnica' }, engine_version: 'P-14.1', adjust_meta: null,
     locked_at: null, created_at: T, updated_at: T,
   },
@@ -35,7 +35,7 @@ const version = (id: string, coffeeId: string | null): SyncOp => ({
 const brew = (id: string, versionId: string, coffeeId: string | null, bagId: string | null, rating: number | null = null, updated = T): SyncOp => ({
   table: 'brew_sessions',
   row: {
-    id, version_id: versionId, method: 'v60', coffee_id: coffeeId, bag_id: bagId, started_at: T, finished_at: T, grams_used: 15,
+    id, version_id: versionId, method: 'v60', water_blend_id: null, coffee_id: coffeeId, bag_id: bagId, started_at: T, finished_at: T, grams_used: 15,
     duration_s: 170, outcome: 'completed', rating, symptoms: [], notes: null, updated_at: updated,
   },
 })

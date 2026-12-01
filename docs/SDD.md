@@ -1088,6 +1088,17 @@ Registro de clientes con consentimiento (D-04) · Coffee Lab · "¿Por qué esta
 
 ## 12. Changelog
 
+### v1.5 (29 nov 2026) — spec P-15a (recetas v2, sifón, agua total, D-25)
+- La spec P-15 (`docs/P-15-recetas-autor-sifon-servicio.md`) manda sobre §3.1 y §3.5 donde choca. Choques con el repo y su resolución: `bloom_decisions.md` › "Choques de la spec P-15".
+- Esquema (`recipe-seed.ts`): `Method` + `sifon`, `StepType` + `stir` (`count`), `endS` null solo en el último paso, `tempC` null + `tempRangeC`/`tempPoint`, totales null (ambos o ninguno), `waterBlendIds`, `origin`/`author`/`retired`/`serving`, `Traceability.kind` + `autor`.
+- Seed v2 (9 recetas, `_meta.version` "3") + capa de textos `seed-copy.ts`. Ids del seed v1 mapeados (`base-v60@1`…), con alias de URL.
+- Dexie v3 (`water`, índice `origin`, migración de ids y `source → origin`). Migración SQL 2 (sifón, columnas nuevas, ids en la misma transacción).
+- `src/lib/water-and-serving.ts` (lógica de George, solo imports), `water-view.ts` (plan de agua, mezcla, plantillas de prep).
+- Brew Mode: `stir` ("Agita N veces"), último paso abierto, totales null ("META —"), un solo tiempo por paso y una sola meta (D-25), "Paso N de M" con más de 10 pasos.
+- Hacer café: R0 (historial → Recomendado → base), "Otras recetas", copia por café al preparar una receta del seed.
+- Tests: 369 chequeos de `check.P-15.ts` portados; invariantes del seed; migraciones Dexie v3 y SQL 2; e2e `p15a.spec.ts` (Simpo Brew en modo avión).
+- Supabase local en los puertos 553xx (Windows reserva 54311–54410).
+
 ### v1.4 (6 nov 2026) — fase 5
 - Supabase: migración `supabase/migrations/*_init.sql` (perfiles, cafés, bolsas, ajustes, versiones, brews, vista `bag_stock`), RLS forzada `owner_all`, FKs compuestas, LWW con trigger `keep_newest`. Clave `(user_id, id)` (S-19 en decisiones).
 - Sync: hooks de Dexie marcan cada escritura en `syncQueue`; `POST /api/sync` (Zod, 100 ops, resultado por op) aplica upserts con el JWT del usuario; bajada al primer ingreso sin pisar pendientes. Agente en segundo plano (abrir, `online`, visibilidad, cada 60 s con pendientes).

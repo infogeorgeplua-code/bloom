@@ -27,7 +27,8 @@ import {
 import { EMPTY_SETUP, type RoastLevel, type SetupRecord } from '@/lib/schemas/coffee'
 import { RecipeParams, type Method } from '@/lib/schemas/recipe-seed'
 
-const METHODS: Method[] = ['v60', 'aeropress', 'espresso']
+// Sifón no tiene reglas de objetivo (todo BASE, spec P-15 §5.2): se prueba aparte
+const METHODS: Exclude<Method, 'sifon'>[] = ['v60', 'aeropress', 'espresso']
 const TODAY = '2026-11-04'
 const LEB: SetupRecord = { grinder: setupFromPreset(LEBURRY_38), brewAltitudeM: null }
 const coffee = (c: Partial<EngineCoffee> = {}): EngineCoffee => ({
@@ -53,7 +54,7 @@ describe('OBJECTIVE_RULES (P-14.1): cada fila, con hipótesis apagadas y encendi
           // Un objetivo mueve UNA variable (principio 1)
           const objectiveChanges = out.changes.filter((c) => c.label.startsWith('Objetivo'))
           expect(objectiveChanges.length).toBe(applies ? 1 : 0)
-          expect(out.params.tempC).toBe(applies && rule.variable === 'tempC' ? base.tempC + rule.delta : base.tempC)
+          expect(out.params.tempC).toBe(applies && rule.variable === 'tempC' ? base.tempC! + rule.delta : base.tempC)
           expect(out.params.waterG).toBe(
             applies && rule.variable === 'ratioPct' ? roundWater(method, base.waterG * (1 + rule.delta / 100)) : base.waterG,
           )

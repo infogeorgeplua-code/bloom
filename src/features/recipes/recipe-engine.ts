@@ -7,7 +7,7 @@
 import type { CoffeeRecord, RoastLevel, SetupRecord } from '@/lib/schemas/coffee'
 import { ROAST_LABEL } from '@/lib/schemas/coffee'
 import type { Method, RecipeParams, RecipeStep } from '@/lib/schemas/recipe-seed'
-import { seedRecipes } from '@/lib/recipes'
+import { systemRecipe } from '@/lib/recipes'
 import {
   ENGINE_VERSION,
   PREFERENCE_TO_OBJECTIVE,
@@ -67,8 +67,9 @@ export interface RecipeOutput {
 const fmtNum = (n: number) => String(Math.abs(n)).replace('.', ',')
 const fmtSigned = (n: number) => `${n > 0 ? '+' : '−'}${fmtNum(n)}`
 
+/** Receta de partida del motor: la del sistema; sifón no tiene, usa la Recomendado (choque I) */
 export function baseRecipe(method: Method) {
-  const r = seedRecipes().find((x) => x.method === method && x.source === 'seed')
+  const r = systemRecipe(method)
   if (!r) throw new Error(`No hay receta base para ${method}`)
   return r
 }
@@ -94,7 +95,10 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n
 export function grindFor(method: Method, steps: number, setup: SetupRecord): number | null {
   const g = setup.grinder
   if (!g) return null
-  return clamp(g.base[method] + steps * g.clicksPerStep, g.minClicks, g.maxClicks)
+  const base = g.base[method]
+  // Sifón sin punto de partida calibrado: se muestra el descriptor (spec P-15, Setup en P-15c)
+  if (base === undefined) return null
+  return clamp(base + steps * g.clicksPerStep, g.minClicks, g.maxClicks)
 }
 
 /** Filtrado en gramos enteros; espresso (bebida en taza) con un decimal: 32,4 g */
@@ -125,13 +129,14 @@ export function generateRecipe(input: RecipeInput): RecipeOutput {
   const warnings = [...base.warnings]
 
   // 1 · Temperatura: tueste (heurística) + objetivo si mueve °C, acotada por método y ebullición local
+  // Sin temperatura publicada (sifón Hario) el motor no la inventa: se queda en null
   let temp = base.tempC
-  const roast = roastAdjust(coffee?.roastLevel ?? null)
-  if (roast && coffee?.roastLevel) {
+  const roast = temp === null ? 0 : roastAdjust(coffee?.roastLevel ?? null)
+  if (temp !== null && roast && coffee?.roastLevel) {
     temp += roast
     changes.push({ variable: 'tempC', label: `Tueste ${ROAST_LABEL[coffee.roastLevel].toLowerCase()}: ${fmtSigned(roast)} °C`, evidence: ROAST_TEMP_EVIDENCE })
   }
-  if (rule.variable === 'tempC' && rule.delta) {
+  if (temp !== null && rule.variable === 'tempC' && rule.delta) {
     temp += rule.delta
     changes.push({
       variable: 'tempC',
@@ -139,11 +144,11 @@ export function generateRecipe(input: RecipeInput): RecipeOutput {
       evidence: rule.evidence,
     })
   }
-  const clamped = clampTempC(temp, method, setup.brewAltitudeM)
+  const clamped = temp === null ? { tempC: null, cappedBy: null, warning: null } : clampTempC(temp, method, setup.brewAltitudeM)
   if (clamped.cappedBy === 'ebullicion') {
-    changes.push({ variable: 'tempC', label: `Tu altitud: tope ${fmtNum(clamped.tempC)} °C`, evidence: 'mecanica' })
+    changes.push({ variable: 'tempC', label: `Tu altitud: tope ${fmtNum(clamped.tempC ?? 0)} °C`, evidence: 'mecanica' })
   } else if (clamped.cappedBy) {
-    changes.push({ variable: 'tempC', label: `Límite del método: ${fmtNum(clamped.tempC)} °C`, evidence: 'mecanica' })
+    changes.push({ variable: 'tempC', label: `Límite del método: ${fmtNum(clamped.tempC ?? 0)} °C`, evidence: 'mecanica' })
   }
   if (clamped.warning) warnings.push(clamped.warning)
 

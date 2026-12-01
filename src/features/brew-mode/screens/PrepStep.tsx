@@ -1,16 +1,24 @@
 import { ListChecks } from 'lucide-react'
-import { Button, ProgressDots, RecipeParams, TopBar } from '@/components'
+import { Button, RecipeParams, TopBar } from '@/components'
+import { StepProgress } from './StepProgress'
 import { formatNumber } from '@/lib/format'
 import type { RecipeVersion } from '@/lib/schemas/recipe-seed'
+import { STEP_ICON } from '../icons'
+import { tempValue } from '../step-view'
+import { fillTemplate, templateVars, type BrewWater } from '../water-view'
+
+const POINT_LABEL = { hervidor: 'temperatura del agua', camara_superior: 'temperatura en la cámara superior', esfera_inferior: 'temperatura en la esfera', caldera: 'temperatura de la caldera' } as const
 
 /** Paso de preparación (DS §4.3.b, Figma 03 · 8:171). Sin anillo ni tiempo total. */
 export function PrepStep({
   recipe,
+  water,
   prepIndex,
   onClose,
   onDone,
 }: {
   recipe: RecipeVersion
+  water: BrewWater
   prepIndex: number
   onClose: () => void
   onDone: () => void
@@ -24,12 +32,16 @@ export function PrepStep({
   return (
     <div className="flex min-h-dvh flex-col gap-3 px-5 pt-2 pb-6">
       <TopBar onClose={onClose} />
-      <ProgressDots total={p.steps.length} current={stepNumber} />
+      <StepProgress total={p.steps.length} current={stepNumber} />
       <h1 className="t-title-lg step-enter flex items-center gap-2.5 pt-2 text-fg" key={step.id}>
-        <ListChecks size={28} strokeWidth={1.5} aria-hidden="true" />
+        {(() => {
+          const Icon = step.icon === 'list-checks' ? ListChecks : STEP_ICON[step.icon]
+          return <Icon size={28} strokeWidth={1.5} aria-hidden="true" />
+        })()}
         {step.name}
       </h1>
-      <p className="t-body-lg text-fg">{step.instruction}</p>
+      {/* Plantillas de agua (spec P-15 §4.3): "Mezcla 436 g de Dasani y 54 g de Tesalia (490 g)" */}
+      <p className="t-body-lg text-fg">{step.instruction ? fillTemplate(step.instruction, templateVars(water)) : null}</p>
       {prepIndex === 0 ? (
         <RecipeParams
           className="[&>div]:border-b [&>div]:border-line"
@@ -38,7 +50,7 @@ export function PrepStep({
             ...(p.grind.clicks
               ? [{ label: `molienda ${p.grind.descriptor}`, value: formatNumber(p.grind.clicks), unit: 'clicks' }]
               : []),
-            { label: 'temperatura del agua', value: formatNumber(p.tempC), unit: '°C' },
+            ...(p.tempC !== null || p.tempRangeC ? [{ label: POINT_LABEL[p.tempPoint], value: tempValue(p), unit: '°C' }] : []),
           ]}
         />
       ) : null}

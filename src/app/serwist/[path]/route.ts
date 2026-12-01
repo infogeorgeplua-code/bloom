@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { createSerwistRoute } from '@serwist/turbopack'
-import { SEED_IDS } from '@/lib/recipes'
+import { PRERENDER_IDS } from "@/lib/recipes"
 
 // Una revisión por build: cada despliegue renueva el precache de las páginas
 const revision = randomUUID()
@@ -8,7 +8,7 @@ const revision = randomUUID()
 /** Páginas que deben abrir en modo avión tras la primera visita (DS §4.3, fase 2) */
 const OFFLINE_PAGES = [
   '/',
-  ...SEED_IDS.map((id) => `/brew-mode/${id}`),
+  ...PRERENDER_IDS.map((id) => `/brew-mode/${encodeURIComponent(id)}`),
   // Fase 3: flujo completo sin conexión (los parámetros de la URL se ignoran en el precache)
   '/brew',
   '/hacer-cafe',

@@ -18,7 +18,8 @@ import { formatNumber } from '@/lib/format'
 import type { GrinderSetup, SetupRecord } from '@/lib/schemas/coffee'
 import type { Method } from '@/lib/schemas/recipe-seed'
 
-const METHODS: Method[] = ['v60', 'aeropress', 'espresso']
+/** El punto de partida del sifón se calibra en P-15c (Setup de sifón) */
+const METHODS: Exclude<Method, 'sifon'>[] = ['v60', 'aeropress', 'espresso']
 type GrinderMode = 'preset' | 'otro' | 'ninguno'
 
 const CUSTOM_DEFAULT: GrinderSetup = {

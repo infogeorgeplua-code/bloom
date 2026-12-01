@@ -20,7 +20,7 @@ const env = localEnv()
 export const API_URL = env.API_URL!
 const ANON = env.ANON_KEY!
 const SERVICE = env.SERVICE_ROLE_KEY!
-if (!API_URL?.startsWith('http://127.0.0.1')) throw new Error('Los tests de nube solo corren contra el stack local')
+if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(API_URL ?? '')) throw new Error('Los tests de nube solo corren contra el stack local')
 
 const opts = { auth: { persistSession: false, autoRefreshToken: false } }
 export const admin = (): SupabaseClient => createClient(API_URL, SERVICE, opts)

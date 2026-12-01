@@ -1,5 +1,5 @@
 # Bloom — Log de decisiones (ADR)
-> v1.1 · 3 nov 2026 · Fuente de verdad cuando dos documentos se contradicen.
+> v1.2 · 29 nov 2026 (D-18…D-25 de la spec P-15) · Fuente de verdad cuando dos documentos se contradicen.
 > Orden de precedencia: **este log → bloom_tech_architecture.md v2.1 → bloom-design-system.md v1.2 (+ Figma `7:12` en lo visual) → bloom_product.md v0.5**.
 > Cada decisión: contexto · decisión · por qué · consecuencias. Si Claude Code encuentra una contradicción nueva, la agrega aquí como `PENDIENTE` y no la resuelve solo.
 
@@ -26,6 +26,14 @@
 | D-15 | Home y navegación | Métricas de uso en Home (Stock, Este mes, por método); nav Inicio · Stock · Hacer café · Diario · Setup | ✅ Cerrada (P-01 abierto) |
 | D-16 | Anatomía del paso con tiempo | Barra `brew` (✕ a la derecha), bloque centrado, anillo sin ticks, `InfoList` | ✅ Cerrada |
 | D-17 | Cierre del brew | El último paso lo terminas tú ("Terminar brew"); resumen con "Evaluar receta" | ✅ Cerrada |
+| D-18 | Recetas de autor | Origen `autor`: nombre y autor; se prepara tal cual y solo cambia si la editas | ✅ Cerrada (P-15c pendiente) |
+| D-19 | Receta predefinida ("Recomendado") | `defaultRecipeByMethod`; V60 → Simpo Brew; R0: historial → Recomendado → base | ✅ Cerrada (P-15a) |
+| D-20 | Kasuya y la receta del video | 4:6 y Multi-Pour (`campeon`) y `video-16-240` (`encontrada`) en el seed v2 | ✅ Cerrada (P-15a) |
+| D-21 | Sifón japonés | `Method` + `sifon`, `StepType` + `stir`; Blue Bottle (Recomendado) y Hario | ✅ Cerrada (P-15a) |
+| D-22 | Agua total y mezcla | Cuánto calentar y cuánto de cada agua; Dasani 89/11, Splendor 97/3 | ✅ Cerrada (P-15a) |
+| D-23 | Servicio en tiempos | "Sirve en 3 tiempos": 40 + 70 + 70 ml a min 1/4/7, ~70/67/64 °C | ✅ Cerrada (P-15b pendiente) |
+| D-24 | Seed de recetas v2 | Origen, nombre, autor, retirada, agua, servicio y Recomendado; Dexie sin perder datos | ✅ Cerrada (P-15a) |
+| D-25 | Un solo tiempo por paso | En pantalla, el inicio de cada paso y una sola meta ("Termina antes de 2:00") | ✅ Cerrada (P-15a) |
 
 ---
 
@@ -212,6 +220,42 @@ El motor es determinista y explicable (detalle en `bloom_product.md` §10). Apre
 
 ---
 
+> D-18 a D-25 vienen de la spec P-15 (`docs/P-15-recetas-autor-sifon-servicio.md` §10, 29 nov 2026). Texto tal cual.
+
+## D-18 · Recetas de autor
+
+Nuevo origen de receta `autor`: nombre obligatorio, autor y trazabilidad 👁 Personal. Es una plantilla por método, se prepara tal cual (sin ajuste por tueste ni perfil salvo "Adaptar", que crea una versión ~ derivada) y solo cambia cuando el usuario la edita (versión nueva). El aprendizaje por café crea versiones de ese café que derivan de la plantilla. Por qué: George investiga y firma sus recetas; el motor no debe reescribirlas en silencio.
+
+## D-19 · Receta predefinida por método ("Recomendado")
+
+`meta.defaultRecipeByMethod`; en la UI se llama "Recomendado" y es la receta original, adaptable según el perfil. V60 → Simpo Brew (receta de autor de George: 15 g, 240 g, 1:16, 92 °C, 15 clicks, bloom 45 g hasta 0:45, vierte hasta 150 g, pausa 20 s, vierte hasta 240 g, termina antes de 2:00). La base V60 de product §9 sigue como una receta más. R0: historial del café → Recomendado → base.
+
+## D-20 · Recetas de Kasuya y del video en el seed
+
+Método 4:6 (5 vertidos, bloom de 50 g, WBrC 2016, ✓ Kurasu/Hario) y Multi-Pour (10 vertidos, 2026, ✓ con el video de Lance Hedrick revisado por George). La receta del video compartido por George (16 g / 240 g, 5 vertidos) entra como `encontrada`, sin autor hasta tener el enlace. Entran a `bloom_seed_champions.json` v1.2 bajo la fila de Kasuya y a `recipes.seed.json` v2 con `origin: 'campeon'`. Se preparan tal cual (D-18).
+
+## D-21 · Sifón japonés entra al MVP
+
+`Method` suma `sifon`; `StepType` suma `stir` (con `count`). Dos recetas: Blue Bottle (predefinida) y Hario 2 tazas. Se permiten `tempC`, totales y el `endS` del último paso en `null` cuando la fuente no los publica. Setup: fuente de calor, filtro, termómetro. Sale del backlog V2 de product §23.
+
+## D-22 · Agua total y mezcla de agua
+
+Mezclas de George por cálculo: Dasani 89/11 y Splendor 97/3 con Tesalia. La vista previa y el primer paso muestran cuánto calentar (extracción + enjuague y precalentado + tazas + margen) y cuánto de cada agua. Las mezclas guardan la composición publicada por fuente, con estado; si falta un dato la mezcla es "no calculable" y se pide medir. Splendor y Dasani no son bases equivalentes (P-15 §1.1). Los usos distintos de la extracción son valores editables sin fuente.
+
+## D-23 · Servicio en tiempos
+
+Tras "Terminar brew", la pantalla "Sirve en 3 tiempos" (mínimo 3, máximo 10 min) indica ml y temperatura ideal por tiempo: min 1 → 40 ml a ~70 °C, min 4 → 70 ml a ~67 °C, min 7 → 70 ml a ~64 °C, para 1 persona y taza de 78 ml; la jarra no limita (UC Davis 2022, doc de agua, reglamento WBrC). Los minutos son estimación de modelo (~) y el termómetro manda. "Evaluar receta" pasa después del servicio. No aplica a espresso.
+
+## D-24 · Seed de recetas v2
+
+`recipes.seed.json` v2 con `origin`, `name`, `author`, `retired`, `waterSources`, `waterBlends`, `waterPlanDefaults`, `servingDefaults`, `setupDefaults` y `defaultRecipeByMethod`. Dexie v2 con migración que no borra datos. *(En el repo es Dexie **v3** y `_meta.version` "3": ver choques C y D abajo.)*
+
+## D-25 · Un solo tiempo por paso en pantalla
+
+La vista previa y Brew Mode muestran el momento de inicio de cada paso ("0:45 · Vierte hasta 150 g") y una sola meta ("Termina antes de 2:00" = `totalMaxS`). Las ventanas `[startS, endS]` y `totalMinS` siguen en los datos para la máquina de estados (S-04) y para "En la ventana objetivo", pero no se muestran como rangos. Por qué: George encontró confusos los rangos.
+
+---
+
 ## PENDIENTES (necesitan aprobación de George)
 
 | # | Tema | Situación en Figma | Propuesta | Mientras tanto, Claude Code… |
@@ -259,6 +303,11 @@ Los pendientes P-09 a P-16 venían del log v1.0 (antes numerados P-01 a P-08, ha
 | P-25 | **Inventario antes del backend** (✅ resuelto, ver abajo) | Figma 01 muestra Stock y gramos en "Cafés recientes"; tech §0 pone bolsas y stock en la fase 5 | Inventario local en IndexedDB desde la fase 3; la fase 5 lo sincroniza | Nada hasta la aprobación | Fase 3 |
 | P-26 | **R5 mueve hasta 2 variables; P-14.1 pide una** (✅ resuelto 5 nov) | Product §10.3 R5: nivel 1–2 con síntomas → hasta 2 cambios. P-14.1 principio 1: un cambio por taza, porque con dos R6 no sabe cuál falló (lo escribe para la primera taza, pero el argumento vale igual para R5) | (a) dejar R5 como está; (b) **recomendado:** R5 también con 1 cambio (el del primer síntoma) y el segundo síntoma queda como pista | Implementa product §10.3 (2 cambios); pasar a (b) es una constante | Fase 4 |
 | P-27 | **Tabla de diagnóstico §10.2 en espresso y AeroPress** (✅ resuelto 5 nov) | La tabla está escrita para filtrado: el espresso no tiene bloom ni vertidos y "±10 g de agua" sobre 36 g es un 28 %; el seed de AeroPress ya agita en sus dos vertidos; "agua ≥ 2 × dosis" bloquea cualquier shot más corto | Bloom y agitación no aplican en espresso (pasa a la candidata 2); agitación solo en V60; en espresso el paso de agua = 10 % de la bebida en taza (medio paso 5 %), igual que el paso relativo de P-14.1, y la bebida queda entre 1:1,5 y 1:3 | Implementa la propuesta (`adjust-tables.ts`) | Fase 4 |
+| P-29 | **Figma de la spec P-15** (spec P-15 §10, su P-23) | Sin frames de la vista previa con agua total, la pantalla de servicio ni el CTA "Servir en 3 tiempos" | Dibujar los frames | Construye con componentes existentes y deja `TODO(ds-pendiente): P-29` (incluye el modo `action` de `TimerRing` para "Agita 10 veces") | P-15a/b |
+| P-30 | **Íconos nuevos** (spec P-15 §10, su P-24) | El seed v2 usa `glass-water`, `flame` y `rotate-cw`, que no están en DS §2.8 | Agregarlos a DS §2.8 | Los usa con `TODO(ds-pendiente): P-30` | P-15a |
+| P-31 | **SVG del sifón** (spec P-15 §10, su P-25) | `MethodIllustration` y el tile del Home no tienen dibujo de sifón | Exportar el SVG | Placeholder punteado | P-15a |
+| P-32 | **Diagnóstico post-brew del sifón** (spec P-15 §10, su P-26) | La tabla §10.2 no tiene variables de sifón (tiempo de infusión, molienda) | Definir la fila | Sin ajuste automático para sifón | Fase 4 |
+| P-33 | **`ProgressDots` con 13 pasos** (spec P-15 §10, su P-27) | Multi-Pour tiene 13 pasos y los puntos no caben | Mostrar "Paso 5 de 13" sin puntos | Hecho: más de 10 pasos → texto (`StepProgress`) | P-15a |
 | P-28 | **"Intensidad" como objetivo visible** (✅ resuelto 5 nov) | P-14.1 agrega el objetivo técnico `intensidad` (product §11 "Más intensidad") y deja a George decidir si se muestra | Mostrarlo en "¿Cómo quieres la taza?" como "Más intensidad" | Solo se alcanza con "Para alguien más · Intenso" | Fase 4 |
 | P-19 | **Sección de componentes de Figma desactualizada** | `6:2` todavía muestra "Mis cafés", "Lab · PRONTO" y `ListRow` con `StockMeter` | Actualizar `6:2` a v1.2 | Sigue el DS v1.2 y el frame 01 | No |
 
@@ -307,6 +356,23 @@ Los pendientes P-09 a P-16 venían del log v1.0 (antes numerados P-01 a P-08, ha
 | Fase 5 | Aprobada ("vamos con la fase 5"). Proyecto Supabase `sedzxryrkljrzosadfid`; Docker Desktop para la base local de pruebas; sitio `https://www.bloomcoffe.com`. |
 | Cuenta | **Opcional.** La app funciona igual sin cuenta y sin conexión; entrar sube lo que ya tienes en el teléfono. Entrada por enlace al correo (sirve con Gmail). "Continuar con Google" queda listo y se activa cuando haya credenciales OAuth de Google Cloud. |
 | S-19 | **Modelo del sync** (aplica tech §3–4 con un ajuste): cada fila se identifica por `(user_id, id)`, con el id que genera el teléfono. Así, reenviar la misma fila no la duplica (cumple la función de `client_uuid`) y las FKs compuestas no pueden apuntar a filas de otro usuario (P-11). Las recetas base que usas se guardan como copia tuya (`v60-base-v1`), con su estado de bloqueo. Gana el cambio más reciente con un trigger `keep_newest`. Fuera de esta migración: `research_sources`, `usage_counters`, `champion_refs` y el bucket `bag-photos` (fases 6–7). |
+
+### Choques de la spec P-15 con el código real (resueltos por George, 29 nov 2026)
+
+Al integrar la spec P-15 (que no revisó el repo) aparecieron estos choques. George aprobó el plan P-15a con estas resoluciones.
+
+| # | Choque | Resolución |
+|---|---|---|
+| A | `check.P-15.ts` no estaba en la carpeta al planificar | George lo dejó en `29-11/`. Copiado a `docs/` y portado a Vitest (`tests/unit/water-and-serving.test.ts`): **369 chequeos, 0 fallas**, importando desde `src/lib/water-and-serving.ts`. Además, tests propios de invariantes y de los números de §4.2 y §6.3 |
+| B | La spec numera P-15 y P-23…P-27, ya usados en este log | El documento se cita como "spec P-15 (29 nov)"; sus pendientes entran como **P-29…P-33**. D-18…D-25 sin cambios |
+| C | Dexie ya estaba en v2 (fase 3) | La migración de la spec es **Dexie v3**: store `water` e índice `origin`. `retired` no se indexa porque IndexedDB no acepta booleanos como clave; se filtra en memoria |
+| D | `SEED_VERSION` ya era "2" | `_meta.version` del seed sube a **"3"** (decisión de George). Es metadato: ninguna receta cambia (test lo verifica contra el archivo original) |
+| E | Ids del seed v1 en brews, versiones ajustadas, Supabase y URLs | `v60-base-v1 → base-v60@1`, `aeropress-base-v1 → base-aeropress@1`, `espresso-base-v1 → base-espresso@1` (y los `recipeId`). En **Dexie v3** y en la **migración SQL 2**, en la misma transacción, sin filas huérfanas. Las URLs viejas siguen abriendo la receta (alias prerenderizado). Test local y en la nube |
+| F | El seed v2 volvía a "agita" (antes de P-27), dejaba sin propósito pasos de AeroPress (P-13) y la base V60 prometía sabor ("mejora el dulzor", "da mayor claridad") | Capa de textos `src/lib/seed-copy.ts`: solo texto de las recetas base, nunca números. Los propósitos de Kasuya ("inclina la taza hacia el dulzor, según Kasuya") se dejaron porque citan al autor; revisar si se prefiere otra redacción |
+| G | Hay backend (fase 5): Supabase rechazaba `sifon` y no conocía las columnas nuevas | Migración SQL 2 (`supabase/migrations/20261129230805_p15_recetas_v2.sql`): `method` acepta `sifon`, `recipe_versions` suma `origin`, `author`, `retired` y `serving`, `brew_sessions` suma `water_blend_id`; esquemas Zod del sync al día. Respaldo (`supabase db dump`) y OK de George antes de aplicarla al proyecto real |
+| H | P-14.2 (perfiles) no está integrado | "Recomendado" va como primera opción en "¿Qué receta preparas?"; los objetivos siguen con P-14.1 sobre la base. "Adaptar" (P-15c) espera a P-14.2 |
+| I | `baseRecipe` tomaba la primera seed del método y el sifón no tiene receta `sistema` | La base del motor es la receta `sistema`; para sifón, la Recomendado (Blue Bottle), con todas las reglas en BASE |
+| J | Preparar una Recomendado con un café no descontaba stock y el aprendizaje habría tocado la plantilla | Se usa una copia del café (`recipeId` `<café>:<método>:<receta>`, hija de la plantilla, mismos parámetros). La plantilla no cambia (D-18) |
 
 ### P-14.1 · Tablas del motor de recetas (vigente)
 

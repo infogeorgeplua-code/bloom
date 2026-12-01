@@ -97,6 +97,15 @@ export type ActiveStep =
  * hueco hasta el startS siguiente queda en espera ("hold"). El último paso nunca termina solo (D-17).
  * `index` es el índice dentro de `params.steps` (cuenta los prep para "Paso N de M").
  */
+/**
+ * Fin nominal del brew en segundos: endS del último paso; si no lo hay (spec P-15 §5.1), el tiempo
+ * total máximo; si tampoco, el inicio del último paso. Solo para retomar y cerrar un brew expirado.
+ */
+export function nominalEndS(params: RecipeParams): number {
+  const last = params.steps[params.steps.length - 1]
+  return last?.endS ?? params.totalMaxS ?? last?.startS ?? 0
+}
+
 export function activeStepAt(params: RecipeParams, elapsed: number): ActiveStep {
   const steps = params.steps
   const firstTimed = steps.findIndex((s) => s.type !== 'prep')
@@ -107,16 +116,17 @@ export function activeStepAt(params: RecipeParams, elapsed: number): ActiveStep 
   }
   const step = steps[idx]!
   const start = (step.startS ?? 0) * 1000
-  const end = (step.endS ?? 0) * 1000
   const next = steps[idx + 1]
   const isLast = !next
+  // Último paso sin endS: lo terminas tú y no tiene duración propia (spec P-15 §5.3)
+  const end = step.endS === null ? start : step.endS * 1000
   if (elapsed <= end || isLast) {
     return {
       kind: 'step',
       index: idx,
       step,
       stepElapsedMs: elapsed - start,
-      stepDurationMs: end - start,
+      stepDurationMs: Math.max(0, end - start),
       untilEndMs: Math.max(0, end - elapsed),
     }
   }
@@ -374,7 +384,7 @@ export function fromRecord(r: ActiveBrewRecord): BrewState {
  */
 export function restore(r: ActiveBrewRecord, params: RecipeParams, nowEpochMs: number): RestoreResult {
   const state = fromRecord(r)
-  const lastEnd = (params.steps[params.steps.length - 1]?.endS ?? 0) * 1000
+  const lastEnd = nominalEndS(params) * 1000
   switch (r.status) {
     case 'running': {
       const elapsed = currentElapsed(state, nowEpochMs)
@@ -403,7 +413,8 @@ export function restore(r: ActiveBrewRecord, params: RecipeParams, nowEpochMs: n
 /** "Guardar como terminado" de un brew expirado: lo cierra en el final de la ventana. */
 export function finishExpired(s: BrewState, ctx: BrewContext, sessionId: string): BrewEffect[] {
   if (s.t0EpochMs === null) return [{ type: 'clearPersisted' }]
-  const endAt = s.t0EpochMs + s.totalPausedMs + ctx.params.totalMaxS * 1000
+  const endS = nominalEndS(ctx.params)
+  const endAt = s.t0EpochMs + s.totalPausedMs + endS * 1000
   const session: BrewSessionRecord = {
     id: sessionId,
     versionId: s.versionId ?? '',
@@ -413,7 +424,7 @@ export function finishExpired(s: BrewState, ctx: BrewContext, sessionId: string)
     startedAtEpochMs: s.t0EpochMs,
     finishedAtEpochMs: endAt,
     gramsUsed: ctx.params.doseG,
-    durationS: ctx.params.totalMaxS,
+    durationS: endS,
     outcome: 'completed',
     rating: null,
     symptoms: [],

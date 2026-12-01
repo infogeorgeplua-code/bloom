@@ -21,7 +21,7 @@ export interface MonthlyStats {
   topMethods: MethodUsage[]
 }
 
-const ORDER: Method[] = ['v60', 'aeropress', 'espresso']
+const ORDER: Method[] = ['v60', 'aeropress', 'espresso', 'sifon']
 
 /** Inicio del mes calendario en la zona horaria del dispositivo. */
 export function startOfMonth(nowEpochMs: number): number {
@@ -53,4 +53,5 @@ export const METHOD_LABEL: Record<Method, string> = {
   v60: 'V60',
   aeropress: 'AeroPress',
   espresso: 'Espresso',
+  sifon: 'Sifón',
 }

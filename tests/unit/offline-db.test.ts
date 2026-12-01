@@ -15,7 +15,7 @@ describe('offline-db', () => {
   it('carga el seed una vez y marca la versión', async () => {
     fresh()
     await ensureSeed(db, 1)
-    expect(await db.recipes.count()).toBe(3)
+    expect(await db.recipes.count()).toBe(9)
     expect((await db.meta.get('seedVersion'))?.value).toBe(SEED_VERSION)
   })
 
@@ -23,14 +23,14 @@ describe('offline-db', () => {
     fresh()
     await ensureSeed(db, 1)
     await db.brewSessions.put({
-      id: 'b1', versionId: 'v60-base-v1', method: 'v60', coffeeId: null, bagId: null,
+      id: 'b1', versionId: 'base-v60@1', method: 'v60', coffeeId: null, bagId: null,
       startedAtEpochMs: 1, finishedAtEpochMs: 2, gramsUsed: 15, durationS: 170,
       outcome: 'completed', rating: null, symptoms: [], notes: null, syncState: 'local',
     })
     await db.meta.put({ key: 'seedVersion', value: 'viejo' })
     await ensureSeed(db, 2)
     expect(await db.brewSessions.count()).toBe(1)
-    expect(await db.recipes.count()).toBe(3)
+    expect(await db.recipes.count()).toBe(9)
   })
 
   it('las sesiones se consultan por fecha de fin (métricas del Home)', async () => {

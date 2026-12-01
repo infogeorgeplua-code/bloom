@@ -158,12 +158,82 @@ export async function saveEngineVersion(
  */
 export async function saveBrewSession(db: BloomDB, session: BrewSessionRecord): Promise<void> {
   let { coffeeId, bagId } = session
-  if (!coffeeId) coffeeId = (await db.recipes.get(session.versionId))?.coffeeId ?? null
+  const recipe = (await db.recipes.get(session.versionId)) ?? seedRecipe(session.versionId) ?? null
+  if (!coffeeId) coffeeId = recipe?.coffeeId ?? null
+  // Mezcla de agua usada (spec P-15 §7): la "Base de hoy" si la receta la acepta
+  let waterBlendId = session.waterBlendId ?? null
+  const accepted = recipe?.params.waterBlendIds ?? []
+  if (!waterBlendId && accepted.length) {
+    const { baseBlendId } = await getWaterSetup(db)
+    waterBlendId = baseBlendId && accepted.includes(baseBlendId) ? baseBlendId : accepted[0]!
+  }
   if (coffeeId && !bagId) {
     const active = (await db.bags.where('coffeeId').equals(coffeeId).toArray())
       .filter((b) => b.status === 'active')
       .sort((a, b) => b.openedAtEpochMs - a.openedAtEpochMs)[0]
     bagId = active?.id ?? null
   }
-  await db.brewSessions.put({ ...session, coffeeId, bagId })
+  await db.brewSessions.put({ ...session, coffeeId, bagId, waterBlendId })
+}
+
+/** Setup de agua (spec P-15 §7): por ahora solo la base de hoy; P-15c agrega plan, termómetro y sifón */
+export async function getWaterSetup(db: BloomDB): Promise<{ baseBlendId: string | null }> {
+  const row = (await db.meta.get('waterSetup'))?.value as { baseBlendId?: unknown } | undefined
+  return { baseBlendId: typeof row?.baseBlendId === 'string' ? row.baseBlendId : null }
+}
+
+export async function saveBaseBlend(db: BloomDB, baseBlendId: string): Promise<void> {
+  const row = ((await db.meta.get('waterSetup'))?.value ?? {}) as Record<string, unknown>
+  await db.meta.put({ key: 'waterSetup', value: { ...row, baseBlendId } })
+}
+
+// ── Recomendado y R0 (spec P-15 §2.2, D-18, D-19) ───────────────────────
+
+/**
+ * R0 paso 1: ¿este café ya tiene historial con este método? → la mejor versión (R1) de la receta
+ * que preparaste más recientemente. null si no hay brews evaluados de ese café con ese método.
+ */
+export async function coffeeHistoryVersion(db: BloomDB, coffeeId: string, method: Method): Promise<RecipeVersionRecord | null> {
+  const rows = (await db.recipes.where('coffeeId').equals(coffeeId).toArray()).filter((r) => r.method === method)
+  const history = await evaluatedBrews(db, rows.map((r) => r.id))
+  const last = history.at(-1)
+  if (!last) return null
+  const recipeId = rows.find((r) => r.id === last.versionId)?.recipeId
+  return bestStart(rows.filter((r) => r.recipeId === recipeId), history)
+}
+
+/**
+ * Preparar una receta del seed (Recomendado u otra) con un café: se usa una copia de ese café,
+ * hija de la plantilla y con los mismos parámetros (choque J). Así el stock descuenta y el
+ * aprendizaje (fase 4) ajusta la versión del café, nunca la plantilla (D-18). Si la copia ya
+ * existe, R1 elige su mejor versión.
+ */
+export async function templateVersionForCoffee(
+  db: BloomDB,
+  coffee: CoffeeRecord,
+  template: RecipeVersion,
+  nowEpochMs = Date.now(),
+): Promise<string> {
+  const recipeId = `${coffee.id}:${template.method}:${template.recipeId}`
+  const rows = await db.recipes.where('recipeId').equals(recipeId).toArray()
+  const best = bestStart(rows, await evaluatedBrews(db, rows.map((r) => r.id)))
+  if (best) return best.id
+  const id = uuid()
+  await db.recipes.add({
+    ...template,
+    id,
+    recipeId,
+    number: 1,
+    parentVersionId: template.id,
+    status: 'active',
+    coffeeId: coffee.id,
+    source: 'engine',
+    seedVersion: null,
+    name: `${template.name} · ${coffee.name}`,
+    retired: false,
+    lockedAtEpochMs: null,
+    adjustMeta: null,
+    createdAtEpochMs: nowEpochMs,
+  })
+  return id
 }

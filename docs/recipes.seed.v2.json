@@ -1,0 +1,1631 @@
+{
+  "_meta": {
+    "version": "2",
+    "spec": "docs/P-15-recetas-autor-sifon-servicio.md",
+    "updated": "2026-11-29 (v2.1: respuestas de George)",
+    "replaces": "recipes.seed.json v1 (3 recetas de product §9)",
+    "rules": [
+      "Una receta seed nunca se edita: un cambio crea una versión nueva (SDD §3.2).",
+      "Las metas de los vertidos (targetG) son ACUMULADAS: lo que marca la báscula.",
+      "Receta de autor y de campeón se preparan tal cual; el motor de perfiles solo actúa si el usuario elige 'Adaptar' (D-19).",
+      "Ningún número sin fuente: lo que es convención de Bloom va en 'assumptions' y se muestra como ~."
+    ]
+  },
+  "waterSources": [
+    {
+      "id": "tesalia",
+      "label": "Tesalia (sin gas)",
+      "kind": "mineral",
+      "mgL": {
+        "ca": 35,
+        "mg": 86,
+        "hco3": 497,
+        "na": null
+      },
+      "hardnessPpm": 440,
+      "alkalinityPpm": 408,
+      "alkalinityAltPpm": 331,
+      "status": "verificado",
+      "source": "Ficha de Tesalia (vía doc 'Bloom: agua, tiempos de servicio en Salinas…' §1). Alternativa: análisis UCE 2018, HCO3 404 → alcalinidad 331.",
+      "note": "Los lotes varían; la ficha declara dureza 519 pero su Ca y Mg dan ~440. Mide con kit GH/KH."
+    },
+    {
+      "id": "splendor",
+      "label": "Splendor",
+      "kind": "mineral",
+      "mgL": {
+        "ca": 8,
+        "mg": 6,
+        "hco3": 44,
+        "na": 5
+      },
+      "tdsMgL": 31,
+      "ph": 6.64,
+      "hardnessPpm": 44.6,
+      "alkalinityPpm": 36.1,
+      "status": "inferido",
+      "source": "https://finewaters.com/bottled-waters-of-the-world/ecuador/splendor",
+      "note": "Agua artesiana de La Maná (Cotopaxi), no purificada. Fuente secundaria (Fine Water Society): confirmar con la etiqueta de tu botella."
+    },
+    {
+      "id": "dasani",
+      "label": "Dasani (sin gas)",
+      "kind": "purificada",
+      "mgL": {
+        "ca": null,
+        "mg": null,
+        "hco3": null,
+        "na": null
+      },
+      "hardnessPpm": null,
+      "alkalinityPpm": null,
+      "status": "no_publicado",
+      "source": "Doc 'Bloom: agua…' §1: ósmosis + sulfato de magnesio + cloruro de potasio; la marca no revela cantidades.",
+      "note": "No agrega bicarbonato según su descripción, así que se comporta como una base cercana a la destilada. No calculable sin medir."
+    },
+    {
+      "id": "destilada",
+      "label": "Destilada",
+      "kind": "destilada",
+      "mgL": {
+        "ca": 0,
+        "mg": 0,
+        "hco3": 0,
+        "na": 0
+      },
+      "hardnessPpm": 0,
+      "alkalinityPpm": 0,
+      "status": "verificado",
+      "source": "Doc 'Bloom: agua…' §1"
+    }
+  ],
+  "waterBlends": [
+    {
+      "id": "simpo-dasani",
+      "label": "Mezcla Simpo · Dasani",
+      "parts": [
+        {
+          "sourceId": "dasani",
+          "pct": 89
+        },
+        {
+          "sourceId": "tesalia",
+          "pct": 11
+        }
+      ],
+      "author": "George",
+      "note": "11 % calculado sobre base sin bicarbonato (destilada): dureza ~48, alcalinidad ~36–45 ppm. Dasani no publica minerales: confirma con kit GH/KH."
+    },
+    {
+      "id": "simpo-splendor",
+      "label": "Mezcla Simpo · Splendor",
+      "parts": [
+        {
+          "sourceId": "splendor",
+          "pct": 97
+        },
+        {
+          "sourceId": "tesalia",
+          "pct": 3
+        }
+      ],
+      "author": "George",
+      "note": "Proporción calculada (algoritmo del doc de agua): dureza ~56, alcalinidad ~45–47 ppm."
+    }
+  ],
+  "waterPlanDefaults": {
+    "_status": "Punto de partida, decisión de producto sin fuente. Se ajusta en Setup (pesa el hervidor antes y después una vez).",
+    "v60": [
+      {
+        "kind": "enjuague_y_precalentado",
+        "g": 150,
+        "fromKettle": true
+      },
+      {
+        "kind": "precalentar_tazas",
+        "gPerCup": 50,
+        "fromKettle": true
+      },
+      {
+        "kind": "margen_hervidor",
+        "g": 50,
+        "fromKettle": true
+      }
+    ],
+    "aeropress": [
+      {
+        "kind": "enjuague_y_precalentado",
+        "g": 50,
+        "fromKettle": true
+      },
+      {
+        "kind": "precalentar_tazas",
+        "gPerCup": 50,
+        "fromKettle": true
+      },
+      {
+        "kind": "margen_hervidor",
+        "g": 50,
+        "fromKettle": true
+      }
+    ],
+    "sifon": [
+      {
+        "kind": "remojo_filtro_tela",
+        "g": 200,
+        "fromKettle": false
+      },
+      {
+        "kind": "precalentar_tazas",
+        "gPerCup": 50,
+        "fromKettle": true
+      },
+      {
+        "kind": "margen_hervidor",
+        "g": 50,
+        "fromKettle": true
+      }
+    ],
+    "espresso": []
+  },
+  "servingDefaults": {
+    "_status": "Decisión de George (29-nov): 1 persona, taza de 78 ml, jarra de 235 ml (no limita: sirve primero en la taza y el resto queda en la jarra; con 300 g sirve directo del server del V60), 3 tiempos dentro de 10 min. Grados objetivo con fuente; minutos y temperatura de la jarra = modelo (~).",
+    "tiempos": 3,
+    "minTiempos": 3,
+    "personas": 1,
+    "windowMin": 10,
+    "drinkMin": 3,
+    "firstMl": 40,
+    "cupMaxMl": 78,
+    "cupHeadroomMl": 8,
+    "retentionGPerG": 2.0,
+    "serveStartC": 82,
+    "cupDropC": 4,
+    "targetsC": [
+      {
+        "c": 70,
+        "range": [
+          68,
+          72
+        ]
+      },
+      {
+        "c": 67,
+        "range": [
+          65,
+          69
+        ]
+      },
+      {
+        "c": 64,
+        "range": [
+          62,
+          66
+        ]
+      }
+    ],
+    "notForMethods": [
+      "espresso"
+    ]
+  },
+  "defaultRecipeByMethod": {
+    "v60": "simpo-brew",
+    "aeropress": "base-aeropress",
+    "espresso": "base-espresso",
+    "sifon": "sifon-bluebottle"
+  },
+  "recipes": [
+    {
+      "id": "simpo-brew@1",
+      "recipeId": "simpo-brew",
+      "number": 1,
+      "parentVersionId": null,
+      "status": "active",
+      "method": "v60",
+      "origin": "autor",
+      "name": "Simpo Brew",
+      "author": {
+        "name": "George"
+      },
+      "retired": false,
+      "objective": null,
+      "coffeeId": null,
+      "source": "seed",
+      "params": {
+        "doseG": 15,
+        "waterG": 240,
+        "ratio": 16,
+        "tempC": 92,
+        "tempRangeC": null,
+        "tempPoint": "hervidor",
+        "grind": {
+          "descriptor": "media",
+          "clicks": 15,
+          "reference": "15 clicks en el molino de George"
+        },
+        "waterBlendIds": [
+          "simpo-dasani",
+          "simpo-splendor"
+        ],
+        "steps": [
+          {
+            "id": "simpo-water",
+            "type": "prep",
+            "name": "Prepara el agua",
+            "icon": "glass-water",
+            "instruction": "Mezcla {blend.base.g} g de {blend.base.label} y {blend.tesalia.g} g de Tesalia ({water.kettleTotalG} g). Calienta a 92 °C.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "simpo-prep",
+            "type": "prep",
+            "name": "Prepara",
+            "icon": "list-checks",
+            "instruction": "Muele 15 g · 15 clicks (media). Enjuaga el filtro y precalienta la jarra y las tazas; descarta el agua y tara con el V60 encima.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "simpo-bloom",
+            "type": "pour",
+            "name": "Bloom",
+            "icon": "droplet",
+            "instruction": null,
+            "purpose": "Hidrata el café y libera el CO₂ del tueste antes de los vertidos.",
+            "technique": "Vierte hasta 45 g y espera hasta 0:45.",
+            "targetG": 45,
+            "startS": 0,
+            "endS": 45,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "simpo-pour2",
+            "type": "pour",
+            "name": "Segundo vertido",
+            "icon": "bean",
+            "instruction": null,
+            "purpose": "Lleva la mayor parte del agua de extracción.",
+            "technique": "Vierte hasta 150 g en la báscula.",
+            "targetG": 150,
+            "startS": 45,
+            "endS": 65,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "simpo-pause",
+            "type": "wait",
+            "name": "Pausa",
+            "icon": "hourglass",
+            "instruction": null,
+            "purpose": null,
+            "technique": "No viertas. Deja bajar el nivel 20 s.",
+            "targetG": null,
+            "startS": 65,
+            "endS": 85,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "simpo-pour3",
+            "type": "pour",
+            "name": "Vertido final",
+            "icon": "sparkles",
+            "instruction": null,
+            "purpose": "Completa el agua de la receta.",
+            "technique": "Vierte hasta 240 g.",
+            "targetG": 240,
+            "startS": 85,
+            "endS": 100,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "simpo-drawdown",
+            "type": "wait",
+            "name": "Decantación",
+            "icon": "hourglass",
+            "instruction": null,
+            "purpose": "Deja que el café termine de pasar por el filtro.",
+            "technique": "No añadas agua. Termina antes de 2:00.",
+            "targetG": null,
+            "startS": 100,
+            "endS": 120,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          }
+        ],
+        "totalMinS": 100,
+        "totalMaxS": 120,
+        "warnings": []
+      },
+      "serving": {
+        "tiempos": 3,
+        "firstMl": 40
+      },
+      "traceability": {
+        "kind": "autor",
+        "label": "Receta de autor · Simpo Brew · George",
+        "status": "observado",
+        "url": null,
+        "year": 2026,
+        "championRef": null
+      },
+      "assumptions": [
+        "Confirmado (29-nov): 150 g y 240 g son lo que marca la báscula.",
+        "La pausa de 20 s empieza cuando terminas de verter hasta 150 g; al terminar la pausa viertes hasta 240 g.",
+        "Llegar a 150 g toma ~20 s (0:45 → 1:05). Si tardas más, la app no se adelanta: el paso siguiente empieza a su hora y puedes pausar."
+      ]
+    },
+    {
+      "id": "kasuya-46@1",
+      "recipeId": "kasuya-46",
+      "number": 1,
+      "parentVersionId": null,
+      "status": "active",
+      "method": "v60",
+      "origin": "campeon",
+      "name": "Método 4:6 · 5 vertidos",
+      "author": {
+        "name": "Tetsu Kasuya"
+      },
+      "retired": false,
+      "objective": null,
+      "coffeeId": null,
+      "source": "seed",
+      "params": {
+        "doseG": 20,
+        "waterG": 300,
+        "ratio": 15,
+        "tempC": 92,
+        "tempRangeC": null,
+        "tempPoint": "hervidor",
+        "grind": {
+          "descriptor": "gruesa",
+          "clicks": null,
+          "reference": "Gruesa, parecida a prensa francesa (Standart, 2017). Ajusta a tu molino."
+        },
+        "waterBlendIds": [],
+        "waterNote": "Kasuya usó agua casi destilada: 0,3 ppm, pH 6,6 (Kurasu, 2016).",
+        "steps": [
+          {
+            "id": "k46-prep",
+            "type": "prep",
+            "name": "Prepara",
+            "icon": "list-checks",
+            "instruction": "Muele 20 g, gruesa. Agua a 92 °C. Enjuaga el filtro, precalienta, descarta el agua y tara con el V60 encima.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "k46-p1",
+            "type": "pour",
+            "name": "Bloom",
+            "icon": "droplet",
+            "instruction": null,
+            "purpose": "Primer 40 % del agua: con el vertido siguiente define el balance entre acidez y dulzor (método 4:6 de Kasuya).",
+            "technique": "Vierte hasta 50 g.",
+            "targetG": 50,
+            "startS": 0,
+            "endS": 45,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "k46-p2",
+            "type": "pour",
+            "name": "Vertido 2",
+            "icon": "citrus",
+            "instruction": null,
+            "purpose": "Cierra el 40 %. Un primer vertido más pequeño inclina la taza hacia el dulzor, según Kasuya.",
+            "technique": "Vierte hasta 120 g.",
+            "targetG": 120,
+            "startS": 45,
+            "endS": 90,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "k46-p3",
+            "type": "pour",
+            "name": "Vertido 3",
+            "icon": "bean",
+            "instruction": null,
+            "purpose": "Empieza el 60 %, que define la fuerza de la taza (método 4:6).",
+            "technique": "Vierte hasta 180 g.",
+            "targetG": 180,
+            "startS": 90,
+            "endS": 130,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "k46-p4",
+            "type": "pour",
+            "name": "Vertido 4",
+            "icon": "bean",
+            "instruction": null,
+            "purpose": "Parte del 60 % que define la fuerza.",
+            "technique": "Vierte hasta 240 g.",
+            "targetG": 240,
+            "startS": 130,
+            "endS": 160,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "k46-p5",
+            "type": "pour",
+            "name": "Vertido 5",
+            "icon": "sparkles",
+            "instruction": null,
+            "purpose": "Último vertido del 60 %.",
+            "technique": "Vierte hasta 300 g.",
+            "targetG": 300,
+            "startS": 160,
+            "endS": 180,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "k46-drawdown",
+            "type": "wait",
+            "name": "Decantación",
+            "icon": "hourglass",
+            "instruction": null,
+            "purpose": "Deja que el café termine de pasar por el filtro.",
+            "technique": "Retira el V60 a las 3:30.",
+            "targetG": null,
+            "startS": 180,
+            "endS": 210,
+            "refLabel": "3:30",
+            "optional": false,
+            "count": null
+          }
+        ],
+        "totalMinS": 205,
+        "totalMaxS": 210,
+        "warnings": []
+      },
+      "serving": {
+        "tiempos": 3,
+        "firstMl": 40
+      },
+      "traceability": {
+        "kind": "campeon",
+        "label": "Tetsu Kasuya · Método 4:6 · World Brewers Cup 2016",
+        "status": "verificado",
+        "url": "https://kurasu.kyoto/blogs/kurasu-journal/2016-world-brewers-cup-champion-tetsu-kasuya",
+        "urlsSecondary": [
+          "https://hario-europe.com/blogs/hario-community/v60-ambassadors-tetsu-kasuya",
+          "https://medium.com/standart-magazine/tetsu-kasuya-78a65906da71"
+        ],
+        "year": 2016,
+        "championRef": "wbrc-2016-kasuya"
+      },
+      "assumptions": [
+        "Las fuentes dan solo el inicio de cada vertido (0:00, 0:45, 1:30, 2:10, 2:40) y el retiro a 3:30. El fin del vertido 5 en 3:00 es convención de Bloom (S-04).",
+        "La ventana 3:25–3:30 combina Honest Coffee Guide (3:25) y Hario/Kurasu (3:30)."
+      ]
+    },
+    {
+      "id": "kasuya-multipour@1",
+      "recipeId": "kasuya-multipour",
+      "number": 1,
+      "parentVersionId": null,
+      "status": "active",
+      "method": "v60",
+      "origin": "campeon",
+      "name": "Multi-Pour · 10 vertidos",
+      "author": {
+        "name": "Tetsu Kasuya"
+      },
+      "retired": false,
+      "objective": null,
+      "coffeeId": null,
+      "source": "seed",
+      "params": {
+        "doseG": 20,
+        "waterG": 300,
+        "ratio": 15,
+        "tempC": 96,
+        "tempRangeC": [
+          95,
+          96
+        ],
+        "tempPoint": "hervidor",
+        "grind": {
+          "descriptor": "muy gruesa",
+          "clicks": null,
+          "reference": "Muy gruesa: ~40–45 clicks en Comandante C40 o ~82 en EasyPresso Q2 (Lance Hedrick, 4:00 y 4:22)."
+        },
+        "waterBlendIds": [],
+        "steps": [
+          {
+            "id": "k10-prep",
+            "type": "prep",
+            "name": "Prepara",
+            "icon": "list-checks",
+            "instruction": "Muele 20 g, muy gruesa. Agua a 96 °C. Enjuaga el filtro, precalienta, descarta el agua y tara con el V60 encima.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "k10-p01",
+            "type": "pour",
+            "name": "Bloom",
+            "icon": "droplet",
+            "instruction": null,
+            "purpose": "Hidrata el café antes de la serie de vertidos cortos.",
+            "technique": "Vierte hasta 30 g y espera 30 s.",
+            "targetG": 30,
+            "startS": 0,
+            "endS": 30,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "k10-p02",
+            "type": "pour",
+            "name": "Vertido 2",
+            "icon": "droplet",
+            "instruction": null,
+            "purpose": "Vertidos cortos y frecuentes: en el método de Kasuya compensan la molienda muy gruesa.",
+            "technique": "Vierte 30 g rápido sobre la cama casi drenada, sin encharcar.",
+            "targetG": 60,
+            "startS": 30,
+            "endS": 45,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "k10-p03",
+            "type": "pour",
+            "name": "Vertido 3",
+            "icon": "droplet",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Vierte hasta 90 g.",
+            "targetG": 90,
+            "startS": 45,
+            "endS": 60,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "k10-p04",
+            "type": "pour",
+            "name": "Vertido 4",
+            "icon": "droplet",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Vierte hasta 120 g.",
+            "targetG": 120,
+            "startS": 60,
+            "endS": 75,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "k10-p05",
+            "type": "pour",
+            "name": "Vertido 5",
+            "icon": "droplet",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Vierte hasta 150 g.",
+            "targetG": 150,
+            "startS": 75,
+            "endS": 90,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "k10-p06",
+            "type": "pour",
+            "name": "Vertido 6",
+            "icon": "droplet",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Vierte hasta 180 g.",
+            "targetG": 180,
+            "startS": 90,
+            "endS": 105,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "k10-p07",
+            "type": "pour",
+            "name": "Vertido 7",
+            "icon": "droplet",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Vierte hasta 210 g.",
+            "targetG": 210,
+            "startS": 105,
+            "endS": 120,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "k10-p08",
+            "type": "pour",
+            "name": "Vertido 8",
+            "icon": "droplet",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Vierte hasta 240 g.",
+            "targetG": 240,
+            "startS": 120,
+            "endS": 135,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "k10-p09",
+            "type": "pour",
+            "name": "Vertido 9",
+            "icon": "droplet",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Vierte hasta 270 g.",
+            "targetG": 270,
+            "startS": 135,
+            "endS": 150,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "k10-p10",
+            "type": "pour",
+            "name": "Vertido 10",
+            "icon": "sparkles",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Vierte hasta 300 g.",
+            "targetG": 300,
+            "startS": 150,
+            "endS": 165,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "k10-drawdown",
+            "type": "wait",
+            "name": "Decantación",
+            "icon": "hourglass",
+            "instruction": null,
+            "purpose": "Deja que el café termine de pasar por el filtro.",
+            "technique": "No añadas agua.",
+            "targetG": null,
+            "startS": 165,
+            "endS": 210,
+            "refLabel": "3:00–3:30",
+            "optional": false,
+            "count": null
+          }
+        ],
+        "totalMinS": 180,
+        "totalMaxS": 210,
+        "warnings": [
+          "Kasuya dice que entre 7 y 10 vertidos también funciona.",
+          "A 96 °C no se recomienda para tuestes oscuros (fuente secundaria)."
+        ]
+      },
+      "serving": {
+        "tiempos": 3,
+        "firstMl": 40
+      },
+      "traceability": {
+        "kind": "campeon",
+        "label": "Tetsu Kasuya · Multi-Pour (10 vertidos) · 2026 · explicado por Lance Hedrick",
+        "status": "verificado",
+        "url": "https://www.youtube.com/watch?v=62OQtajQ1kg",
+        "urlsSecondary": [
+          "https://www.youtube.com/watch?v=k0nsShguOsU",
+          "https://www.youtube.com/watch?v=x-T5eWd1NSs",
+          "https://gota.cafe/en/recipes/v60-02/kasuya-multi-pour",
+          "https://www.coffeenotes.fyi/recipe/v60-kasuya-10-pour",
+          "https://brewsmart.app/recipes/10-pour-method",
+          "https://baristacoffeesofia.bg/tetsu-kasuya-10-pour-v60-recipe-explained-and-tested.html"
+        ],
+        "year": 2026,
+        "championRef": "wbrc-2016-kasuya",
+        "verifiedBy": "George revisó el video de Lance Hedrick 'The Wildest V60 Recipe I Have Tried (Tetsu Kasuya 10 Pour)' (29-nov-2026): 20 g (2:52), 1:15 = 300 g (2:55–3:00), 95–96 °C (3:04–3:09), bloom 30 g 30 s (3:11–3:15), 9 vertidos de 30 g cada 15 s (3:17–3:20, 9:24–10:40), drenaje 3:00–3:30 (5:01–5:05)."
+      },
+      "assumptions": [
+        "Fin de cada vertido = inicio del siguiente (cadencia de 15 s)."
+      ]
+    },
+    {
+      "id": "video-16-240@1",
+      "recipeId": "video-16-240",
+      "number": 1,
+      "parentVersionId": null,
+      "status": "active",
+      "method": "v60",
+      "origin": "encontrada",
+      "name": "V60 · 16 g / 240 g (video)",
+      "author": null,
+      "retired": false,
+      "objective": null,
+      "coffeeId": null,
+      "source": "seed",
+      "params": {
+        "doseG": 16,
+        "waterG": 240,
+        "ratio": 15,
+        "tempC": 92.5,
+        "tempRangeC": [
+          90,
+          95
+        ],
+        "tempPoint": "hervidor",
+        "grind": {
+          "descriptor": "media gruesa o gruesa",
+          "clicks": null,
+          "reference": "800–1200 µm. Ajusta a tu molino."
+        },
+        "waterBlendIds": [],
+        "steps": [
+          {
+            "id": "vid-prep",
+            "type": "prep",
+            "name": "Prepara",
+            "icon": "list-checks",
+            "instruction": "Muele 16 g, media gruesa o gruesa (800–1200 µm). Agua a 90–95 °C. Enjuaga el filtro, precalienta, descarta el agua y tara con el V60 encima.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "vid-bloom",
+            "type": "pour",
+            "name": "Bloom",
+            "icon": "droplet",
+            "instruction": null,
+            "purpose": "Hidrata el café y libera el CO₂ del tueste antes de los vertidos.",
+            "technique": "Vierte hasta 40 g en círculos y deja florecer 30 s.",
+            "targetG": 40,
+            "startS": 0,
+            "endS": 30,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "vid-p1",
+            "type": "pour",
+            "name": "Primer vertido",
+            "icon": "citrus",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Vierte hasta 100 g.",
+            "targetG": 100,
+            "startS": 30,
+            "endS": 60,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "vid-p2",
+            "type": "pour",
+            "name": "Segundo vertido",
+            "icon": "bean",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Vierte hasta 145 g.",
+            "targetG": 145,
+            "startS": 60,
+            "endS": 90,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "vid-p3",
+            "type": "pour",
+            "name": "Tercer vertido",
+            "icon": "bean",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Vierte hasta 190 g.",
+            "targetG": 190,
+            "startS": 90,
+            "endS": 120,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "vid-p4",
+            "type": "pour",
+            "name": "Cuarto vertido",
+            "icon": "sparkles",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Vierte hasta 240 g con un vertido central.",
+            "targetG": 240,
+            "startS": 120,
+            "endS": 135,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "vid-drawdown",
+            "type": "wait",
+            "name": "Decantación",
+            "icon": "hourglass",
+            "instruction": null,
+            "purpose": "Deja que el café termine de pasar por el filtro.",
+            "technique": "Termina entre 2:30 y 3:00. Agita la jarra antes de servir.",
+            "targetG": null,
+            "startS": 135,
+            "endS": 180,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          }
+        ],
+        "totalMinS": 150,
+        "totalMaxS": 180,
+        "warnings": []
+      },
+      "serving": {
+        "tiempos": 3,
+        "firstMl": 40
+      },
+      "traceability": {
+        "kind": "barista",
+        "label": "Receta de un video compartido por George (29-nov-2026)",
+        "status": "inferido",
+        "url": null,
+        "year": 2026,
+        "championRef": null,
+        "verificationTodo": "Falta el enlace del video para saber el autor. No se atribuye a Kasuya hasta confirmarlo (D-12)."
+      },
+      "assumptions": [
+        "Las marcas en mL se toman como gramos en la báscula (1 mL de agua ≈ 1 g).",
+        "92,5 °C es el punto medio de 90–95 °C del video.",
+        "Ratio 240/16 = 15."
+      ]
+    },
+    {
+      "id": "sifon-bluebottle@1",
+      "recipeId": "sifon-bluebottle",
+      "number": 1,
+      "parentVersionId": null,
+      "status": "active",
+      "method": "sifon",
+      "origin": "referente",
+      "name": "Sifón · Blue Bottle",
+      "author": {
+        "name": "Blue Bottle Coffee"
+      },
+      "retired": false,
+      "objective": null,
+      "coffeeId": null,
+      "source": "seed",
+      "params": {
+        "doseG": 20,
+        "waterG": 300,
+        "ratio": 15,
+        "tempC": null,
+        "tempRangeC": [
+          85,
+          90.5
+        ],
+        "tempPoint": "camara_superior",
+        "grind": {
+          "descriptor": "un poco más fina que para goteo",
+          "clicks": null,
+          "reference": "Blue Bottle no da clicks. Ajusta a tu molino."
+        },
+        "waterBlendIds": [],
+        "steps": [
+          {
+            "id": "bb-filter",
+            "type": "prep",
+            "name": "Prepara el filtro",
+            "icon": "list-checks",
+            "instruction": "Remoja el filtro de tela al menos 5 min en agua tibia. Colócalo en el fondo del embudo y engánchalo al tubo.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "bb-water",
+            "type": "prep",
+            "name": "Agua y fuego",
+            "icon": "flame",
+            "instruction": "Vierte 300 g de agua caliente en la esfera. Coloca el embudo firme, sin presionar, y pon el sifón al fuego. Mientras calienta, muele 20 g.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "bb-rise",
+            "type": "prep",
+            "name": "Espera que suba",
+            "icon": "flame",
+            "instruction": "Cuando el agua suba al embudo, baja el fuego para mantener 85–90 °C arriba. Que quede un poco de agua abajo es normal.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "bb-add",
+            "type": "stir",
+            "name": "Agrega el café",
+            "icon": "rotate-cw",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Agrega los 20 g y sumérgelos con la paleta.",
+            "targetG": null,
+            "startS": 0,
+            "endS": 10,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "bb-steep",
+            "type": "wait",
+            "name": "Infusión",
+            "icon": "hourglass",
+            "instruction": null,
+            "purpose": "El café se extrae en inmersión, con el fuego bajo.",
+            "technique": "No toques hasta 1:10.",
+            "targetG": null,
+            "startS": 10,
+            "endS": 70,
+            "refLabel": "1:10",
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "bb-stir",
+            "type": "stir",
+            "name": "Retira y agita",
+            "icon": "rotate-cw",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Retira el sifón del fuego en un movimiento y agita 10 veces con la paleta.",
+            "targetG": null,
+            "startS": 70,
+            "endS": 80,
+            "refLabel": null,
+            "optional": false,
+            "count": 10
+          },
+          {
+            "id": "bb-drawdown",
+            "type": "wait",
+            "name": "Decantación",
+            "icon": "hourglass",
+            "instruction": null,
+            "purpose": "El café baja a la esfera a través del filtro.",
+            "technique": "Está listo cuando se forma un domo de café sobre el filtro y la esfera burbujea lento.",
+            "targetG": null,
+            "startS": 80,
+            "endS": 150,
+            "refLabel": "~1 min",
+            "optional": false,
+            "count": null
+          }
+        ],
+        "totalMinS": 120,
+        "totalMaxS": 150,
+        "warnings": [
+          "Necesitas termómetro para mantener 85–90 °C en el embudo."
+        ]
+      },
+      "serving": {
+        "tiempos": 3,
+        "firstMl": 40
+      },
+      "traceability": {
+        "kind": "barista",
+        "label": "Blue Bottle Coffee · guía de sifón",
+        "status": "verificado",
+        "url": "https://bluebottlecoffee.com/us/eng/brew-guides/siphon",
+        "year": null,
+        "championRef": null
+      },
+      "assumptions": [
+        "Blue Bottle da 20–25 g; el seed usa 20 g (1:15, igual que las otras recetas). Es decisión de producto.",
+        "Blue Bottle publica 185–195 °F sin unidad explícita; se interpreta como °F = 85–90,5 °C.",
+        "El tiempo total 2:00–2:30 se cuenta desde que agregas el café."
+      ]
+    },
+    {
+      "id": "sifon-hario@1",
+      "recipeId": "sifon-hario",
+      "number": 1,
+      "parentVersionId": null,
+      "status": "active",
+      "method": "sifon",
+      "origin": "referente",
+      "name": "Sifón · Hario 2 tazas",
+      "author": {
+        "name": "Hario"
+      },
+      "retired": false,
+      "objective": null,
+      "coffeeId": null,
+      "source": "seed",
+      "params": {
+        "doseG": 20,
+        "waterG": 240,
+        "ratio": 12,
+        "tempC": null,
+        "tempRangeC": null,
+        "tempPoint": "esfera_inferior",
+        "tempNote": "Agua recién hervida en la esfera. Hario no publica la temperatura de la cámara superior.",
+        "grind": {
+          "descriptor": "no publicada por Hario",
+          "clicks": null,
+          "reference": null
+        },
+        "waterBlendIds": [],
+        "steps": [
+          {
+            "id": "ha-filter",
+            "type": "prep",
+            "name": "Prepara el filtro",
+            "icon": "list-checks",
+            "instruction": "Coloca el filtro en la cámara superior y engancha la cadena al final del tubo.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "ha-load",
+            "type": "prep",
+            "name": "Café y agua",
+            "icon": "glass-water",
+            "instruction": "Pon 20 g de café molido en la cámara superior. Vierte 240 g de agua recién hervida en la esfera y seca el vidrio por fuera.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "ha-heat",
+            "type": "prep",
+            "name": "Calienta",
+            "icon": "flame",
+            "instruction": "Enciende el quemador bajo la esfera. Apoya la cámara superior inclinada; cuando veas burbujas pequeñas en la cadena, enderézala y presiona suave. Toca Listo cuando el agua haya subido.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "ha-stir",
+            "type": "stir",
+            "name": "Remueve",
+            "icon": "rotate-cw",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Remueve suave con la paleta. Un poco de agua queda abajo a propósito.",
+            "targetG": null,
+            "startS": 0,
+            "endS": 10,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "ha-steep",
+            "type": "wait",
+            "name": "Infusión con calor",
+            "icon": "hourglass",
+            "instruction": null,
+            "purpose": "El café se extrae en inmersión, con el calor encendido.",
+            "technique": "Retira el calor entre 0:50 y 1:10.",
+            "targetG": null,
+            "startS": 10,
+            "endS": 70,
+            "refLabel": "40–60 s",
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "ha-drawdown",
+            "type": "wait",
+            "name": "Decantación",
+            "icon": "hourglass",
+            "instruction": null,
+            "purpose": "El café baja a la esfera a través del filtro.",
+            "technique": "Retira el calor. Al terminar, saca la cámara superior con guantes.",
+            "targetG": null,
+            "startS": 70,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          }
+        ],
+        "totalMinS": null,
+        "totalMaxS": null,
+        "warnings": [
+          "Hario no publica molienda ni tiempo total: la primera taza es tu calibración."
+        ]
+      },
+      "serving": {
+        "tiempos": 3,
+        "firstMl": 40
+      },
+      "traceability": {
+        "kind": "barista",
+        "label": "Hario (fabricante) · receta de sifón, 10 g y 120 ml por taza",
+        "status": "verificado",
+        "url": "https://www.hario-europe.com/blogs/hario-community/an-introduction-to-brewing-with-siphons",
+        "year": 2022,
+        "championRef": null
+      },
+      "assumptions": [
+        "2 tazas = 2 × (10 g + 120 ml) de la receta por taza de Hario.",
+        "Los 40–60 s se cuentan desde que remueves; por eso la ventana va de 0:50 a 1:10."
+      ]
+    },
+    {
+      "id": "base-v60@1",
+      "recipeId": "base-v60",
+      "number": 1,
+      "parentVersionId": null,
+      "status": "active",
+      "method": "v60",
+      "origin": "sistema",
+      "name": "Base Bloom V60",
+      "author": null,
+      "retired": false,
+      "objective": null,
+      "coffeeId": null,
+      "source": "seed",
+      "params": {
+        "doseG": 15,
+        "waterG": 240,
+        "ratio": 16,
+        "tempC": 92,
+        "tempRangeC": null,
+        "tempPoint": "hervidor",
+        "grind": {
+          "descriptor": "media-fina",
+          "clicks": 18,
+          "reference": "punto de partida; ajusta a tu molino"
+        },
+        "waterBlendIds": [],
+        "steps": [
+          {
+            "id": "v60-prep",
+            "type": "prep",
+            "name": "Prepara",
+            "icon": "list-checks",
+            "instruction": "Muele 15 g (18 clicks, media-fina). Agua a 92 °C. Enjuaga el filtro, descarta el agua y tara con el V60 encima.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "v60-bloom",
+            "type": "pour",
+            "name": "Bloom",
+            "icon": "droplet",
+            "instruction": null,
+            "purpose": "Hidrata el café y libera CO₂. Sienta las bases de una extracción pareja y mejora el dulzor.",
+            "technique": "espiral rápida, luego agita suavemente 3 veces",
+            "targetG": 45,
+            "startS": 0,
+            "endS": 40,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "v60-pour1",
+            "type": "pour",
+            "name": "Primer vertido",
+            "icon": "citrus",
+            "instruction": null,
+            "purpose": "Extrae los compuestos más solubles: acidez, notas frutales y el primer dulzor.",
+            "technique": "espiral lenta desde el centro hacia afuera",
+            "targetG": 140,
+            "startS": 45,
+            "endS": 70,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "v60-pour2",
+            "type": "pour",
+            "name": "Segundo vertido",
+            "icon": "bean",
+            "instruction": null,
+            "purpose": "Desarrolla el cuerpo y el balance. Aquí aparece la profundidad de la taza.",
+            "technique": "al centro, lento y constante",
+            "targetG": 200,
+            "startS": 90,
+            "endS": 110,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "v60-pour3",
+            "type": "pour",
+            "name": "Vertido final",
+            "icon": "sparkles",
+            "instruction": null,
+            "purpose": "Afina la concentración y el final. Determina la limpieza y la duración del retrogusto.",
+            "technique": "espiral exterior sin agitar",
+            "targetG": 240,
+            "startS": 130,
+            "endS": 150,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "v60-wait",
+            "type": "wait",
+            "name": "Decantación",
+            "icon": "hourglass",
+            "instruction": null,
+            "purpose": "Permite que el café termine de pasar por el filtro. No interrumpir da mayor claridad.",
+            "technique": "No tocar. Hasta 3:00 total.",
+            "targetG": null,
+            "startS": 150,
+            "endS": 180,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          }
+        ],
+        "totalMinS": 160,
+        "totalMaxS": 180,
+        "warnings": []
+      },
+      "serving": {
+        "tiempos": 3,
+        "firstMl": 40
+      },
+      "traceability": {
+        "kind": "regla_tecnica",
+        "label": "Receta base Bloom V60 (product §9)",
+        "status": "inferido",
+        "url": null,
+        "year": null,
+        "championRef": null
+      },
+      "assumptions": [
+        "Decisión de George (29-nov): se mantiene como una de las recetas que se pueden elegir según el perfil buscado."
+      ]
+    },
+    {
+      "id": "base-aeropress@1",
+      "recipeId": "base-aeropress",
+      "number": 1,
+      "parentVersionId": null,
+      "status": "active",
+      "method": "aeropress",
+      "origin": "sistema",
+      "name": "Base Bloom AeroPress",
+      "author": null,
+      "retired": false,
+      "objective": null,
+      "coffeeId": null,
+      "source": "seed",
+      "params": {
+        "doseG": 15,
+        "waterG": 200,
+        "ratio": 13.3,
+        "tempC": 88,
+        "tempRangeC": null,
+        "tempPoint": "hervidor",
+        "grind": {
+          "descriptor": "más fino que V60",
+          "clicks": 14,
+          "reference": "punto de partida; ajusta a tu molino"
+        },
+        "waterBlendIds": [],
+        "steps": [
+          {
+            "id": "aero-prep",
+            "type": "prep",
+            "name": "Prepara",
+            "icon": "list-checks",
+            "instruction": "Muele 15 g (14 clicks, más fino que V60). Agua a 88 °C. Coloca y enjuaga el filtro, arma en posición invertida, tara.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "aero-bloom",
+            "type": "pour",
+            "name": "Bloom rápido",
+            "icon": "droplet",
+            "instruction": null,
+            "purpose": "Hidrata el café y libera CO₂. Sienta las bases de una extracción pareja y mejora el dulzor.",
+            "technique": "agita 5 veces",
+            "targetG": 30,
+            "startS": 0,
+            "endS": 20,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "aero-pour",
+            "type": "pour",
+            "name": "Vertido principal",
+            "icon": "droplet",
+            "instruction": null,
+            "purpose": null,
+            "technique": "agita 3 veces en cruz",
+            "targetG": 200,
+            "startS": 30,
+            "endS": 50,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "aero-wait",
+            "type": "wait",
+            "name": "Espera",
+            "icon": "hourglass",
+            "instruction": null,
+            "purpose": null,
+            "technique": "No agitar. Hasta 1:30 total.",
+            "targetG": null,
+            "startS": 50,
+            "endS": 90,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "aero-press",
+            "type": "press",
+            "name": "Presiona",
+            "icon": "gauge",
+            "instruction": null,
+            "purpose": null,
+            "technique": "30 s de presión pareja. Detente al primer silbido de aire.",
+            "targetG": null,
+            "startS": 90,
+            "endS": 120,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          }
+        ],
+        "totalMinS": 120,
+        "totalMaxS": 140,
+        "warnings": []
+      },
+      "serving": {
+        "tiempos": 3,
+        "firstMl": 40
+      },
+      "traceability": {
+        "kind": "regla_tecnica",
+        "label": "Receta base Bloom AeroPress (product §9)",
+        "status": "inferido",
+        "url": null,
+        "year": null,
+        "championRef": null
+      },
+      "assumptions": []
+    },
+    {
+      "id": "base-espresso@1",
+      "recipeId": "base-espresso",
+      "number": 1,
+      "parentVersionId": null,
+      "status": "active",
+      "method": "espresso",
+      "origin": "sistema",
+      "name": "Base Bloom Espresso",
+      "author": null,
+      "retired": false,
+      "objective": null,
+      "coffeeId": null,
+      "source": "seed",
+      "params": {
+        "doseG": 18,
+        "waterG": 36,
+        "ratio": 2,
+        "tempC": 93,
+        "tempRangeC": null,
+        "tempPoint": "caldera",
+        "grind": {
+          "descriptor": "fino",
+          "clicks": 8,
+          "reference": "punto de partida; ajusta a tu molino"
+        },
+        "waterBlendIds": [],
+        "steps": [
+          {
+            "id": "esp-prep1",
+            "type": "prep",
+            "name": "Prepara",
+            "icon": "list-checks",
+            "instruction": "Muele 18 g (8 clicks, fino). Purga la máquina 5 s.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "esp-prep2",
+            "type": "prep",
+            "name": "Distribuye y tampea",
+            "icon": "list-checks",
+            "instruction": "Distribución pareja (WDT o golpecitos), tamp recto (~15 kg).",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "esp-pre",
+            "type": "extract",
+            "name": "Pre-infusión",
+            "icon": "droplet",
+            "instruction": null,
+            "purpose": "Hidratación pareja del puck antes de la presión plena. Reduce canales y mejora uniformidad.",
+            "technique": "6–8 s a baja presión (si tu máquina lo permite)",
+            "targetG": null,
+            "startS": 0,
+            "endS": 8,
+            "refLabel": null,
+            "optional": true,
+            "count": null
+          },
+          {
+            "id": "esp-ext",
+            "type": "extract",
+            "name": "Extracción",
+            "icon": "gauge",
+            "instruction": null,
+            "purpose": "La presión convierte la solubilidad del café en una bebida concentrada. El color del flujo indica el estado de la extracción.",
+            "technique": "Dorado pálido al final = correcto. Oscuro muy temprano = molienda muy gruesa. Goteo muy lento = molienda muy fina.",
+            "targetG": 36,
+            "startS": 8,
+            "endS": 32,
+            "refLabel": "27–32 s",
+            "optional": false,
+            "count": null
+          }
+        ],
+        "totalMinS": 27,
+        "totalMaxS": 32,
+        "warnings": [
+          "Este punto de partida requiere calibración en tu máquina."
+        ]
+      },
+      "serving": null,
+      "traceability": {
+        "kind": "regla_tecnica",
+        "label": "Receta base Bloom Espresso (product §9)",
+        "status": "inferido",
+        "url": null,
+        "year": null,
+        "championRef": null
+      },
+      "assumptions": [
+        "La pre-infusión depende de la máquina (P-14.2 §3.7) si se aprueba P-14.2."
+      ]
+    }
+  ],
+  "setupDefaults": {
+    "cupMaxMl": 78,
+    "jarraMl": 235,
+    "personas": 1,
+    "_note": "La jarra es informativa: no limita el plan de servicio (George, 29-nov)."
+  }
+}

@@ -35,7 +35,7 @@ function version(over: Partial<AdjustVersion> & { method?: Method } = {}): Adjus
     coffeeId: 'c1',
     createdAtEpochMs: clock++,
     ...over,
-    params: { ...base.params, grind: { ...base.params.grind, clicks: GRINDER.base[method] }, ...over.params },
+    params: { ...base.params, grind: { ...base.params.grind, clicks: GRINDER.base[method] ?? null }, ...over.params },
   }
 }
 let n = 0

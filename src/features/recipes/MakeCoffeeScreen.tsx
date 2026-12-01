@@ -1,37 +1,52 @@
 'use client'
 
 /**
- * Hacer café (Flujo 1, product §6): café → método → objetivo → receta → Brew Mode.
- * La receta sale del motor determinista (o de tu versión existente, R1). Sin frame en Figma:
+ * Hacer café (Flujo 1, product §6): café → método → receta → Brew Mode.
+ * R0 (spec P-15 §2.2): historial del café con el método → "Recomendado" del método → base.
+ * Las recetas del seed se preparan tal cual (D-18); los objetivos usan el motor sobre la base.
+ * Sin frame en Figma:
  * TopBar flow + ChipGrid + RecipeParams del DS. El botón atrás de Android retrocede un paso.
  */
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Coffee, Package, Plus } from 'lucide-react'
+import { BookOpen, Coffee, Package, Plus } from 'lucide-react'
 import { Banner, Button, ChipGrid, ListRow, RecipeParams, TopBar, TrustBadge, type ParamRow } from '@/components'
 import { FlowShell } from '@/features/shell/AppShell'
 import { CoffeeRow } from '@/features/coffees/StockScreen'
 import { todayISO } from '@/features/coffees/coffee-form'
 import { inStock, type CoffeeSummary } from '@/features/inventory/library'
 import { METHOD_LABEL } from '@/features/home/monthly-stats'
-import { findActiveVersion, getSetup, loadSummaries, saveEngineVersion } from '@/lib/library-db'
+import { coffeeHistoryVersion, findActiveVersion, getSetup, loadSummaries, saveEngineVersion, templateVersionForCoffee } from '@/lib/library-db'
 import { ensureSeed, getDb } from '@/lib/offline-db'
-import { brewHref } from '@/lib/recipes'
-import { formatNumber, formatRange, formatRatio } from '@/lib/format'
+import { brewHref, recipesForMethod, recommendedRecipe } from '@/lib/recipes'
+import { formatNumber, formatRatio } from '@/lib/format'
+import { tempValue } from '@/features/brew-mode/step-view'
+import { GoalLine } from '@/features/brew-mode/screens/GoalLine'
 import { EMPTY_SETUP, type SetupRecord } from '@/lib/schemas/coffee'
-import type { Method, RecipeParams as Params } from '@/lib/schemas/recipe-seed'
+import { METHODS, type Method, type RecipeParams as Params, type RecipeVersion } from '@/lib/schemas/recipe-seed'
 import { OBJECTIVE_LABEL, OBJECTIVES, PREFERENCE_LABEL, PREFERENCES, type Objective, type Preference } from './engine-tables'
 import { ENGINE_TRACEABILITY, generateRecipe, type Change, type RecipeOutput } from './recipe-engine'
 
 type Step = 1 | 2 | 3 | 4
-const METHODS: Method[] = ['v60', 'aeropress', 'espresso']
+
+/** Elección del paso 3: tu historial, una receta del seed tal cual o un objetivo del motor */
+type Pick = { kind: 'history' } | { kind: 'template'; id: string } | { kind: 'objective' }
+const pickValue = (p: Pick) => (p.kind === 'history' ? 'hist' : p.kind === 'template' ? 'tpl:' + p.id : null)
+
+const ORIGIN_TEXT: Partial<Record<NonNullable<RecipeVersion['origin']>, string>> = {
+  autor: 'Receta de autor',
+  campeon: 'Receta de campeón',
+  referente: 'Receta de referencia',
+  sistema: 'Receta base',
+  encontrada: 'Receta encontrada',
+}
 
 function paramRows(p: Params): ParamRow[] {
   // Sin molino, la molienda va en el aviso de abajo (descriptor), no como fila vacía
   const rows: ParamRow[] = [
     { label: 'Café', value: formatNumber(p.doseG), unit: 'g' },
     { label: 'Agua', value: formatNumber(p.waterG), unit: 'g' },
-    { label: 'Temperatura', value: formatNumber(p.tempC), unit: '°C' },
+    { label: 'Temperatura', value: tempValue(p), unit: '°C' },
     { label: 'Ratio', value: formatRatio(p.waterG, p.doseG) },
   ]
   if (p.grind.clicks) rows.push({ label: `Molienda ${p.grind.descriptor}`, value: formatNumber(p.grind.clicks), unit: 'clicks' })
@@ -50,6 +65,9 @@ export function MakeCoffeeScreen() {
   const [preference, setPreference] = useState<Preference | null>(null)
   const [existing, setExisting] = useState<{ id: string; number: number; params: Params; locked: boolean } | null>(null)
   const [starting, setStarting] = useState(false)
+  const [pick, setPick] = useState<Pick>({ kind: 'objective' })
+  const [history, setHistory] = useState<RecipeVersion | null>(null)
+  const [showOthers, setShowOthers] = useState(false)
   const firstStep: Step = preselected ? 2 : 1
 
   useEffect(() => {
@@ -79,6 +97,26 @@ export function MakeCoffeeScreen() {
   const selected = list?.find((s) => s.coffee.id === coffeeId) ?? null
   const coffee = selected?.coffee ?? null
 
+  // R0: al elegir café y método, el punto de partida (historial → Recomendado → base)
+  useEffect(() => {
+    if (!method) return
+    let cancelled = false
+    void (async () => {
+      const h = coffeeId ? await coffeeHistoryVersion(getDb(), coffeeId, method) : null
+      if (cancelled) return
+      setHistory(h)
+      const rec = recommendedRecipe(method)
+      setPick(h ? { kind: 'history' } : rec ? { kind: 'template', id: rec.id } : { kind: 'objective' })
+      setShowOthers(false)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [coffeeId, method])
+
+  const recommended = method ? recommendedRecipe(method) : null
+  const template = pick.kind === 'template' && method ? (recipesForMethod(method).find((r) => r.id === pick.id) ?? null) : null
+
   // Puro y barato: se recalcula en cada render
   const output: RecipeOutput | null = method
     ? generateRecipe({
@@ -107,7 +145,11 @@ export function MakeCoffeeScreen() {
   const start = async () => {
     if (!method || !output) return
     setStarting(true)
-    const id = existing?.id ?? (await saveEngineVersion(getDb(), { coffee, method, objective, output }))
+    const db = getDb()
+    let id: string
+    if (pick.kind === 'history' && history) id = history.id
+    else if (template) id = coffee ? await templateVersionForCoffee(db, coffee, template) : template.id
+    else id = existing?.id ?? (await saveEngineVersion(db, { coffee, method, objective, output }))
     router.push(brewHref(id))
   }
 
@@ -197,17 +239,57 @@ export function MakeCoffeeScreen() {
         }
       >
         <div className="flex flex-col gap-2">
-          <p className="t-label text-fg-3">{[coffee?.name ?? 'Receta base', method ? METHOD_LABEL[method] : null].filter(Boolean).join(' · ')}</p>
-          <h1 className="t-title-lg text-fg">¿Cómo quieres la taza?</h1>
+          <p className="t-label text-fg-3">{[coffee?.name ?? 'Sin café registrado', method ? METHOD_LABEL[method] : null].filter(Boolean).join(' · ')}</p>
+          <h1 className="t-title-lg text-fg">¿Qué receta preparas?</h1>
         </div>
         <ChipGrid
-          aria-label="Objetivo de la taza"
+          aria-label="Receta"
           columns={2}
-          options={OBJECTIVES.map((o) => ({ value: o, label: OBJECTIVE_LABEL[o] }))}
-          value={objective}
-          onChange={(v) => setObjective(v as Objective)}
+          options={[
+            ...(history ? [{ value: 'hist', label: 'Tu receta · V' + history.number }] : []),
+            ...(recommended ? [{ value: 'tpl:' + recommended.id, label: 'Recomendado · ' + recommended.name }] : []),
+            ...(template && template.id !== recommended?.id ? [{ value: 'tpl:' + template.id, label: template.name }] : []),
+          ]}
+          value={pickValue(pick)}
+          onChange={(v) => setPick(v === 'hist' ? { kind: 'history' } : { kind: 'template', id: v.slice(4) })}
         />
-        {objective === 'para_alguien_mas' ? (
+        <Button variant="tertiary" size="md" icon={BookOpen} aria-expanded={showOthers} onClick={() => setShowOthers((x) => !x)}>
+          Otras recetas
+        </Button>
+        {showOthers && method ? (
+          <div>
+            {recipesForMethod(method)
+              .filter((r) => r.id !== recommended?.id)
+              .map((r) => (
+                <ListRow
+                  key={r.id}
+                  thumb={<BookOpen size={24} strokeWidth={1.5} aria-hidden="true" />}
+                  title={r.name}
+                  subtitle={[r.origin ? ORIGIN_TEXT[r.origin] : null, r.author?.name].filter(Boolean).join(' · ')}
+                  onClick={() => {
+                    setPick({ kind: 'template', id: r.id })
+                    setShowOthers(false)
+                  }}
+                />
+              ))}
+          </div>
+        ) : null}
+        <section className="flex flex-col gap-3" aria-labelledby="ajustar">
+          <h2 id="ajustar" className="t-label text-fg-3">
+            O ajusta la receta base a tu taza
+          </h2>
+          <ChipGrid
+            aria-label="Objetivo de la taza"
+            columns={2}
+            options={OBJECTIVES.map((o) => ({ value: o, label: OBJECTIVE_LABEL[o] }))}
+            value={pick.kind === 'objective' ? objective : null}
+            onChange={(v) => {
+              setObjective(v as Objective)
+              setPick({ kind: 'objective' })
+            }}
+          />
+        </section>
+        {pick.kind === 'objective' && objective === 'para_alguien_mas' ? (
           <section className="flex flex-col gap-3" aria-labelledby="pref">
             <div className="flex flex-col gap-1">
               <h2 id="pref" className="t-label text-fg-3">
@@ -230,8 +312,9 @@ export function MakeCoffeeScreen() {
 
   // 4 · Receta
   if (!output || !method) return null
-  const params = existing?.params ?? output.params
-  const changes: Change[] = existing ? [] : output.changes
+  const fixed = pick.kind === 'history' ? history : template
+  const params = fixed?.params ?? existing?.params ?? output.params
+  const changes: Change[] = fixed || existing ? [] : output.changes
   const short = selected?.stock && selected.stock.grams < params.doseG
 
   return (
@@ -245,14 +328,29 @@ export function MakeCoffeeScreen() {
     >
       <div className="flex flex-col gap-2">
         <p className="t-label text-fg-3">
-          {[coffee?.name ?? 'Receta base', METHOD_LABEL[method], OBJECTIVE_LABEL[objective]].join(' · ')}
+          {[coffee?.name ?? 'Sin café registrado', METHOD_LABEL[method], fixed ? null : OBJECTIVE_LABEL[objective]].filter(Boolean).join(' · ')}
         </p>
-        <h1 className="t-title-lg text-fg">{existing ? `Tu receta V${existing.number}` : 'Tu receta'}</h1>
+        <h1 className="t-title-lg text-fg">
+          {pick.kind === 'history' && history
+            ? 'Tu receta V' + history.number
+            : template
+              ? template.name
+              : existing
+                ? 'Tu receta V' + existing.number
+                : 'Tu receta'}
+        </h1>
+        {template ? (
+          <p className="t-caption text-fg-2">
+            {[template.id === recommended?.id ? 'Recomendado' : null, template.origin ? ORIGIN_TEXT[template.origin] : null, template.author?.name]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        ) : null}
       </div>
 
       <section className="flex flex-col gap-0.5">
-        <p className="t-label text-fg-3">Tiempo objetivo</p>
-        <p className="t-num-window text-fg">{formatRange(params.totalMinS, params.totalMaxS)}</p>
+        <p className="t-label text-fg-3">Meta</p>
+        <GoalLine params={params} />
       </section>
 
       {short ? <Banner tone="danger">No alcanza para esta receta: quedan {formatNumber(selected!.stock!.grams)} g.</Banner> : null}
@@ -274,7 +372,11 @@ export function MakeCoffeeScreen() {
 
       <section className="flex flex-col gap-3">
         <p className="t-body-lg text-fg">
-          {existing
+          {template
+            ? 'Se prepara tal cual, como la publicó su autor. Cambia solo si tú la editas.'
+            : pick.kind === 'history'
+              ? 'Partes de tu mejor versión de esta receta con este café.'
+              : existing
             ? existing.locked
               ? 'Tu receta bloqueada: es tu punto de partida y Bloom no la ajusta sola.'
               : 'Partes de tu mejor versión de esta receta. Tus calificaciones la siguen ajustando.'
@@ -289,13 +391,13 @@ export function MakeCoffeeScreen() {
             ))}
           </ul>
         ) : null}
-        {!existing && output.objectiveEvidence === 'heuristica' ? (
+        {!fixed && !existing && output.objectiveEvidence === 'heuristica' ? (
           <p className="t-caption text-fg-3">Punto de partida: tu primera cata lo afina.</p>
         ) : null}
-        {!existing && output.objectiveEvidence === 'hipotesis' ? <p className="t-caption text-warning">Experimento</p> : null}
+        {!fixed && !existing && output.objectiveEvidence === 'hipotesis' ? <p className="t-caption text-warning">Experimento</p> : null}
         <p className="t-caption flex flex-wrap items-center gap-2 text-fg-3">
-          <TrustBadge status={ENGINE_TRACEABILITY.status} inline />
-          {ENGINE_TRACEABILITY.label}
+          <TrustBadge status={fixed?.traceability.status ?? ENGINE_TRACEABILITY.status} inline />
+          {fixed?.traceability.label ?? ENGINE_TRACEABILITY.label}
         </p>
       </section>
     </FlowShell>

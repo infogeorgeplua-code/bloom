@@ -1,0 +1,3 @@
+# Respaldos de la base real: contienen datos personales, nunca se suben a git
+*
+!.gitignore
