@@ -25,7 +25,7 @@
 | D-14 | Fuente visual | Figma (sección `7:12`) manda en lo visual; el DS manda en tokens y reglas | ✅ Cerrada |
 | D-15 | Home y navegación | Métricas de uso en Home (Stock, Este mes, por método); nav Inicio · Stock · Hacer café · Diario · Setup | ✅ Cerrada (P-01 abierto) |
 | D-16 | Anatomía del paso con tiempo | Barra `brew` (✕ a la derecha), bloque centrado, anillo sin ticks, `InfoList` | ✅ Cerrada |
-| D-17 | Cierre del brew | El último paso lo terminas tú ("Terminar brew"); resumen con "Evaluar receta" | ✅ Cerrada |
+| D-17 | Cierre del brew | El último paso lo terminas tú ("Terminar brew"); resumen con "Evaluar taza", "Servir taza" y ✕ (30 nov) | ✅ Cerrada |
 | D-18 | Recetas de autor | Origen `autor`: nombre y autor; se prepara tal cual y solo cambia si la editas | ✅ Cerrada (P-15c pendiente) |
 | D-19 | Receta predefinida ("Recomendado") | `defaultRecipeByMethod`; V60 → Simpo Brew; R0: historial → Recomendado → base | ✅ Cerrada (P-15a) |
 | D-20 | Kasuya y la receta del video | 4:6 y Multi-Pour (`campeon`) y `video-16-240` (`encontrada`) en el seed v2 | ✅ Cerrada (P-15a) |
@@ -217,6 +217,7 @@ El motor es determinista y explicable (detalle en `bloom_product.md` §10). Apre
 
 **Decisión.** Decantación, presión y extracción no avanzan solas: botón **"Terminar brew"**. El resumen se titula "Tu café está listo", muestra el tiempo total y café/agua/temperatura, y su CTA es **"Evaluar receta"**.
 **Por qué.** El tiempo real de caída es el dato que más dice de la molienda; "Terminar brew" y "Evaluar receta" siguen la regla verbo + objeto.
+**Actualización (George, 30 nov 2026).** El resumen ofrece **"Evaluar taza"** (principal) y **"Servir taza"** (secundario, abre "Sirve en 3 tiempos"; no aparece en espresso), y una **✕** arriba que cierra y deja la evaluación pendiente (reemplaza "Más tarde"). La pausa también tiene ✕, que abre "¿Salir del brew?". Reemplaza el orden de la spec P-15 §6.1, que ponía "Servir en 3 tiempos" como CTA principal.
 
 ---
 
@@ -310,6 +311,18 @@ Los pendientes P-09 a P-16 venían del log v1.0 (antes numerados P-01 a P-08, ha
 | P-33 | **`ProgressDots` con 13 pasos** (spec P-15 §10, su P-27) | Multi-Pour tiene 13 pasos y los puntos no caben | Mostrar "Paso 5 de 13" sin puntos | Hecho: más de 10 pasos → texto (`StepProgress`) | P-15a |
 | P-28 | **"Intensidad" como objetivo visible** (✅ resuelto 5 nov) | P-14.1 agrega el objetivo técnico `intensidad` (product §11 "Más intensidad") y deja a George decidir si se muestra | Mostrarlo en "¿Cómo quieres la taza?" como "Más intensidad" | Solo se alcanza con "Para alguien más · Intenso" | Fase 4 |
 | P-19 | **Sección de componentes de Figma desactualizada** | `6:2` todavía muestra "Mis cafés", "Lab · PRONTO" y `ListRow` con `StockMeter` | Actualizar `6:2` a v1.2 | Sigue el DS v1.2 y el frame 01 | No |
+
+### Ajustes de George y P-15b/c (30 nov 2026)
+
+| # | Tema | Qué se hizo | Estado |
+|---|---|---|---|
+| P-34 | **"Adaptar" (P-15c ítem 13)** | Necesita los perfiles de P-14.2, que no están integrados (choque H). "Recomendado" funciona; "Adaptar" no se construyó | Abierto: espera P-14.2 o tu decisión |
+| P-35 | **Textos que estorban** | Se quitaron: "Se prepara tal cual…" con su trazabilidad (paso 4 de Hacer café), "Desde el primer vertido…", "Lo que no es la receta…" y "La pantalla se mantiene encendida…" (vista previa). Se mantiene "La fuente no publica un tiempo total…" solo cuando la receta no tiene meta (explica el "—") | ✅ George |
+| P-36 | **Preparación en un paso y propósitos** | En V60 la preparación es un solo paso (Simpo Brew unía 2), con los mismos textos y números, una línea por acción. Cada paso con tiempo de las 9 recetas tiene un propósito que explica el porqué, sin prometer sabor; los efectos que vienen de un autor se citan como suyos ("según Kasuya"). Vive en la capa `seed-copy.ts` (v2), que también llega a las copias por café; el JSON del seed no cambia | ✅ George · revisa los textos |
+| P-37 | **"¿Qué receta preparas?"** | Rediseño de George: "Recomendado:" con la receta y "Otras recetas" en la misma fila; debajo, los objetivos | ✅ George |
+| P-38 | **Mezclas de agua editables** (P-15c ítem 15) | En Setup → Agua se edita el % de la base de cada mezcla (Tesalia es el resto) y los gramos del plan de agua por método. Crear mezclas con otras aguas queda para cuando haya más fuentes en el seed | Parcial |
+| P-39 | **Molino para sifón** | El LEBURRY no publica rango de sifón. "Calibrar" en Setup parte de tu punto de V60 y lo dice en pantalla; no es un dato del fabricante | ✅ Por defecto |
+| P-40 | **Dónde se guarda** | Lo servido va en `brew_sessions.serving` (migración SQL 3). Termómetro, taza, sifón, autor, agua y "Recomendado" propio van en el Setup (se sincroniza). "Base de hoy" sigue solo en el teléfono | ✅ Por defecto |
 
 ### Resueltos por George (3 nov 2026, arranque de la fase 2)
 

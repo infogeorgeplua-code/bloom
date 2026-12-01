@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it } from 'vitest'
 import { BloomDB, ensureSeed, getHapticsEnabled, setHapticsEnabled } from '@/lib/offline-db'
-import { SEED_VERSION } from '@/lib/recipes'
+import { SEED_LOAD_VERSION } from '@/lib/recipes'
 
 let n = 0
 let db: BloomDB
@@ -16,7 +16,7 @@ describe('offline-db', () => {
     fresh()
     await ensureSeed(db, 1)
     expect(await db.recipes.count()).toBe(9)
-    expect((await db.meta.get('seedVersion'))?.value).toBe(SEED_VERSION)
+    expect((await db.meta.get('seedVersion'))?.value).toBe(SEED_LOAD_VERSION)
   })
 
   it('es idempotente y no toca los brews ni recetas del usuario', async () => {

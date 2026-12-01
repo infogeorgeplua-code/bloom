@@ -76,6 +76,23 @@ describe('sync idempotente (tech §0 fase 5)', () => {
     expect(data?.rating).toBe(4)
   })
 
+  it('P-15b: lo servido en 3 tiempos se guarda en la nube (migración 3)', async () => {
+    const serving = {
+      beverageG: 210,
+      beverageMeasured: false,
+      times: [
+        { index: 1, ml: 40, servedAtEpochMs: now, measuredC: 69.5 },
+        { index: 2, ml: 70, servedAtEpochMs: null, measuredC: null },
+        { index: 3, ml: 70, servedAtEpochMs: null, measuredC: null },
+      ],
+    }
+    const op = brew('s1', 'v1', 'c1', 'bag1', 4, iso(now + 2000))
+    const r = await applyOps(A.sb, A.id, [{ ...op, row: { ...op.row, serving } } as SyncOp], now)
+    expect(r.map((x) => x.status)).toEqual(['applied'])
+    const { data } = await A.sb.from('brew_sessions').select('serving').eq('id', 's1').single()
+    expect(data?.serving).toEqual(serving)
+  })
+
   it('un updated_at más de 5 min en el futuro se rechaza', async () => {
     const r = await applyOps(A.sb, A.id, [coffee('c-futuro', 'X', iso(now + 10 * 60_000))], now)
     expect(r[0]?.status).toBe('rejected')

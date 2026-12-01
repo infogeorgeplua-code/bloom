@@ -27,10 +27,10 @@ export function SegmentedControl({
 }: SegmentedControlProps) {
   const refs = useRef<Array<HTMLButtonElement | null>>([])
   const count = options.length
-  const activeIndex = Math.max(
-    0,
-    options.findIndex((o) => o.value === value),
-  )
+  // Sin valor elegido (p. ej. el sifón en Setup) no se marca ninguna opción, pero la primera
+  // sigue siendo alcanzable con Tab
+  const found = options.findIndex((o) => o.value === value)
+  const activeIndex = Math.max(0, found)
 
   const move = (from: number, dir: 1 | -1) => {
     for (let step = 1; step <= count; step++) {
@@ -62,6 +62,7 @@ export function SegmentedControl({
     >
       <span
         aria-hidden="true"
+        hidden={found < 0}
         className="absolute inset-y-1 left-1 rounded-pill bg-inverse transition-transform duration-(--dur-fast) ease-(--ease-standard)"
         style={{
           width: `calc((100% - 0.5rem) / ${count})`,
@@ -69,7 +70,7 @@ export function SegmentedControl({
         }}
       />
       {options.map((opt, i) => {
-        const selected = i === activeIndex
+        const selected = found >= 0 && i === found
         return (
           <button
             key={opt.value}
@@ -79,7 +80,7 @@ export function SegmentedControl({
             type="button"
             role="tab"
             aria-selected={selected}
-            tabIndex={selected ? 0 : -1}
+            tabIndex={selected || (found < 0 && i === 0) ? 0 : -1}
             disabled={opt.disabled}
             onClick={() => onChange(opt.value)}
             onKeyDown={(e) => onKeyDown(e, i)}

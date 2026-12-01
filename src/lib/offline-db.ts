@@ -1,7 +1,8 @@
 import Dexie, { type Table } from 'dexie'
+import type { BrewServing } from '@/lib/schemas/serving'
 import type { Method, RecipeVersion } from '@/lib/schemas/recipe-seed'
 import type { BagRecord, CoffeeRecord, StockAdjustmentRecord } from '@/lib/schemas/coffee'
-import { LEGACY_RECIPE_IDS, LEGACY_SEED_IDS, SEED, SEED_VERSION, seedRecipes } from '@/lib/recipes'
+import { LEGACY_RECIPE_IDS, LEGACY_SEED_IDS, SEED, SEED_LOAD_VERSION, seedRecipes } from '@/lib/recipes'
 import type { RecipeOrigin } from '@/lib/schemas/recipe-seed'
 
 /** Brew en curso (SDD §3.4). Solo anclas: el tiempo se deriva, nunca se acumula. */
@@ -38,6 +39,8 @@ export interface BrewSessionRecord {
   syncState: 'local' | 'synced'
   /** Mezcla de agua usada (spec P-15 §7); null si la receta no tiene mezclas */
   waterBlendId?: string | null
+  /** Lo servido en "Sirve en 3 tiempos" (P-15b); null si no se sirvió con la app */
+  serving?: BrewServing | null
 }
 
 /** Fuentes y mezclas de agua (spec P-15 §4): id con prefijo 'src:' o 'blend:' */
@@ -146,7 +149,7 @@ export function getDb(): BloomDB {
  */
 export async function ensureSeed(db: BloomDB, nowEpochMs: number): Promise<void> {
   const current = await db.meta.get('seedVersion')
-  if (current?.value === SEED_VERSION) return
+  if (current?.value === SEED_LOAD_VERSION) return
   await db.transaction('rw', db.recipes, db.meta, db.water, async () => {
     // Fase 4: conserva lo que es tuyo de una receta base (bloqueo/revertida y fecha de alta)
     const existing = new Map((await db.recipes.bulkGet(seedRecipes().map((r) => r.id))).filter(Boolean).map((r) => [r!.id, r!]))
@@ -164,7 +167,7 @@ export async function ensureSeed(db: BloomDB, nowEpochMs: number): Promise<void>
       ...SEED.waterBlends.map((b) => ({ id: `blend:${b.id}`, kind: 'blend' as const, value: b })),
     ])
     if (!(await db.meta.get('defaultRecipeByMethod'))) await db.meta.put({ key: 'defaultRecipeByMethod', value: SEED.defaultRecipeByMethod })
-    await db.meta.put({ key: 'seedVersion', value: SEED_VERSION })
+    await db.meta.put({ key: 'seedVersion', value: SEED_LOAD_VERSION })
     await db.meta.put({ key: 'schemaVersion', value: 3 })
   })
 }

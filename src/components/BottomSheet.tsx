@@ -2,6 +2,8 @@
 
 import { useRef, type ReactNode, type PointerEvent } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
+import { X } from 'lucide-react'
+import { IconButton } from './IconButton'
 import { cn } from '@/lib/cn'
 
 export interface BottomSheetProps {
@@ -20,6 +22,9 @@ export interface BottomSheetProps {
    * (resumen del brew, DS §3.14).
    */
   dismissible?: boolean
+  /** ✕ arriba a la derecha (George, 30 nov: también en la hoja que no se descarta sola) */
+  onClose?: () => void
+  closeLabel?: string
   children?: ReactNode
   className?: string
 }
@@ -41,6 +46,8 @@ export function BottomSheet({
   titleAlign = 'start',
   description,
   dismissible = true,
+  onClose,
+  closeLabel = 'Cerrar',
   children,
   className,
 }: BottomSheetProps) {
@@ -97,6 +104,9 @@ export function BottomSheet({
           >
             {title}
           </Dialog.Title>
+          {onClose ? (
+            <IconButton label={closeLabel} icon={X} variant="ghost" onClick={onClose} className="absolute top-2 right-3" />
+          ) : null}
           {description ? (
             <Dialog.Description className={cn('t-body -mt-2 text-fg-2', titleAlign === 'center' && 'text-center')}>
               {description}

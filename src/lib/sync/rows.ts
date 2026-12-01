@@ -152,6 +152,8 @@ export function brewToRow(b: BrewSessionRecord, updatedAtMs: number): Row<typeof
     rating: b.rating,
     symptoms: b.symptoms,
     notes: b.notes,
+    // Solo si hay algo servido: una base sin la migración 3 sigue aceptando los brews normales
+    ...(b.serving ? { serving: b.serving } : {}),
     updated_at: iso(updatedAtMs),
   }
 }
@@ -172,6 +174,7 @@ export function brewFromRow(r: Row<typeof BrewSessionRow>): BrewSessionRecord {
     rating: r.rating as BrewSessionRecord['rating'],
     symptoms: r.symptoms,
     notes: r.notes,
+    serving: r.serving ?? null,
     syncState: 'synced',
   }
 }

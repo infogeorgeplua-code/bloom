@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronDown, ChevronUp, Sun } from 'lucide-react'
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import { Banner, Button, RecipeParams, SegmentedControl, StepTimeline, TopBar, type TimelineStep } from '@/components'
 import { formatNumber } from '@/lib/format'
 import type { RecipeVersion } from '@/lib/schemas/recipe-seed'
@@ -50,9 +50,7 @@ export function Preview({
         <h1 className="t-title-lg text-fg">{recipe.name}</h1>
         <p className="t-label pt-2 text-fg-3">Meta</p>
         <GoalLine params={p} />
-        <p className="t-caption text-fg-2">
-          {goal ? 'Desde el primer vertido hasta la última gota.' : 'La fuente no publica un tiempo total: tu primera taza es la calibración.'}
-        </p>
+        {goal ? null : <p className="t-caption text-fg-2">La fuente no publica un tiempo total: tu primera taza es la calibración.</p>}
       </section>
 
       {plan ? (
@@ -97,7 +95,6 @@ export function Preview({
               rows={plan.items.map((i) => ({ label: WATER_USE_LABEL[i.kind], value: formatNumber(i.g), unit: 'g' }))}
             />
           ) : null}
-          <p className="t-caption text-fg-3">Lo que no es la receta es un punto de partida: pesa el hervidor antes y después una vez.</p>
         </section>
       ) : null}
 
@@ -108,10 +105,6 @@ export function Preview({
       ))}
       <StepTimeline steps={steps} className="pt-3" />
       <div className="flex-1" />
-      <p className="t-caption flex items-center gap-2 text-fg-2">
-        <Sun size={18} strokeWidth={1.5} aria-hidden="true" />
-        La pantalla se mantiene encendida mientras preparas.
-      </p>
       <Button size="xl" fullWidth onClick={onStart}>
         Empezar
       </Button>

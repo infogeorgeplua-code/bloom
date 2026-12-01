@@ -4,7 +4,7 @@
  * Pantalla completa del Brew Mode (DS §4.3). Orquesta: carga o retoma el brew, el botón atrás
  * de Android como ✕, y las hojas de salir y de resumen. La lógica vive en brew-machine.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Banner, BottomSheet, BrewSummarySheet, Button } from '@/components'
 import { formatDuration, formatNumber } from '@/lib/format'
@@ -13,9 +13,11 @@ import type { RecipeVersion } from '@/lib/schemas/recipe-seed'
 import { COUNTDOWN_MS, currentElapsed, restore } from './brew-machine'
 import { useBrewStore } from './brew-store'
 import { firstStepText, tempValue, timedView } from './step-view'
-import { brewWater } from './water-view'
+import { brewWater, withWaterSetup, type WaterOverrides } from './water-view'
 import { SEED } from '@/lib/recipes'
-import { getWaterSetup, saveBaseBlend } from '@/lib/library-db'
+import { applySeedCopy } from '@/lib/seed-copy'
+import { canServe } from '@/features/serving/serving-view'
+import { getSetup, getWaterSetup, saveBaseBlend } from '@/lib/library-db'
 import { useBrewRuntime } from './useBrewRuntime'
 import { Countdown } from './screens/Countdown'
 import { Paused } from './screens/Paused'
@@ -23,7 +25,9 @@ import { PrepStep } from './screens/PrepStep'
 import { Preview } from './screens/Preview'
 import { TimedStep } from './screens/TimedStep'
 
-export function BrewMode({ recipe }: { recipe: RecipeVersion }) {
+export function BrewMode({ recipe: raw }: { recipe: RecipeVersion }) {
+  // Textos y preparación en un paso (seed-copy) también para copias por café y versiones del motor
+  const recipe = useMemo(() => applySeedCopy(raw), [raw])
   const router = useRouter()
   const [ready, setReady] = useState(false)
   const [exitOpen, setExitOpen] = useState(false)
@@ -33,15 +37,19 @@ export function BrewMode({ recipe }: { recipe: RecipeVersion }) {
   const dispatch = useBrewStore((s) => s.dispatch)
   // "Base de hoy" (spec P-15 §4.3): se recuerda entre brews
   const [baseBlendId, setBaseBlendId] = useState<string | null>(null)
+  // Tus mezclas y tu plan de agua (Setup → Agua, P-15c); sin dato, el seed
+  const [waterOverrides, setWaterOverrides] = useState<WaterOverrides | undefined>(undefined)
   useEffect(() => {
     void getWaterSetup(getDb()).then((w) => setBaseBlendId(w.baseBlendId))
+    void getSetup(getDb()).then((s) => setWaterOverrides(s.water))
   }, [])
+  const mine = withWaterSetup(SEED.waterBlends, SEED.waterPlanDefaults, waterOverrides)
   const water = brewWater({
     method: recipe.method,
     params: recipe.params,
-    blends: SEED.waterBlends,
+    blends: mine.blends,
     sources: SEED.waterSources,
-    defaults: SEED.waterPlanDefaults,
+    defaults: mine.defaults,
     preferredBlendId: baseBlendId,
     cups: SEED.servingDefaults.personas,
   })
@@ -150,6 +158,7 @@ export function BrewMode({ recipe }: { recipe: RecipeVersion }) {
               onContinue={() => dispatch({ type: 'RESUME', nowEpochMs: nowMs() })}
               onNext={() => dispatch({ type: 'NEXT_STEP', nowEpochMs: nowMs(), sessionId: crypto.randomUUID() })}
               onRestart={() => dispatch({ type: 'RESTART_STEP', nowEpochMs: nowMs() })}
+              onExit={() => setExitOpen(true)}
             />
           ) : null}
         </>
@@ -203,7 +212,8 @@ export function BrewMode({ recipe }: { recipe: RecipeVersion }) {
         waterG={formatNumber(p.waterG)}
         tempC={tempValue(p)}
         onEvaluate={() => state.sessionId && router.push(`/evaluar?s=${encodeURIComponent(state.sessionId)}`)}
-        onLater={goHome}
+        onServe={canServe(recipe.method) && state.sessionId ? () => router.push(`/servir?s=${encodeURIComponent(state.sessionId!)}`) : undefined}
+        onClose={goHome}
       />
     </div>
   )

@@ -267,7 +267,7 @@ export function NavigationSections() {
 
       <Section
         name="BrewSummarySheet"
-        note="Figma 09. Variante inverse: solo se cierra con sus botones. 'Evaluar receta' se activa en la fase 4."
+        note="Figma 09. Variante inverse: solo se cierra con sus botones y la ✕. 'Servir taza' no aparece en espresso."
       >
         <State label="Abrir el resumen" row>
           <Button variant="secondary" onClick={() => setSummaryOpen(true)}>
@@ -281,7 +281,8 @@ export function NavigationSections() {
           waterG="240"
           tempC="92"
           onEvaluate={() => setSummaryOpen(false)}
-          onLater={() => setSummaryOpen(false)}
+          onServe={() => setSummaryOpen(false)}
+          onClose={() => setSummaryOpen(false)}
         />
       </Section>
     </>

@@ -83,10 +83,33 @@ export const GrinderSetup = z.object({
 })
 export type GrinderSetup = z.infer<typeof GrinderSetup>
 
+export const SiphonHeat = z.enum(['alcohol', 'butano', 'halogeno'])
+export const SiphonFilter = z.enum(['tela', 'papel', 'metal'])
+
 export const SetupRecord = z.object({
   grinder: GrinderSetup.nullable(),
   /** Altitud donde preparas, para el punto de ebullición (no la del cultivo) */
   brewAltitudeM: z.number().int().min(0).max(5000).nullable(),
+  // Spec P-15 §5.4 y §6 (P-15c). Opcionales: un Setup de antes sigue siendo válido
+  /** Con termómetro, el servicio pide la lectura de cada tiempo */
+  thermometer: z.boolean().optional(),
+  /** Taza que usas para servir, en ml (seed: 78) */
+  cupMaxMl: z.number().int().min(40).max(500).optional(),
+  siphon: z.object({ heat: SiphonHeat.nullable(), filter: SiphonFilter.nullable() }).optional(),
+  /**
+   * Tu agua (spec P-15 §4, P-15c): % de la base de cada mezcla (Tesalia = el resto) y gramos del
+   * plan de agua por "método.uso". Sin dato, manda el seed.
+   */
+  water: z
+    .object({
+      blendBasePct: z.record(z.string(), z.number().int().min(50).max(100)).optional(),
+      planG: z.record(z.string(), z.number().int().min(0).max(1000)).optional(),
+    })
+    .optional(),
+  /** "Usar como Recomendado" (spec P-15 §2.4, D-19): recipeId por método. Sin dato, el del seed */
+  recommendedByMethod: z.record(z.string(), z.string()).optional(),
+  /** Tu nombre como autor de recetas (spec P-15 §2.1) */
+  authorName: z.string().trim().max(60).nullable().optional(),
 })
 export type SetupRecord = z.infer<typeof SetupRecord>
 

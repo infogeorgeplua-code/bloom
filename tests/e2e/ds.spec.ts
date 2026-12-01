@@ -71,7 +71,7 @@ test.describe('/ds', () => {
     await expect(sheet).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(sheet).toBeVisible()
-    await page.getByRole('button', { name: 'Más tarde' }).click()
+    await page.getByRole('button', { name: 'Cerrar' }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 

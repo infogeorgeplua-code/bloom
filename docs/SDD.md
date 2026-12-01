@@ -48,7 +48,7 @@ Todas se instalan con `--save-exact` (`.npmrc`: `save-exact=true`). No se actual
 |---|---|---|---|---|---|
 | Runtime | Node.js | 24.x (`.nvmrc`: `24`; probado con 24.22.1; Next exige ≥ 20.9) | 1 | LTS actual de la máquina de desarrollo | Node 20 |
 | Gestor | npm | 11.x (viene con Node 24) | 1 | Sin herramientas extra (S-03) | pnpm, yarn |
-| Framework | `next` | 16.4.4 | 1 | App Router, rutas + API en un repo (tech §1) | Remix, Vite SPA |
+| Framework | `next` | 16.4.6 | 1 | App Router, rutas + API en un repo (tech §1) | Remix, Vite SPA |
 | UI | `react`, `react-dom` | 19.3.1 | 1 | Requerido por Next 16 | — |
 | Lenguaje | `typescript` | **6.0.3** | 1 | `latest` es 7.0.2, pero `typescript-eslint` 8.72.1 declara `typescript <6.1.0` (S-01) | TypeScript 7.0.2 |
 | Tipos | `@types/node` | 24.19.2 | 1 | Igual que el runtime (Node 24) | `@types/node` 26 |
@@ -65,14 +65,14 @@ Todas se instalan con `--save-exact` (`.npmrc`: `save-exact=true`). No se actual
 | Estado servidor | `@tanstack/react-query` | 5.105.3 | 5 | Cache cuando existe backend | SWR |
 | Backend | `@supabase/supabase-js` | 2.118.0 | 5 | JWT del usuario → RLS siempre (D-03) | Prisma |
 | Backend | `@supabase/ssr` | 0.12.7 | 5 | Sesión en cookies HttpOnly | Auth.js |
-| CLI | `supabase` (devDependency) | 3.0.0 | 5 | Migraciones SQL + `gen types` | Prisma Migrate |
+| CLI | `supabase` (devDependency) | 3.4.0 | 5 | Migraciones SQL + `gen types` | Prisma Migrate |
 | LLM | `@anthropic-ai/sdk` | 1.4.0 | 6 | Haiku 5.5 / Sonnet 5.5 (D-06) | — |
 | LLM (eval E-01) | `openai` | 7.47.0 | 6 | Solo para comparar con GPT-6 Luna en el eval y como segunda implementación de `LLMProvider` | — |
 | Búsqueda | `exa-js` | 2.27.0 | 6 | Principal (D-05) | Bing (retirado), Tavily |
 | Perplexity | (sin SDK: `fetch` a la Search API) | — | 6 | Respaldo (D-05); un `fetch` tipado basta | SDK de terceros |
 | Monitoreo | `@sentry/nextjs` | 11.10.0 | 2 (opcional) | tech §11. Apagado sin DSN (S-11) | — |
 | Monitoreo | `@vercel/analytics` | 2.0.1 | 5 | tech §11 | — |
-| Lint | `eslint` 10.14.0 · `eslint-config-next` 16.4.4 · `typescript-eslint` 8.72.1 · `eslint-plugin-jsx-a11y` 6.10.2 | | 1 | A11y estática (DS §6) | — |
+| Lint | `eslint` 10.14.0 · `eslint-config-next` 16.4.6 · `typescript-eslint` 8.72.1 · `eslint-plugin-jsx-a11y` 6.10.2 | | 1 | A11y estática (DS §6) | — |
 | Formato | `prettier` | 3.9.10 | 1 | — | — |
 | Test unitario | `vitest` 5.1.0 · `vite` 8.3.5 (peer de vitest) · `@vitejs/plugin-react` 6.2.1 · `jsdom` 30.1.3 · `@testing-library/react` 16.3.3 · `@testing-library/dom` 10.4.2 · `@testing-library/jest-dom` 7.0.1 · `fake-indexeddb` 6.2.7 | | 1 (fake-indexeddb: 2) | tech §1 | Jest |
 | Test e2e | `@playwright/test` | 1.64.1 | 1 | Perfil Pixel (D-02) | Cypress |
@@ -886,10 +886,10 @@ printf "save-exact=true\n" > .npmrc
 
 # 1. Proyecto: instalación manual con versiones fijadas (sin create-next-app: sus flags no están verificados para 16.4.4)
 npm init -y
-npm i next@16.4.4 react@19.3.1 react-dom@19.3.1 lucide-react@1.66.0 @radix-ui/react-dialog@1.3.1
+npm i next@16.4.6 react@19.3.1 react-dom@19.3.1 lucide-react@1.66.0 @radix-ui/react-dialog@1.3.1
 npm i -D typescript@6.0.3 @types/node@24.19.2 @types/react@19.3.0 @types/react-dom@19.3.0 \
   tailwindcss@4.3.4 @tailwindcss/postcss@4.3.4 geist@1.9.0 \
-  eslint@10.14.0 eslint-config-next@16.4.4 typescript-eslint@8.72.1 eslint-plugin-jsx-a11y@6.10.2 prettier@3.9.10 \
+  eslint@10.14.0 eslint-config-next@16.4.6 typescript-eslint@8.72.1 eslint-plugin-jsx-a11y@6.10.2 prettier@3.9.10 \
   vitest@5.1.0 vite@8.3.5 @vitejs/plugin-react@6.2.1 jsdom@30.1.3 \
   @testing-library/react@16.3.3 @testing-library/dom@10.4.2 @testing-library/jest-dom@7.0.1 \
   @playwright/test@1.64.1 @axe-core/playwright@4.14.0 @lhci/cli@0.16.0
@@ -920,7 +920,7 @@ Iconos y wordmark: `node scripts/generate-brand-assets.mjs "../logo bloom"` (rec
 
 ```bash
 npm i @supabase/supabase-js@2.118.0 @supabase/ssr@0.12.7 @tanstack/react-query@5.105.3 @vercel/analytics@2.0.1
-npm i -D supabase@3.0.0
+npm i -D supabase@3.4.0
 npx supabase init && npx supabase start
 npx supabase migration new init
 npx supabase db reset                     # aplica migraciones + seed
@@ -1087,6 +1087,12 @@ Registro de clientes con consentimiento (D-04) · Coffee Lab · "¿Por qué esta
 ---
 
 ## 12. Changelog
+
+### v1.6 (30 nov 2026) — P-15b, P-15c y ajustes de George
+- Next.js 16.4.4 → **16.4.6** (corrige 7 avisos de seguridad publicados para ≤ 16.4.4) y CLI `supabase` 3.0.0 → **3.4.0**, aprobados por George.
+- P-15b: `/servir` ("Sirve en 3 tiempos") con `servingPlan()` sin cambios; vibra en el minuto de cada tiempo; "Servido" de 64 px; termómetro opcional; maridaje plegable. `BrewSession.serving` (Dexie + migración SQL 3 `brew_sessions.serving`).
+- P-15c: `/recetas/nueva` (receta de autor o experimento, editar = versión nueva con `parentVersionId`, "Usar como Recomendado"); Setup con agua (base de hoy, % de mezclas, plan de agua), servicio (taza, termómetro), sifón (calor, filtro), autor y clicks del sifón. "Adaptar" espera P-14.2 (P-34).
+- Ajustes de George: resumen con "Evaluar taza" / "Servir taza" / ✕ (D-17), ✕ en pausa, preparación de V60 en un paso, propósitos nuevos (P-36), rediseño de "¿Qué receta preparas?", sin los textos que estorban (P-35).
 
 ### v1.5 (29 nov 2026) — spec P-15a (recetas v2, sifón, agua total, D-25)
 - La spec P-15 (`docs/P-15-recetas-autor-sifon-servicio.md`) manda sobre §3.1 y §3.5 donde choca. Choques con el repo y su resolución: `bloom_decisions.md` › "Choques de la spec P-15".

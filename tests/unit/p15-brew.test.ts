@@ -52,7 +52,7 @@ describe('agua total y mezcla (spec P-15 §4.2, D-22)', () => {
   })
   it('la plantilla del primer paso prep se llena con la mezcla elegida', () => {
     const step = seedRecipe('simpo-brew@1')!.params.steps[0]!
-    expect(fillTemplate(step.instruction!, templateVars(water('simpo-brew@1', 'simpo-dasani')))).toBe(
+    expect(fillTemplate(step.instruction!, templateVars(water('simpo-brew@1', 'simpo-dasani'))).split('\n')[0]).toBe(
       'Mezcla 436 g de Dasani y 54 g de Tesalia (490 g). Calienta a 92 °C.',
     )
     expect(fillTemplate(step.instruction!, templateVars(water('simpo-brew@1', 'simpo-splendor')))).toMatch(/^Mezcla 475 g de Splendor y 15 g de Tesalia \(490 g\)/)
@@ -77,7 +77,7 @@ describe('plan de servicio de Simpo Brew en noviembre en Salinas (spec P-15 §6.
 describe('Brew Mode con la spec P-15 (§5.3, D-25)', () => {
   it('un solo tiempo por paso y una sola meta', () => {
     const p = seedRecipe('simpo-brew@1')!.params
-    expect(p.steps.map(stepStartText)).toEqual([null, null, '0:00', '0:45', '1:05', '1:25', '1:40'])
+    expect(p.steps.map(stepStartText)).toEqual([null, '0:00', '0:45', '1:05', '1:25', '1:40'])
     expect(goalText(p)).toBe('Termina antes de 2:00')
     expect(goalText(seedRecipe('sifon-hario@1')!.params)).toBeNull()
   })

@@ -4,7 +4,7 @@
  * prep ({blend.base.g}, {blend.base.label}, {blend.tesalia.g}, {water.kettleTotalG}).
  */
 import { splitBlend, waterPlan, type WaterBlend, type WaterPlan, type WaterUseDefault } from '@/lib/water-and-serving'
-import type { Method, RecipeParams } from '@/lib/schemas/recipe-seed'
+import { METHODS, type Method, type RecipeParams } from '@/lib/schemas/recipe-seed'
 
 export interface SourceInfo {
   id: string
@@ -81,4 +81,35 @@ export const WATER_USE_LABEL: Record<WaterPlan['items'][number]['kind'], string>
   remojo_filtro_tela: 'Remojo del filtro de tela, aparte',
   precalentar_tazas: 'Precalentar la taza',
   margen_hervidor: 'Margen del hervidor',
+}
+
+/** Lo que editas en Setup → Agua (P-15c). Sin dato, el seed manda. */
+export interface WaterOverrides {
+  blendBasePct?: Record<string, number>
+  planG?: Record<string, number>
+}
+
+/** Aplica tus mezclas y tu plan de agua sobre los del seed (sin tocar el seed). */
+export function withWaterSetup<D extends Record<Method, readonly WaterUseDefault[]>>(
+  blends: readonly WaterBlend[],
+  defaults: D,
+  o: WaterOverrides | undefined,
+): { blends: WaterBlend[]; defaults: Record<Method, WaterUseDefault[]> } {
+  const outBlends = blends.map((b) => {
+    const pct = o?.blendBasePct?.[b.id]
+    if (pct === undefined || b.parts.length !== 2) return b
+    return { ...b, parts: b.parts.map((p) => ({ ...p, pct: p.sourceId === TESALIA ? 100 - pct : pct })) }
+  })
+  const outDefaults = Object.fromEntries(
+    // Solo los métodos: el seed trae además claves como _status
+    METHODS.map((m) => [
+      m,
+      (defaults[m] ?? []).map((d) => {
+        const g = o?.planG?.[`${m}.${d.kind}`]
+        if (g === undefined) return { ...d }
+        return d.gPerCup !== undefined ? { ...d, gPerCup: g } : { ...d, g }
+      }),
+    ]),
+  ) as Record<Method, WaterUseDefault[]>
+  return { blends: outBlends, defaults: outDefaults }
 }

@@ -3,6 +3,7 @@
  * el servidor lo pone desde la sesión). Zod valida en el cliente antes de enviar y en /api/sync.
  */
 import { z } from 'zod'
+import { BrewServing } from '@/lib/schemas/serving'
 
 const iso = z.string().datetime({ offset: true })
 const id = z.string().min(1).max(100)
@@ -89,6 +90,8 @@ export const BrewSessionRow = z.object({
   rating: z.number().int().min(1).max(5).nullable(),
   symptoms: z.array(z.string()),
   notes: z.string().max(2000).nullable(),
+  /** P-15b (migración 3). Opcional: filas de antes de la migración no lo traen */
+  serving: BrewServing.nullable().optional(),
   updated_at: iso,
 })
 

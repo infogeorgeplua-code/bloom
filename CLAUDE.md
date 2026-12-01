@@ -5,7 +5,7 @@ Bloom es un copiloto de café de especialidad: una PWA para Android (Chrome), en
 Su pantalla principal es Brew Mode, que acompaña cada preparación segundo a segundo y funciona sin conexión.
 Aprende de cada taza con reglas deterministas; el LLM (fase 6+) solo extrae y redacta.
 
-**Fase actual: 5 · Backend + sincronización** (aprobada el 6 nov 2026, `docs/prompts/fase-5.md`; Supabase con cuenta opcional). Siguen abiertas la prueba de 7 días de la fase 2 (`docs/qa/fase-2-dispositivo.md`) y las pruebas en el teléfono de las fases 3 y 4. Fase 1 cerrada. Cambiar de fase solo cuando George lo apruebe.
+**Fase actual: 5 · Backend + sincronización** (aprobada el 6 nov 2026, `docs/prompts/fase-5.md`; Supabase con cuenta opcional). La fase 2 pasó la prueba en el teléfono (George, 30 nov). Siguen abiertas las pruebas en el teléfono de las fases 3 y 4 y de P-15b/c. Fase 1 cerrada. Cambiar de fase solo cuando George lo apruebe.
 
 ## Precedencia y dónde está cada cosa
 Si dos documentos chocan manda el de arriba:

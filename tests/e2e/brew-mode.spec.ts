@@ -66,8 +66,8 @@ test.describe('Brew Mode', () => {
     const sheet = page.getByRole('dialog', { name: 'Tu café está listo' })
     await expect(sheet).toBeVisible()
     await expect(sheet.getByText('Temp.')).toBeVisible()
-    await expect(sheet.getByRole('button', { name: 'Evaluar receta' })).toBeEnabled()
-    await sheet.getByRole('button', { name: 'Más tarde' }).click()
+    await expect(sheet.getByRole('button', { name: 'Evaluar taza' })).toBeEnabled()
+    await sheet.getByRole('button', { name: 'Cerrar' }).click()
 
     // El Home refleja el brew recién terminado
     await expect(page.getByRole('heading', { name: '¿Qué preparamos?' })).toBeVisible()
@@ -104,7 +104,7 @@ test.describe('Brew Mode', () => {
 
   test('AeroPress: cada paso con tiempo muestra su propósito (P-13)', async ({ page }) => {
     await startTimed(page, 'aeropress-base-v1', 1)
-    await expect(page.getByText(/Hidrata el café/)).toBeVisible()
+    await expect(page.getByText(/guarda CO₂/)).toBeVisible()
     await advance(page, 31)
     await expect(page.getByText(/satura todo el café/)).toBeVisible()
     await advance(page, 20)

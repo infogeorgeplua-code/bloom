@@ -56,7 +56,7 @@ test.describe('Fase 3 · café nuevo → Hacer café → Brew → stock', () => 
     await page.getByRole('button', { name: 'Siguiente' }).click()
     // R0 (spec P-15 §2.2): sin historial, el Recomendado viene preseleccionado; aquí se elige un objetivo
     await expect(page.getByRole('heading', { name: '¿Qué receta preparas?' })).toBeVisible()
-    await expect(page.getByRole('radio', { name: 'Recomendado · Simpo Brew' })).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByRole('radio', { name: 'Simpo Brew', exact: true })).toHaveAttribute('aria-checked', 'true')
     await page.getByRole('radio', { name: 'Dulce' }).click()
     await shot(page, '13-objetivo')
     await page.getByRole('button', { name: 'Ver receta' }).click()
@@ -80,7 +80,7 @@ test.describe('Fase 3 · café nuevo → Hacer café → Brew → stock', () => 
     await page.clock.fastForward(170_000)
     await page.clock.runFor(100)
     await page.getByRole('button', { name: 'Terminar brew' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Más tarde' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click()
 
     // Home con datos reales: café habitual, stock descontado, recientes
     await expect(page.getByRole('heading', { name: '¿Qué preparamos?' })).toBeVisible()

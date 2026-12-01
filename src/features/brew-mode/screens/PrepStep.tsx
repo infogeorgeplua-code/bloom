@@ -25,8 +25,10 @@ export function PrepStep({
 }) {
   const p = recipe.params
   const preps = p.steps.filter((s) => s.type === 'prep')
-  const step = preps[prepIndex]!
-  const isLastPrep = prepIndex === preps.length - 1
+  // Un brew retomado de antes de unir pasos puede traer un índice mayor
+  const index = Math.min(prepIndex, preps.length - 1)
+  const step = preps[index]!
+  const isLastPrep = index === preps.length - 1
   const stepNumber = p.steps.indexOf(step) + 1
 
   return (
@@ -41,8 +43,13 @@ export function PrepStep({
         {step.name}
       </h1>
       {/* Plantillas de agua (spec P-15 §4.3): "Mezcla 436 g de Dasani y 54 g de Tesalia (490 g)" */}
-      <p className="t-body-lg text-fg">{step.instruction ? fillTemplate(step.instruction, templateVars(water)) : null}</p>
-      {prepIndex === 0 ? (
+      {/* Una línea por acción (preparación unida, George 30 nov) */}
+      {(step.instruction ? fillTemplate(step.instruction, templateVars(water)).split('\n') : []).map((line) => (
+        <p key={line} className="t-body-lg text-fg">
+          {line}
+        </p>
+      ))}
+      {index === 0 ? (
         <RecipeParams
           className="[&>div]:border-b [&>div]:border-line"
           rows={[
@@ -54,7 +61,7 @@ export function PrepStep({
           ]}
         />
       ) : null}
-      {prepIndex === 0 && p.grind.clicks ? (
+      {index === 0 && p.grind.clicks ? (
         // S-15: los clicks son un punto de partida hasta que exista Setup (fase 3)
         <p className="t-caption text-fg-3">Clicks: punto de partida; ajusta a tu molino.</p>
       ) : null}

@@ -22,12 +22,16 @@ export interface BrewSummarySheetProps {
   onEvaluate: () => void
   /** Sin brew guardado no hay qué evaluar */
   evaluateDisabled?: boolean
-  onLater: () => void
+  /** "Servir taza" (P-15b). Sin él no se muestra: espresso no tiene servicio */
+  onServe?: () => void
+  /** ✕: cierra y deja la evaluación pendiente (lo que antes era "Más tarde") */
+  onClose: () => void
 }
 
 /**
- * Cierre del brew (DS §3.14.a, Figma 09): "Tu café está listo", tiempo total, StatRow y
- * "Evaluar receta" / "Más tarde". Solo se cierra con sus botones (sin Esc ni swipe).
+ * Cierre del brew (DS §3.14.a, Figma 09): "Tu café está listo", tiempo total y StatRow.
+ * George (30 nov): "Evaluar taza", "Servir taza" y una ✕ arriba en lugar de "Más tarde".
+ * Solo se cierra con sus botones (sin Esc ni swipe).
  */
 export function BrewSummarySheet({
   open,
@@ -38,7 +42,8 @@ export function BrewSummarySheet({
   statusLine,
   onEvaluate,
   evaluateDisabled = false,
-  onLater,
+  onServe,
+  onClose,
 }: BrewSummarySheetProps) {
   return (
     <BottomSheet
@@ -46,6 +51,7 @@ export function BrewSummarySheet({
       onOpenChange={() => {}}
       variant="inverse"
       dismissible={false}
+      onClose={onClose}
       titleAlign="center"
       title={
         <span className="t-body flex items-center gap-2 font-semibold text-success">
@@ -70,11 +76,13 @@ export function BrewSummarySheet({
         />
       </div>
       <Button fullWidth onClick={onEvaluate} disabled={evaluateDisabled}>
-        Evaluar receta
+        Evaluar taza
       </Button>
-      <Button variant="tertiary" size="md" fullWidth onClick={onLater}>
-        Más tarde
-      </Button>
+      {onServe ? (
+        <Button variant="secondary" fullWidth onClick={onServe}>
+          Servir taza
+        </Button>
+      ) : null}
     </BottomSheet>
   )
 }

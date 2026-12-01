@@ -1,10 +1,12 @@
 import seedJson from '@/data/recipes.seed.json'
 import { RecipeSeedFile, type Method, type RecipeVersion } from '@/lib/schemas/recipe-seed'
-import { applySeedCopy } from './seed-copy'
+import { applySeedCopy, SEED_COPY_VERSION } from './seed-copy'
 
 /** Seed validado al cargar el módulo: si el JSON está mal, falla en build y en tests, no en el teléfono. */
 export const SEED: RecipeSeedFile = RecipeSeedFile.parse(seedJson)
 export const SEED_VERSION = SEED._meta.version
+/** Lo que se guarda en meta.seedVersion: el seed y su capa de textos (cambiar cualquiera recarga las recetas) */
+export const SEED_LOAD_VERSION = `${SEED_VERSION}+textos${SEED_COPY_VERSION}`
 
 /** Recetas del seed con la capa de textos decidida (P-27, P-13; choque F). Nunca cambia números. */
 const RECIPES: RecipeVersion[] = SEED.recipes.map(applySeedCopy)

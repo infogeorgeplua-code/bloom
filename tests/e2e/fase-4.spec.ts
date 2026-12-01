@@ -12,7 +12,7 @@ async function axe(page: Page) {
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([])
 }
 
-/** Recorre un V60 completo y toca "Evaluar receta" */
+/** Recorre un V60 completo y toca "Evaluar taza" */
 async function brewAndEvaluate(page: Page) {
   await page.getByRole('button', { name: 'Empezar' }).click()
   await page.getByRole('button', { name: 'Listo' }).click()
@@ -21,7 +21,7 @@ async function brewAndEvaluate(page: Page) {
   await page.clock.fastForward(170_000)
   await page.clock.runFor(100)
   await page.getByRole('button', { name: 'Terminar brew' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Evaluar receta' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Evaluar taza' }).click()
   await expect(page).toHaveURL(/\/evaluar\?s=/)
   await expect(page.getByRole('heading', { name: '¿Qué tal esta receta?' })).toBeVisible()
 }
@@ -95,7 +95,7 @@ test.describe('Fase 4 · evaluación y aprendizaje (product §10.3)', () => {
     await expect(page.getByText('V60 · Receta V3')).toBeVisible()
   })
 
-  test('"Más tarde" deja la evaluación pendiente en Home; sin síntoma no se inventa ajuste (R8)', async ({ page }) => {
+  test('La ✕ deja la evaluación pendiente en Home; sin síntoma no se inventa ajuste (R8)', async ({ page }) => {
     await page.goto('/brew-mode/v60-base-v1')
     await page.getByRole('button', { name: 'Empezar' }).click()
     await page.getByRole('button', { name: 'Listo' }).click()
@@ -104,7 +104,7 @@ test.describe('Fase 4 · evaluación y aprendizaje (product §10.3)', () => {
     await page.clock.fastForward(170_000)
     await page.clock.runFor(100)
     await page.getByRole('button', { name: 'Terminar brew' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Más tarde' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click()
 
     await expect(page.getByText('Tu último V60 está sin evaluar.')).toBeVisible()
     await page.getByRole('button', { name: 'Evaluar' }).click()

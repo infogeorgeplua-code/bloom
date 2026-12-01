@@ -9,8 +9,8 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { BookOpen, Coffee, Package, Plus } from 'lucide-react'
-import { Banner, Button, ChipGrid, ListRow, RecipeParams, TopBar, TrustBadge, type ParamRow } from '@/components'
+import { BookOpen, Coffee, Package, Pencil, Plus } from 'lucide-react'
+import { Banner, Button, Chip, ChipGrid, ListRow, RecipeParams, TopBar, TrustBadge, type ParamRow } from '@/components'
 import { FlowShell } from '@/features/shell/AppShell'
 import { CoffeeRow } from '@/features/coffees/StockScreen'
 import { todayISO } from '@/features/coffees/coffee-form'
@@ -18,7 +18,8 @@ import { inStock, type CoffeeSummary } from '@/features/inventory/library'
 import { METHOD_LABEL } from '@/features/home/monthly-stats'
 import { coffeeHistoryVersion, findActiveVersion, getSetup, loadSummaries, saveEngineVersion, templateVersionForCoffee } from '@/lib/library-db'
 import { ensureSeed, getDb } from '@/lib/offline-db'
-import { brewHref, recipesForMethod, recommendedRecipe } from '@/lib/recipes'
+import { brewHref } from '@/lib/recipes'
+import { loadTemplates } from '@/lib/author-db'
 import { formatNumber, formatRatio } from '@/lib/format'
 import { tempValue } from '@/features/brew-mode/step-view'
 import { GoalLine } from '@/features/brew-mode/screens/GoalLine'
@@ -39,6 +40,7 @@ const ORIGIN_TEXT: Partial<Record<NonNullable<RecipeVersion['origin']>, string>>
   referente: 'Receta de referencia',
   sistema: 'Receta base',
   encontrada: 'Receta encontrada',
+  experimento: 'Experimento',
 }
 
 function paramRows(p: Params): ParamRow[] {
@@ -68,6 +70,9 @@ export function MakeCoffeeScreen() {
   const [pick, setPick] = useState<Pick>({ kind: 'objective' })
   const [history, setHistory] = useState<RecipeVersion | null>(null)
   const [showOthers, setShowOthers] = useState(false)
+  // Plantillas del método: seed + tus recetas de autor (P-15c), y el Recomendado (tuyo o del seed)
+  const [templates, setTemplates] = useState<RecipeVersion[]>([])
+  const [recommended, setRecommended] = useState<RecipeVersion | null>(null)
   const firstStep: Step = preselected ? 2 : 1
 
   useEffect(() => {
@@ -102,10 +107,13 @@ export function MakeCoffeeScreen() {
     if (!method) return
     let cancelled = false
     void (async () => {
-      const h = coffeeId ? await coffeeHistoryVersion(getDb(), coffeeId, method) : null
+      const db = getDb()
+      const [h, t] = await Promise.all([coffeeId ? coffeeHistoryVersion(db, coffeeId, method) : null, loadTemplates(db, method)])
       if (cancelled) return
       setHistory(h)
-      const rec = recommendedRecipe(method)
+      setTemplates(t.templates)
+      setRecommended(t.recommended)
+      const rec = t.recommended
       setPick(h ? { kind: 'history' } : rec ? { kind: 'template', id: rec.id } : { kind: 'objective' })
       setShowOthers(false)
     })()
@@ -114,8 +122,7 @@ export function MakeCoffeeScreen() {
     }
   }, [coffeeId, method])
 
-  const recommended = method ? recommendedRecipe(method) : null
-  const template = pick.kind === 'template' && method ? (recipesForMethod(method).find((r) => r.id === pick.id) ?? null) : null
+  const template = pick.kind === 'template' ? (templates.find((r) => r.id === pick.id) ?? null) : null
 
   // Puro y barato: se recalcula en cada render
   const output: RecipeOutput | null = method
@@ -229,6 +236,11 @@ export function MakeCoffeeScreen() {
 
   // 3 · Objetivo
   if (step === 3) {
+    const recipeChips = [
+      ...(recommended ? [{ value: 'tpl:' + recommended.id, label: recommended.name }] : []),
+      ...(history ? [{ value: 'hist', label: 'Tu receta · V' + history.number }] : []),
+      ...(template && template.id !== recommended?.id ? [{ value: 'tpl:' + template.id, label: template.name }] : []),
+    ]
     return (
       <FlowShell
         header={header}
@@ -242,23 +254,31 @@ export function MakeCoffeeScreen() {
           <p className="t-label text-fg-3">{[coffee?.name ?? 'Sin café registrado', method ? METHOD_LABEL[method] : null].filter(Boolean).join(' · ')}</p>
           <h1 className="t-title-lg text-fg">¿Qué receta preparas?</h1>
         </div>
-        <ChipGrid
-          aria-label="Receta"
-          columns={2}
-          options={[
-            ...(history ? [{ value: 'hist', label: 'Tu receta · V' + history.number }] : []),
-            ...(recommended ? [{ value: 'tpl:' + recommended.id, label: 'Recomendado · ' + recommended.name }] : []),
-            ...(template && template.id !== recommended?.id ? [{ value: 'tpl:' + template.id, label: template.name }] : []),
-          ]}
-          value={pickValue(pick)}
-          onChange={(v) => setPick(v === 'hist' ? { kind: 'history' } : { kind: 'template', id: v.slice(4) })}
-        />
-        <Button variant="tertiary" size="md" icon={BookOpen} aria-expanded={showOthers} onClick={() => setShowOthers((x) => !x)}>
-          Otras recetas
-        </Button>
+        {/* Diseño de George (30 nov): "Recomendado:" + la receta y "Otras recetas" en la misma fila */}
+        <section className="flex flex-col gap-2" aria-labelledby="recomendado">
+          <p id="recomendado" className="t-caption text-fg-2">
+            Recomendado:
+          </p>
+          <div role="radiogroup" aria-labelledby="recomendado" className="grid grid-cols-2 gap-2">
+            {recipeChips.map((o) => (
+              <Chip
+                key={o.value}
+                semantics="radio"
+                size="grid"
+                selected={pickValue(pick) === o.value}
+                onClick={() => setPick(o.value === 'hist' ? { kind: 'history' } : { kind: 'template', id: o.value.slice(4) })}
+              >
+                {o.label}
+              </Chip>
+            ))}
+            <Button variant="tertiary" size="md" icon={BookOpen} className="whitespace-nowrap px-2 [&>svg]:shrink-0" aria-expanded={showOthers} onClick={() => setShowOthers((x) => !x)}>
+              Otras recetas
+            </Button>
+          </div>
+        </section>
         {showOthers && method ? (
           <div>
-            {recipesForMethod(method)
+            {templates
               .filter((r) => r.id !== recommended?.id)
               .map((r) => (
                 <ListRow
@@ -272,6 +292,12 @@ export function MakeCoffeeScreen() {
                   }}
                 />
               ))}
+            <ListRow
+              thumb={<Plus size={24} strokeWidth={1.5} aria-hidden="true" />}
+              title="Agregar receta"
+              subtitle="Receta de autor o experimento"
+              onClick={() => router.push(`/recetas/nueva?metodo=${method}`)}
+            />
           </div>
         ) : null}
         <section className="flex flex-col gap-3" aria-labelledby="ajustar">
@@ -346,6 +372,14 @@ export function MakeCoffeeScreen() {
               .join(' · ')}
           </p>
         ) : null}
+        {/* Editar una receta de autor crea una versión nueva (spec P-15 §2.4) */}
+        {template && (template.origin === 'autor' || template.origin === 'experimento') ? (
+          <div>
+            <Button variant="tertiary" size="md" icon={Pencil} onClick={() => router.push(`/recetas/nueva?desde=${encodeURIComponent(template.id)}`)}>
+              Editar receta
+            </Button>
+          </div>
+        ) : null}
       </div>
 
       <section className="flex flex-col gap-0.5">
@@ -370,11 +404,11 @@ export function MakeCoffeeScreen() {
         </Banner>
       ) : null}
 
-      <section className="flex flex-col gap-3">
+      {/* Recetas del seed: se preparan tal cual (D-18), sin texto extra (George, 30 nov) */}
+      {template ? null : (
+        <section className="flex flex-col gap-3">
         <p className="t-body-lg text-fg">
-          {template
-            ? 'Se prepara tal cual, como la publicó su autor. Cambia solo si tú la editas.'
-            : pick.kind === 'history'
+          {pick.kind === 'history'
               ? 'Partes de tu mejor versión de esta receta con este café.'
               : existing
             ? existing.locked
@@ -399,7 +433,8 @@ export function MakeCoffeeScreen() {
           <TrustBadge status={fixed?.traceability.status ?? ENGINE_TRACEABILITY.status} inline />
           {fixed?.traceability.label ?? ENGINE_TRACEABILITY.label}
         </p>
-      </section>
+        </section>
+      )}
     </FlowShell>
   )
 }

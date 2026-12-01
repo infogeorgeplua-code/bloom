@@ -13,7 +13,7 @@ import {
   seedRecipes,
   systemRecipe,
 } from '@/lib/recipes'
-import { SEED_COPY } from '@/lib/seed-copy'
+import { PREP_MERGES, STEP_COPY, applySeedCopy } from '@/lib/seed-copy'
 
 const strip = <T extends { _meta?: unknown }>(j: T) => {
   const { _meta, ...rest } = j
@@ -99,17 +99,43 @@ describe('capa de textos del seed (choque F)', () => {
   const texts = seedRecipes().flatMap((r) => r.params.steps.flatMap((s) => [s.purpose, s.technique, s.instruction, s.name])).filter(Boolean) as string[]
 
   it('solo cambia texto: los números de cada paso son los del seed de George', () => {
+    const merged = new Set(PREP_MERGES.flatMap((m) => m.ids.filter((id) => id !== m.into.id)))
     for (const r of seedRecipes()) {
       const original = SEED.recipes.find((x) => x.id === r.id)!
       expect(r.params.steps.map((s) => [s.id, s.type, s.targetG, s.startS, s.endS, s.count])).toEqual(
-        original.params.steps.map((s) => [s.id, s.type, s.targetG, s.startS, s.endS, s.count]),
+        original.params.steps.filter((s) => !merged.has(s.id)).map((s) => [s.id, s.type, s.targetG, s.startS, s.endS, s.count]),
       )
       expect(() => RecipeVersion.parse(r)).not.toThrow()
     }
-    for (const [rid, steps] of Object.entries(SEED_COPY)) {
-      const r = seedRecipe(rid)!
-      for (const sid of Object.keys(steps)) expect(r.params.steps.some((s) => s.id === sid)).toBe(true)
+    const allIds = new Set(SEED.recipes.flatMap((r) => r.params.steps.map((s) => s.id)))
+    for (const sid of Object.keys(STEP_COPY)) expect(allIds.has(sid)).toBe(true)
+  })
+
+  it('George (30 nov): en V60 la preparación es un solo paso, con los mismos textos y números', () => {
+    for (const r of seedRecipes().filter((x) => x.method === 'v60')) {
+      expect(r.params.steps.filter((s) => s.type === 'prep')).toHaveLength(1)
     }
+    const prep = seedRecipe('simpo-brew@1')!.params.steps[0]!
+    expect(prep.name).toBe('Prepara')
+    const original = SEED.recipes.find((x) => x.id === 'simpo-brew@1')!.params.steps
+    for (const line of [original[0]!.instruction!, original[1]!.instruction!]) {
+      for (const n of line.match(/\d+/g)!) expect(prep.instruction).toContain(n)
+    }
+  })
+
+  it('cada paso con tiempo tiene un propósito que explica el porqué', () => {
+    for (const r of seedRecipes()) {
+      for (const s of r.params.steps.filter((x) => x.type !== 'prep')) expect(s.purpose, `${r.id} · ${s.id}`).toBeTruthy()
+    }
+  })
+
+  it('la capa es idempotente, llega a las copias por café y no toca tus recetas', () => {
+    const simpo = seedRecipe('simpo-brew@1')!
+    expect(applySeedCopy(simpo)).toEqual(simpo)
+    const rawCopy = { ...SEED.recipes.find((x) => x.id === 'simpo-brew@1')!, id: 'copia', source: 'engine' as const } as unknown as RecipeVersion
+    expect(applySeedCopy(rawCopy).params.steps).toEqual(simpo.params.steps)
+    const mine = { ...rawCopy, source: 'user' as const }
+    expect(applySeedCopy(mine)).toBe(mine)
   })
 
   it('P-27: la técnica de las recetas base dice qué se mueve', () => {
@@ -124,8 +150,8 @@ describe('capa de textos del seed (choque F)', () => {
   })
 
   it('sin promesas sensoriales en las recetas base, nunca "gr" ni "vertir"', () => {
-    for (const rid of ['base-v60@1', 'base-aeropress@1']) {
-      for (const s of seedRecipe(rid)!.params.steps) {
+    for (const r of seedRecipes()) {
+      for (const s of r.params.steps) {
         expect(s.purpose ?? '').not.toMatch(/mejora el dulzor|profundidad|mayor claridad|más claridad|retrogusto|cuerpo y dulzor/i)
       }
     }

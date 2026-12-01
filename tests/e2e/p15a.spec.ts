@@ -54,11 +54,12 @@ test.describe('P-15a · recetas v2 y Brew Mode', () => {
 
     // Prep con la plantilla de agua resuelta
     await page.getByRole('button', { name: 'Empezar' }).click()
-    await expect(page.getByRole('heading', { name: 'Prepara el agua' })).toBeVisible()
+    // George (30 nov): en V60 la preparación es un solo paso
+    await expect(page.getByRole('heading', { name: 'Prepara', exact: true })).toBeVisible()
     await expect(page.getByText('Mezcla 475 g de Splendor y 15 g de Tesalia (490 g). Calienta a 92 °C.')).toBeVisible()
+    await expect(page.getByText('Muele 15 g · 15 clicks (media).')).toBeVisible()
+    await expect(page.getByRole('progressbar', { name: 'Progreso de la receta' })).toHaveAttribute('aria-valuemax', '6')
     await shot(page, '31-simpo-agua')
-    await page.getByRole('button', { name: 'Listo' }).click()
-    await expect(page.getByRole('heading', { name: 'Prepara' })).toBeVisible()
     await page.getByRole('button', { name: 'Listo' }).click()
 
     // 3-2-1 con el texto del primer paso; luego los pasos con su meta
@@ -120,14 +121,16 @@ test.describe('P-15a · recetas v2 y Brew Mode', () => {
     await page.getByRole('button', { name: /Sin café registrado/ }).click()
     await page.getByRole('radio', { name: 'V60' }).click()
     await page.getByRole('button', { name: 'Siguiente' }).click()
-    await expect(page.getByRole('radio', { name: 'Recomendado · Simpo Brew' })).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByRole('radio', { name: 'Simpo Brew', exact: true })).toHaveAttribute('aria-checked', 'true')
     await page.getByRole('button', { name: 'Otras recetas' }).click()
     await expect(page.getByRole('button', { name: /Método 4:6/ })).toBeVisible()
     await shot(page, '35-hacer-cafe-recomendado')
     await axe(page)
     await page.getByRole('button', { name: 'Ver receta' }).click()
     await expect(page.getByRole('heading', { name: 'Simpo Brew' })).toBeVisible()
-    await expect(page.getByText('Se prepara tal cual, como la publicó su autor. Cambia solo si tú la editas.')).toBeVisible()
+    // George (30 nov): sin el texto "Se prepara tal cual…" ni la trazabilidad debajo
+    await expect(page.getByText(/Se prepara tal cual/)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Editar receta' })).toBeVisible()
     await page.getByRole('button', { name: 'Preparar ahora' }).click()
     await expect(page).toHaveURL(/\/brew-mode\/simpo-brew/)
   })

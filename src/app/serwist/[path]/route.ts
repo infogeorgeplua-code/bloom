@@ -15,7 +15,7 @@ const OFFLINE_PAGES = [
   '/stock',
   '/cafe',
   '/cafe/nuevo',
-  '/setup', '/evaluar', '/entrar',
+  '/setup', '/evaluar', '/servir', '/recetas/nueva', '/entrar',
 ]
 
 export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } = createSerwistRoute({
