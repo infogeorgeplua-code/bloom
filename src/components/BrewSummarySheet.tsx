@@ -30,7 +30,7 @@ export interface BrewSummarySheetProps {
 
 /**
  * Cierre del brew (DS §3.14.a, Figma 09): "Tu café está listo", tiempo total y StatRow.
- * George (30 nov): "Evaluar taza", "Servir taza" y una ✕ arriba en lugar de "Más tarde".
+ * George (30 nov y 1 dic): "Servir taza" (principal), "Evaluar taza" y una ✕ arriba en lugar de "Más tarde".
  * Solo se cierra con sus botones (sin Esc ni swipe).
  */
 export function BrewSummarySheet({
@@ -75,14 +75,15 @@ export function BrewSummarySheet({
           ]}
         />
       </div>
-      <Button fullWidth onClick={onEvaluate} disabled={evaluateDisabled}>
-        Evaluar taza
-      </Button>
+      {/* George (1 dic): servir es lo principal del flujo P-15; sin servicio (espresso), evaluar */}
       {onServe ? (
-        <Button variant="secondary" fullWidth onClick={onServe}>
+        <Button fullWidth onClick={onServe}>
           Servir taza
         </Button>
       ) : null}
+      <Button variant={onServe ? 'secondary' : 'primary'} fullWidth onClick={onEvaluate} disabled={evaluateDisabled}>
+        Evaluar taza
+      </Button>
     </BottomSheet>
   )
 }

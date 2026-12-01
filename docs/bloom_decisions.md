@@ -25,7 +25,7 @@
 | D-14 | Fuente visual | Figma (sección `7:12`) manda en lo visual; el DS manda en tokens y reglas | ✅ Cerrada |
 | D-15 | Home y navegación | Métricas de uso en Home (Stock, Este mes, por método); nav Inicio · Stock · Hacer café · Diario · Setup | ✅ Cerrada (P-01 abierto) |
 | D-16 | Anatomía del paso con tiempo | Barra `brew` (✕ a la derecha), bloque centrado, anillo sin ticks, `InfoList` | ✅ Cerrada |
-| D-17 | Cierre del brew | El último paso lo terminas tú ("Terminar brew"); resumen con "Evaluar taza", "Servir taza" y ✕ (30 nov) | ✅ Cerrada |
+| D-17 | Cierre del brew | El último paso lo terminas tú ("Terminar brew"); resumen con "Servir taza", "Evaluar taza" y ✕ (30 nov · 1 dic) | ✅ Cerrada |
 | D-18 | Recetas de autor | Origen `autor`: nombre y autor; se prepara tal cual y solo cambia si la editas | ✅ Cerrada (P-15c pendiente) |
 | D-19 | Receta predefinida ("Recomendado") | `defaultRecipeByMethod`; V60 → Simpo Brew; R0: historial → Recomendado → base | ✅ Cerrada (P-15a) |
 | D-20 | Kasuya y la receta del video | 4:6 y Multi-Pour (`campeon`) y `video-16-240` (`encontrada`) en el seed v2 | ✅ Cerrada (P-15a) |
@@ -217,7 +217,7 @@ El motor es determinista y explicable (detalle en `bloom_product.md` §10). Apre
 
 **Decisión.** Decantación, presión y extracción no avanzan solas: botón **"Terminar brew"**. El resumen se titula "Tu café está listo", muestra el tiempo total y café/agua/temperatura, y su CTA es **"Evaluar receta"**.
 **Por qué.** El tiempo real de caída es el dato que más dice de la molienda; "Terminar brew" y "Evaluar receta" siguen la regla verbo + objeto.
-**Actualización (George, 30 nov 2026).** El resumen ofrece **"Evaluar taza"** (principal) y **"Servir taza"** (secundario, abre "Sirve en 3 tiempos"; no aparece en espresso), y una **✕** arriba que cierra y deja la evaluación pendiente (reemplaza "Más tarde"). La pausa también tiene ✕, que abre "¿Salir del brew?". Reemplaza el orden de la spec P-15 §6.1, que ponía "Servir en 3 tiempos" como CTA principal.
+**Actualización (George, 30 nov y 1 dic 2026).** El resumen ofrece **"Servir taza"** (principal, abre "Sirve en 3 tiempos"; no aparece en espresso) y **"Evaluar taza"** (secundario; principal en espresso), y una **✕** arriba que cierra y deja la evaluación pendiente (reemplaza "Más tarde"). La pausa también tiene ✕, que abre "¿Salir del brew?". Sigue el orden de la spec P-15 §6.1.
 
 ---
 
@@ -322,6 +322,7 @@ Los pendientes P-09 a P-16 venían del log v1.0 (antes numerados P-01 a P-08, ha
 | P-37 | **"¿Qué receta preparas?"** | Rediseño de George: "Recomendado:" con la receta y "Otras recetas" en la misma fila; debajo, los objetivos | ✅ George |
 | P-38 | **Mezclas de agua editables** (P-15c ítem 15) | En Setup → Agua se edita el % de la base de cada mezcla (Tesalia es el resto) y los gramos del plan de agua por método. Crear mezclas con otras aguas queda para cuando haya más fuentes en el seed | Parcial |
 | P-39 | **Molino para sifón** | El LEBURRY no publica rango de sifón. "Calibrar" en Setup parte de tu punto de V60 y lo dice en pantalla; no es un dato del fabricante | ✅ Por defecto |
+| P-41 | **"Sirve en 3 tiempos" más simple** (George, 1 dic) | La pantalla muestra solo: aroma ("Huele ahora, apenas sirves."), y en cada tiempo los ml, "Ideal para tomar: ~X °C", la temperatura estimada de jarra y taza, la cuenta regresiva y "Servido". Se quitaron los porqués (World Brewers Cup, UC Davis), "Observa:" y las notas (Newton, taza caliente, café estimado, lo que queda en la jarra). `servingPlan()` sigue igual: solo cambia lo que se muestra | ✅ George |
 | P-40 | **Dónde se guarda** | Lo servido va en `brew_sessions.serving` (migración SQL 3). Termómetro, taza, sifón, autor, agua y "Recomendado" propio van en el Setup (se sincroniza). "Base de hoy" sigue solo en el teléfono | ✅ Por defecto |
 
 ### Resueltos por George (3 nov 2026, arranque de la fase 2)

@@ -3,7 +3,7 @@
 /**
  * "Sirve en 3 tiempos" (spec P-15 §6, D-23). Pantalla completa, oscura y con la pantalla
  * encendida: aroma al terminar y tres tiempos (min 1, 4 y 7) con lo que sirves, la temperatura
- * ideal y la estimada (~). Vibra en el minuto de cada tiempo; el aviso visual basta solo.
+ * ideal y la estimada (~). George (1 dic) pidió solo lo necesario: sin porqués, "Observa" ni notas. Vibra en el minuto de cada tiempo; el aviso visual basta solo.
  * Todo se calcula en el teléfono: funciona sin conexión.
  * TODO(ds-pendiente): P-29 — Figma no tiene frame de esta pantalla; se compone con el DS.
  */
@@ -139,7 +139,6 @@ export function ServingScreen() {
           Aroma · ahora
         </h2>
         <p className="t-body text-fg">{plan.aroma.text}</p>
-        <p className="t-caption text-fg-3">{plan.aroma.why}</p>
       </section>
 
       <ol className="m-0 flex list-none flex-col gap-3 p-0" aria-label="Tiempos">
@@ -162,15 +161,16 @@ export function ServingScreen() {
                 <span className="t-num-lg">{t.ml}</span>
                 <span className="t-title">ml</span>
               </p>
-              <p className="t-body text-fg">{t.instruction}</p>
+              {/* George (1 dic): textos cortos; el porqué, "Observa" y las notas del plan no se muestran */}
+              <p className="t-body text-fg">
+                Ideal para tomar: ~<span className="num">{t.targetC}</span> °C
+              </p>
               <p className="t-caption flex flex-wrap items-center gap-2 text-fg-2">
                 <TrustBadge status="inferido" inline />
                 <span>
                   Estimado: jarra ~<span className="num">{t.jarraC}</span> °C · taza ~<span className="num">{t.cupC}</span> °C
                 </span>
               </p>
-              <p className="t-caption text-fg-3">{t.why}</p>
-              <p className="t-caption text-fg-2">Observa: {t.observe}</p>
               {at !== null ? (
                 <p className="t-body flex items-center gap-2 text-success">
                   <Check size={20} strokeWidth={1.5} aria-hidden="true" />
@@ -199,19 +199,6 @@ export function ServingScreen() {
           )
         })}
       </ol>
-
-      <ul className="m-0 flex list-none flex-col gap-1 p-0">
-        {plan.notes.map((n) => (
-          <li key={n} className="t-caption text-fg-3">
-            {n}
-          </li>
-        ))}
-        {plan.leftoverMl > 0 ? (
-          <li className="t-caption text-fg-3">
-            En la jarra quedan ~<span className="num">{plan.leftoverMl}</span> ml.
-          </li>
-        ) : null}
-      </ul>
 
       <section className="flex flex-col gap-2">
         <Button variant="tertiary" size="md" icon={showPairing ? ChevronUp : ChevronDown} aria-expanded={showPairing} onClick={() => setShowPairing((v) => !v)}>

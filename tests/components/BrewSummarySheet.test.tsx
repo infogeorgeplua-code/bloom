@@ -35,6 +35,12 @@ describe('BrewSummarySheet', () => {
     expect(screen.queryByRole('button', { name: 'Más tarde' })).not.toBeInTheDocument()
   })
 
+  it('"Servir taza" va primero (principal) y "Evaluar taza" después (George, 1 dic)', () => {
+    render(<BrewSummarySheet {...base} onEvaluate={() => {}} onServe={() => {}} onClose={() => {}} />)
+    const names = screen.getAllByRole('button').map((b) => b.textContent?.trim()).filter((n) => n === 'Servir taza' || n === 'Evaluar taza')
+    expect(names).toEqual(['Servir taza', 'Evaluar taza'])
+  })
+
   it('sin onServe (espresso) no aparece "Servir taza"', () => {
     render(<BrewSummarySheet {...base} onEvaluate={() => {}} onClose={() => {}} />)
     expect(screen.queryByRole('button', { name: 'Servir taza' })).not.toBeInTheDocument()

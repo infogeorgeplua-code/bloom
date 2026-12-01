@@ -1092,7 +1092,7 @@ Registro de clientes con consentimiento (D-04) · Coffee Lab · "¿Por qué esta
 - Next.js 16.4.4 → **16.4.6** (corrige 7 avisos de seguridad publicados para ≤ 16.4.4) y CLI `supabase` 3.0.0 → **3.4.0**, aprobados por George.
 - P-15b: `/servir` ("Sirve en 3 tiempos") con `servingPlan()` sin cambios; vibra en el minuto de cada tiempo; "Servido" de 64 px; termómetro opcional; maridaje plegable. `BrewSession.serving` (Dexie + migración SQL 3 `brew_sessions.serving`).
 - P-15c: `/recetas/nueva` (receta de autor o experimento, editar = versión nueva con `parentVersionId`, "Usar como Recomendado"); Setup con agua (base de hoy, % de mezclas, plan de agua), servicio (taza, termómetro), sifón (calor, filtro), autor y clicks del sifón. "Adaptar" espera P-14.2 (P-34).
-- Ajustes de George: resumen con "Evaluar taza" / "Servir taza" / ✕ (D-17), ✕ en pausa, preparación de V60 en un paso, propósitos nuevos (P-36), rediseño de "¿Qué receta preparas?", sin los textos que estorban (P-35).
+- Ajustes de George: resumen con "Servir taza" (principal desde el 1 dic) / "Evaluar taza" / ✕ (D-17); "Sirve en 3 tiempos" sin porqués ni notas (P-41), ✕ en pausa, preparación de V60 en un paso, propósitos nuevos (P-36), rediseño de "¿Qué receta preparas?", sin los textos que estorban (P-35).
 
 ### v1.5 (29 nov 2026) — spec P-15a (recetas v2, sifón, agua total, D-25)
 - La spec P-15 (`docs/P-15-recetas-autor-sifon-servicio.md`) manda sobre §3.1 y §3.5 donde choca. Choques con el repo y su resolución: `bloom_decisions.md` › "Choques de la spec P-15".
