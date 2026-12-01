@@ -1,14 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronDown, ChevronUp } from 'lucide-react'
+import { ChevronDown, ChevronUp, Timer } from 'lucide-react'
 import { Banner, Button, RecipeParams, SegmentedControl, StepTimeline, TopBar, type TimelineStep } from '@/components'
-import { formatNumber } from '@/lib/format'
+import { formatDuration, formatNumber } from '@/lib/format'
 import type { RecipeVersion } from '@/lib/schemas/recipe-seed'
 import { METHOD_LABEL } from '@/features/home/monthly-stats'
 import { STEP_ICON } from '../icons'
 import { goalText, stepStartText } from '../step-view'
-import { GoalLine } from './GoalLine'
 import { WATER_USE_LABEL, type BrewWater } from '../water-view'
 
 /**
@@ -48,20 +47,20 @@ export function Preview({
       <TopBar onBack={onBack} meta={METHOD_LABEL[recipe.method]} />
       <section className="flex flex-col gap-0.5 pt-3">
         <h1 className="t-title-lg text-fg">{recipe.name}</h1>
-        <p className="t-label pt-2 text-fg-3">Meta</p>
-        <GoalLine params={p} />
-        {goal ? null : <p className="t-caption text-fg-2">La fuente no publica un tiempo total: tu primera taza es la calibración.</p>}
       </section>
 
       {plan ? (
         <section className="flex flex-col gap-2 rounded-tile bg-surface-2 p-4" aria-labelledby="agua-total">
-          <h2 id="agua-total" className="t-label text-fg-3">
-            Agua total a calentar
-          </h2>
-          <p className="flex items-baseline gap-1.5 text-fg">
-            <span className="t-num-lg">{formatNumber(plan.kettleTotalG)}</span>
-            <span className="t-title">g</span>
-          </p>
+          {/* George (1 dic): rótulo y total en una fila */}
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="agua-total" className="t-label text-fg-3">
+              Agua total a calentar
+            </h2>
+            <p className="flex shrink-0 items-baseline gap-1 text-fg">
+              <span className="t-num-lg">{formatNumber(plan.kettleTotalG)}</span>
+              <span className="t-title">g</span>
+            </p>
+          </div>
           {plan.separateG ? (
             <p className="t-caption text-fg-2">
               Y <span className="num">{formatNumber(plan.separateG)}</span> g aparte, de agua tibia, para el remojo del filtro.
@@ -76,7 +75,7 @@ export function Preview({
             />
           ) : null}
           {water.split ? (
-            <p className="t-body text-fg">
+            <p className="t-body text-center text-fg">
               <span className="num">{water.split.baseG}</span> g de {water.split.baseLabel} + <span className="num">{water.split.tesaliaG}</span> g de
               Tesalia
             </p>
@@ -104,6 +103,23 @@ export function Preview({
         </Banner>
       ))}
       <StepTimeline steps={steps} className="pt-3" />
+      {/* George (1 dic): la meta cierra la tabla de pasos en lugar de ir arriba */}
+      <div className="flex min-h-14 items-center gap-3 border-b border-line py-2">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-pill bg-surface-2 text-fg-2">
+          <Timer size={18} strokeWidth={1.5} aria-hidden="true" />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="t-body font-medium text-fg">Tiempo total</span>
+          {goal ? null : <span className="t-caption text-fg-3">La fuente no publica un tiempo total: tu primera taza es la calibración.</span>}
+        </span>
+        {p.totalMaxS !== null ? (
+          <span className="t-body shrink-0 text-fg-2">
+            antes de <span className="t-num-sm text-fg">{formatDuration(p.totalMaxS)}</span>
+          </span>
+        ) : (
+          <span className="t-num-sm shrink-0 text-fg">—</span>
+        )}
+      </div>
       <div className="flex-1" />
       <Button size="xl" fullWidth onClick={onStart}>
         Empezar

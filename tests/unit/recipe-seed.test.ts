@@ -117,10 +117,14 @@ describe('capa de textos del seed (choque F)', () => {
     }
     const prep = seedRecipe('simpo-brew@1')!.params.steps[0]!
     expect(prep.name).toBe('Prepara')
+    // George (1 dic): los números de los dos pasos del seed van en la tabla del paso y salen de
+    // params (92 °C, 15 g, 15 clicks; el agua del plan); el texto queda solo con acciones
+    const r = seedRecipe('simpo-brew@1')!
+    expect(prep.instruction).not.toMatch(/\d+\s*(g|°C|clicks)\b|\{/)
+    expect([r.params.tempC, r.params.doseG, r.params.grind.clicks]).toEqual([92, 15, 15])
     const original = SEED.recipes.find((x) => x.id === 'simpo-brew@1')!.params.steps
-    for (const line of [original[0]!.instruction!, original[1]!.instruction!]) {
-      for (const n of line.match(/\d+/g)!) expect(prep.instruction).toContain(n)
-    }
+    expect(original[0]!.instruction).toMatch(/92 °C/)
+    expect(original[1]!.instruction).toMatch(/15 g · 15 clicks/)
   })
 
   it('cada paso con tiempo tiene un propósito que explica el porqué', () => {

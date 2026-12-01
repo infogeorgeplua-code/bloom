@@ -27,7 +27,7 @@ test.describe('Brew Mode', () => {
   test('V60 completo: vista previa → prep → 3-2-1 → pasos → "Terminar brew" → resumen → Home', async ({ page }) => {
     // Id del seed v1: sigue abriendo la base V60 (alias, choque E)
     await page.goto('/brew-mode/v60-base-v1')
-    await expect(page.getByText('Termina antes de 3:00')).toBeVisible()
+    await expect(page.getByText('antes de 3:00', { exact: true })).toBeVisible()
     // D-25: un solo tiempo por paso, nunca rangos
     await expect(page.getByText('0:45 – 1:10')).toHaveCount(0)
     await expect(page.getByRole('list', { name: 'Pasos de la receta' }).getByRole('listitem')).toHaveCount(6)

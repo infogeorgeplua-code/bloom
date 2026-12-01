@@ -14,7 +14,7 @@
 import type { RecipeStep, RecipeVersion } from '@/lib/schemas/recipe-seed'
 
 /** Súbelo cuando cambie esta capa: el teléfono vuelve a cargar las recetas del seed. */
-export const SEED_COPY_VERSION = '2'
+export const SEED_COPY_VERSION = '3'
 
 type StepCopy = { purpose?: string | null; technique?: string | null }
 
@@ -117,11 +117,13 @@ export const PREP_MERGES: PrepMerge[] = [
       id: 'simpo-prep',
       name: 'Prepara',
       icon: 'list-checks',
-      // Mismo texto y mismos números que los dos pasos del seed; una línea por acción
+      // George (1 dic): el agua (490 g, 436 + 54), los 92 °C, los 15 g y los 15 clicks van en la
+      // tabla del paso y salen de params (mismos números del seed); aquí quedan las acciones, una por fila
       instruction:
-        'Mezcla {blend.base.g} g de {blend.base.label} y {blend.tesalia.g} g de Tesalia ({water.kettleTotalG} g). Calienta a 92 °C.\n' +
-        'Muele 15 g · 15 clicks (media).\n' +
-        'Enjuaga el filtro y precalienta la jarra y las tazas; descarta el agua y tara con el V60 encima.',
+        'Mezcla las aguas y caliéntalas.\n' +
+        'Muele el café.\n' +
+        'Enjuaga el filtro y precalienta la jarra y las tazas; descarta el agua.\n' +
+        'Tara con el V60 encima.',
     },
   },
 ]

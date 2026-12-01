@@ -36,7 +36,7 @@ test.describe('P-15a · recetas v2 y Brew Mode', () => {
 
     await page.goto('/brew-mode/simpo-brew%401')
     // Vista previa: una sola meta, agua total y "Base de hoy"
-    await expect(page.getByText('Termina antes de 2:00')).toBeVisible()
+    await expect(page.getByText('antes de 2:00', { exact: true })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Agua total a calentar' })).toBeVisible()
     await expect(page.getByText('490', { exact: true })).toBeVisible()
     await expect(page.getByText(/436\s*g de Dasani \+ 54\s*g de\s*Tesalia/)).toBeVisible()
@@ -56,8 +56,12 @@ test.describe('P-15a · recetas v2 y Brew Mode', () => {
     await page.getByRole('button', { name: 'Empezar' }).click()
     // George (30 nov): en V60 la preparación es un solo paso
     await expect(page.getByRole('heading', { name: 'Prepara', exact: true })).toBeVisible()
-    await expect(page.getByText('Mezcla 475 g de Splendor y 15 g de Tesalia (490 g). Calienta a 92 °C.')).toBeVisible()
-    await expect(page.getByText('Muele 15 g · 15 clicks (media).')).toBeVisible()
+    // George (1 dic): los números del paso van en tabla, con la base elegida
+    const table = page.locator('dl')
+    await expect(table.locator('div', { hasText: 'de Splendor' })).toContainText('475')
+    await expect(table.locator('div', { hasText: 'de Tesalia' })).toContainText('15')
+    await expect(table.locator('div', { hasText: 'agua a calentar' })).toContainText('490')
+    await expect(table.locator('div', { hasText: 'molienda media' })).toContainText('15')
     await expect(page.getByRole('progressbar', { name: 'Progreso de la receta' })).toHaveAttribute('aria-valuemax', '6')
     await shot(page, '31-simpo-agua')
     await page.getByRole('button', { name: 'Listo' }).click()

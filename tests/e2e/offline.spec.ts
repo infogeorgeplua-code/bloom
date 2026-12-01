@@ -29,7 +29,7 @@ test('modo avión: tras la primera visita, el Home y Brew Mode abren sin red', a
   await expect(page.getByRole('heading', { name: '¿Qué preparamos?' })).toBeVisible()
 
   await page.goto('/brew-mode/aeropress-base-v1')
-  await expect(page.getByText('Termina antes de 2:20')).toBeVisible()
+  await expect(page.getByText('antes de 2:20', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Empezar' }).click()
   await page.getByRole('button', { name: 'Listo' }).click()
   await expect(page.locator('[data-status="running"]')).toBeVisible({ timeout: 6000 })
@@ -40,7 +40,7 @@ test('modo avión: tras la primera visita, el Home y Brew Mode abren sin red', a
   await page.goto('/hacer-cafe')
   await expect(page.getByRole('heading', { name: '¿Qué café preparas?' })).toBeVisible()
   await page.goto('/brew?v=v60-base-v1')
-  await expect(page.getByText('Termina antes de 3:00')).toBeVisible()
+  await expect(page.getByText('antes de 3:00', { exact: true })).toBeVisible()
   await context.setOffline(false)
 })
 

@@ -42,25 +42,35 @@ export function PrepStep({
         })()}
         {step.name}
       </h1>
-      {/* Plantillas de agua (spec P-15 §4.3): "Mezcla 436 g de Dasani y 54 g de Tesalia (490 g)" */}
-      {/* Una línea por acción (preparación unida, George 30 nov) */}
-      {(step.instruction ? fillTemplate(step.instruction, templateVars(water)).split('\n') : []).map((line) => (
-        <p key={line} className="t-body-lg text-fg">
-          {line}
-        </p>
-      ))}
+      {/* George (1 dic): el primer paso, todo en tabla: agua, temperatura, café y molienda */}
       {index === 0 ? (
         <RecipeParams
           className="[&>div]:border-b [&>div]:border-line"
           rows={[
+            ...(water.plan ? [{ label: 'agua a calentar', value: formatNumber(water.plan.kettleTotalG), unit: 'g' }] : []),
+            ...(water.split
+              ? [
+                  { label: `de ${water.split.baseLabel}`, value: formatNumber(water.split.baseG), unit: 'g' },
+                  { label: 'de Tesalia', value: formatNumber(water.split.tesaliaG), unit: 'g' },
+                ]
+              : []),
+            ...(water.plan?.separateG ? [{ label: 'aparte, agua tibia', value: formatNumber(water.plan.separateG), unit: 'g' }] : []),
+            ...(p.tempC !== null || p.tempRangeC ? [{ label: POINT_LABEL[p.tempPoint], value: tempValue(p), unit: '°C' }] : []),
             { label: 'de café', value: formatNumber(p.doseG), unit: 'g' },
             ...(p.grind.clicks
               ? [{ label: `molienda ${p.grind.descriptor}`, value: formatNumber(p.grind.clicks), unit: 'clicks' }]
               : []),
-            ...(p.tempC !== null || p.tempRangeC ? [{ label: POINT_LABEL[p.tempPoint], value: tempValue(p), unit: '°C' }] : []),
           ]}
         />
       ) : null}
+      {/* Plantillas de agua (spec P-15 §4.3); una acción por fila (George, 30 nov y 1 dic) */}
+      <ul className="m-0 flex list-none flex-col p-0" aria-label="Qué hacer">
+        {(step.instruction ? fillTemplate(step.instruction, templateVars(water)).split('\n') : []).map((line) => (
+          <li key={line} className="t-body-lg border-b border-line py-3 text-fg">
+            {line}
+          </li>
+        ))}
+      </ul>
       {index === 0 && p.grind.clicks ? (
         // S-15: los clicks son un punto de partida hasta que exista Setup (fase 3)
         <p className="t-caption text-fg-3">Clicks: punto de partida; ajusta a tu molino.</p>

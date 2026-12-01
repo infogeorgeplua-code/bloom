@@ -20,9 +20,8 @@ import { coffeeHistoryVersion, findActiveVersion, getSetup, loadSummaries, saveE
 import { ensureSeed, getDb } from '@/lib/offline-db'
 import { brewHref } from '@/lib/recipes'
 import { loadTemplates } from '@/lib/author-db'
-import { formatNumber, formatRatio } from '@/lib/format'
+import { formatDuration, formatNumber, formatRatio } from '@/lib/format'
 import { tempValue } from '@/features/brew-mode/step-view'
-import { GoalLine } from '@/features/brew-mode/screens/GoalLine'
 import { EMPTY_SETUP, type SetupRecord } from '@/lib/schemas/coffee'
 import { METHODS, type Method, type RecipeParams as Params, type RecipeVersion } from '@/lib/schemas/recipe-seed'
 import { OBJECTIVE_LABEL, OBJECTIVES, PREFERENCE_LABEL, PREFERENCES, type Objective, type Preference } from './engine-tables'
@@ -52,6 +51,8 @@ function paramRows(p: Params): ParamRow[] {
     { label: 'Ratio', value: formatRatio(p.waterG, p.doseG) },
   ]
   if (p.grind.clicks) rows.push({ label: `Molienda ${p.grind.descriptor}`, value: formatNumber(p.grind.clicks), unit: 'clicks' })
+  // George (1 dic): la meta va en la tabla, no como titular arriba
+  if (p.totalMaxS !== null) rows.push({ label: 'Tiempo total máximo', value: formatDuration(p.totalMaxS) })
   return rows
 }
 
@@ -381,11 +382,6 @@ export function MakeCoffeeScreen() {
           </div>
         ) : null}
       </div>
-
-      <section className="flex flex-col gap-0.5">
-        <p className="t-label text-fg-3">Meta</p>
-        <GoalLine params={params} />
-      </section>
 
       {short ? <Banner tone="danger">No alcanza para esta receta: quedan {formatNumber(selected!.stock!.grams)} g.</Banner> : null}
 

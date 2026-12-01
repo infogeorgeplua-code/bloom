@@ -50,12 +50,20 @@ describe('agua total y mezcla (spec P-15 §4.2, D-22)', () => {
   it('espresso no tiene plan de agua (la caldera no sale del hervidor)', () => {
     expect(water('base-espresso@1').plan).toBeNull()
   })
-  it('la plantilla del primer paso prep se llena con la mezcla elegida', () => {
+  it('la plantilla de agua del seed se llena con la mezcla elegida', () => {
+    // El paso del seed (antes de unirse en "Prepara") sigue trayendo la plantilla
+    const tpl = 'Mezcla {blend.base.g} g de {blend.base.label} y {blend.tesalia.g} g de Tesalia ({water.kettleTotalG} g). Calienta a 92 °C.'
+    expect(fillTemplate(tpl, templateVars(water('simpo-brew@1', 'simpo-dasani')))).toBe('Mezcla 436 g de Dasani y 54 g de Tesalia (490 g). Calienta a 92 °C.')
+    expect(fillTemplate(tpl, templateVars(water('simpo-brew@1', 'simpo-splendor')))).toMatch(/^Mezcla 475 g de Splendor y 15 g de Tesalia \(490 g\)/)
+  })
+  it('"Prepara" de Simpo Brew: solo acciones; los números van en la tabla (George, 1 dic)', () => {
     const step = seedRecipe('simpo-brew@1')!.params.steps[0]!
-    expect(fillTemplate(step.instruction!, templateVars(water('simpo-brew@1', 'simpo-dasani'))).split('\n')[0]).toBe(
-      'Mezcla 436 g de Dasani y 54 g de Tesalia (490 g). Calienta a 92 °C.',
-    )
-    expect(fillTemplate(step.instruction!, templateVars(water('simpo-brew@1', 'simpo-splendor')))).toMatch(/^Mezcla 475 g de Splendor y 15 g de Tesalia \(490 g\)/)
+    expect(step.instruction!.split('\n')).toEqual([
+      'Mezcla las aguas y caliéntalas.',
+      'Muele el café.',
+      'Enjuaga el filtro y precalienta la jarra y las tazas; descarta el agua.',
+      'Tara con el V60 encima.',
+    ])
   })
   it('sin dato, el placeholder queda tal cual: nunca se inventa', () => {
     expect(fillTemplate('Usa {blend.base.g} g', {})).toBe('Usa {blend.base.g} g')

@@ -322,8 +322,29 @@ Los pendientes P-09 a P-16 venían del log v1.0 (antes numerados P-01 a P-08, ha
 | P-37 | **"¿Qué receta preparas?"** | Rediseño de George: "Recomendado:" con la receta y "Otras recetas" en la misma fila; debajo, los objetivos | ✅ George |
 | P-38 | **Mezclas de agua editables** (P-15c ítem 15) | En Setup → Agua se edita el % de la base de cada mezcla (Tesalia es el resto) y los gramos del plan de agua por método. Crear mezclas con otras aguas queda para cuando haya más fuentes en el seed | Parcial |
 | P-39 | **Molino para sifón** | El LEBURRY no publica rango de sifón. "Calibrar" en Setup parte de tu punto de V60 y lo dice en pantalla; no es un dato del fabricante | ✅ Por defecto |
+| P-42 | **Menos ruido antes de preparar** (George, 1 dic) | La meta ya no va como titular: en la vista previa cierra la tabla de pasos ("Tiempo total · antes de 2:00") y en Hacer café es una fila de la tabla ("Tiempo total máximo"). La card de agua lleva el rótulo y el total en una fila. El primer paso de preparación muestra todo en tabla (agua a calentar, reparto de la mezcla, temperatura, café, molienda) y debajo las acciones, una por fila; en Simpo Brew el texto quedó solo con acciones (los números salen de params, iguales al seed). En "Quedó bien" se agregó "Sin modificaciones", que guarda la taza sin ajuste | ✅ George |
+| P-43 | **Versiones sin fin y ajustes que se repiten** (George, 1 dic) | Ver § "P-43 · propuesta" abajo. Toca product §10.3 y el criterio de "listo" de la fase 4 (V1 → V2 revertida → V3 ⭐) | Abierto: espera tu OK |
 | P-41 | **"Sirve en 3 tiempos" más simple** (George, 1 dic) | La pantalla muestra solo: aroma ("Huele ahora, apenas sirves."), y en cada tiempo los ml, "Ideal para tomar: ~X °C", la temperatura estimada de jarra y taza, la cuenta regresiva y "Servido". Se quitaron los porqués (World Brewers Cup, UC Davis), "Observa:" y las notas (Newton, taza caliente, café estimado, lo que queda en la jarra). `servingPlan()` sigue igual: solo cambia lo que se muestra | ✅ George |
 | P-40 | **Dónde se guarda** | Lo servido va en `brew_sessions.serving` (migración SQL 3). Termómetro, taza, sifón, autor, agua y "Recomendado" propio van en el Setup (se sincroniza). "Base de hoy" sigue solo en el teléfono | ✅ Por defecto |
+
+### P-43 · propuesta: una receta original y un solo ajuste tuyo (abierto, 1 dic 2026)
+
+**Qué choca.** Hoy cada propuesta aceptada crea una versión nueva (V2, V3, V4…) y la pantalla dice "Usar V3 la próxima vez / Mantener V2", que no se entiende. Además, si una taza sale "muy ácido" otra vez después de subir la temperatura y no salió *peor*, R4/R5 vuelven a subirla medio grado o un grado: el motor insiste en la misma variable hasta topar el límite del método, sin preguntarse si el cambio sirvió.
+
+**Propuesta (lógica, sin código todavía).**
+1. **Dos recetas como máximo por café y receta:** la *original* (seed, autor o motor), que nunca cambia, y **tu ajuste**, una sola copia que acumula los cambios que aceptas. Las versiones siguen en la base como historial, pero en pantalla no se habla de V2 o V3: se ve "Original" y "Tu ajuste", y el historial como una lista de cambios ("1 dic · 92 → 92,5 °C por muy ácido"). "Volver a la original" siempre está disponible. Al bloquear ⭐, se bloquea tu ajuste.
+2. **Cada cambio es una prueba**, y la taza siguiente la juzga con el mismo síntoma:
+   - El síntoma desaparece o la calificación sube → el cambio se queda.
+   - Mismo síntoma y la calificación mejoró → va en la dirección correcta: un paso más de la misma variable.
+   - Mismo síntoma y la calificación igual o peor → el cambio no sirvió: se deshace y se prueba la **otra** variable de la tabla (para muy ácido: molienda más fina en vez de más temperatura).
+   - Síntoma contrario (muy ácido → muy amargo) → te pasaste: se vuelve a la mitad del camino y esa variable queda **calibrada**; no se vuelve a mover.
+3. **Tope por variable:** como máximo 2 pasos completos de distancia de la original (±2 °C, ±2 pasos de molienda, ±20 g de agua). Al llegar, esa variable no se mueve más.
+4. **Si ya no queda qué probar** (las dos variables del síntoma calibradas o en el tope), Bloom deja de proponer: "Con esta receta ya probamos temperatura y molienda. Si sigue ácido, puede ser el café (días desde el tueste) o el agua."
+5. **"Quedó bien" con un síntoma** (nivel 3) se anota como pista y solo propone un cambio si el mismo síntoma se repite en la taza siguiente, como ya pasa con "Muy rica". Una sola taza no basta para mover una receta que quedó bien. "No me gustó" y "Le falta algo" proponen en la primera taza.
+6. **Comparar con la original:** si después de 2 tazas tu ajuste promedia peor que la original, se propone volver a la original.
+7. **Textos:** "Probar 92,5 °C en la próxima taza" / "Dejarla como está", y debajo "Tu receta original no cambia".
+
+**Qué falta decidir.** (a) Un ajuste por café y receta (recomendado), o uno por receta sin importar el café. (b) Los topes de 2 pasos. (c) Si "Quedó bien" debe esperar 2 tazas (recomendado). (d) Los datos de prueba con V2/V3 en el teléfono se convierten: la última versión vigente pasa a ser "tu ajuste" y las demás quedan como historial. Cambia product §10.3 y el criterio de "listo" de la fase 4, que habla de V1 → V2 revertida → V3 ⭐. No hace falta migración SQL: las filas de `recipe_versions` se conservan.
 
 ### Resueltos por George (3 nov 2026, arranque de la fase 2)
 

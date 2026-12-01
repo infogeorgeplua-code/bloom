@@ -22,6 +22,9 @@ import { basedOnText, diffRows, reportedText, symptomList } from './evaluation-c
 
 type Phase = 'rate' | 'detail' | 'result'
 
+/** Chip "Sin modificaciones" de "Quedó bien": guarda la taza sin síntomas ni ajuste */
+const NO_CHANGE = 'sin_modificaciones'
+
 const DETAIL_TITLE: Record<1 | 2 | 3 | 4, string> = {
   1: '¿Qué notaste?',
   2: '¿Qué notaste?',
@@ -36,6 +39,7 @@ export function EvaluationScreen() {
   const [phase, setPhase] = useState<Phase>('rate')
   const [rating, setRating] = useState<RatingLevel | null>(null)
   const [symptoms, setSymptoms] = useState<Symptom[]>([])
+  const [noChange, setNoChange] = useState(false)
   const [showDetail, setShowDetail] = useState(false)
   const [showNote, setShowNote] = useState(false)
   const [note, setNote] = useState('')
@@ -80,6 +84,7 @@ export function EvaluationScreen() {
 
   const onRate = async (r: RatingLevel) => {
     setRating(r)
+    setNoChange(false)
     if (r !== 5) {
       const max = MAX_SYMPTOMS[r]
       setSymptoms((s) => s.slice(-max))
@@ -152,23 +157,41 @@ export function EvaluationScreen() {
   if (phase === 'detail' && rating && rating < 5) {
     const level = rating as 1 | 2 | 3 | 4
     const max = MAX_SYMPTOMS[level]
+    // George (1 dic): en "Quedó bien" también se puede decir que no le cambiarías nada
+    const offerNoChange = level === 3
     const chips = (
       <ChipGrid
         aria-label="Síntomas"
         multiple
         columns={3}
-        options={SYMPTOMS.map((s) => ({ value: s, label: SYMPTOM_LABEL[s] }))}
-        value={symptoms}
-        onChange={(v) => setSymptoms((v as Symptom[]).slice(-max))}
+        options={[
+          ...(offerNoChange ? [{ value: NO_CHANGE, label: 'Sin modificaciones' }] : []),
+          ...SYMPTOMS.map((s) => ({ value: s, label: SYMPTOM_LABEL[s] })),
+        ]}
+        value={noChange ? [NO_CHANGE] : symptoms}
+        onChange={(v) => {
+          const picked = v.filter((x) => !(noChange && x === NO_CHANGE))
+          if (picked.at(-1) === NO_CHANGE) {
+            setNoChange(true)
+            setSymptoms([])
+            return
+          }
+          setNoChange(false)
+          setSymptoms((picked.filter((x) => x !== NO_CHANGE) as Symptom[]).slice(-max))
+        }}
       />
     )
     return (
       <FlowShell
         header={header}
         footer={
-          level === 4 ? (
-            <Button size="lg" fullWidth loading={busy} onClick={() => void showAdjust()}>
+          level === 4 || noChange ? (
+            <Button size="lg" fullWidth loading={busy} onClick={() => void (noChange ? saveWithoutAdjust() : showAdjust())}>
               Guardar
+            </Button>
+          ) : offerNoChange ? (
+            <Button size="lg" fullWidth loading={busy} disabled={!symptoms.length} onClick={() => void showAdjust()}>
+              Ver ajuste
             </Button>
           ) : (
             <div className="flex flex-col gap-2">
@@ -186,7 +209,7 @@ export function EvaluationScreen() {
           <p className="t-label text-fg-3">{RATING_LABEL[level]}</p>
           <h1 className="t-title-lg text-fg">{DETAIL_TITLE[level]}</h1>
           <p className="t-caption text-fg-3">
-            {level === 3 ? 'Opcional · elige uno' : level === 4 ? 'Opcional' : `Elige hasta ${max}: con eso te propongo un ajuste`}
+            {level === 3 ? 'Elige uno' : level === 4 ? 'Opcional' : `Elige hasta ${max}: con eso te propongo un ajuste`}
           </p>
         </div>
         {level === 4 && !showDetail ? (
