@@ -19,6 +19,8 @@ export type BrewStatus =
   | 'countdown'
   | 'running'
   | 'paused'
+  /** P-16: pasos `post` tras el último paso con tiempo (dilución). El reloj ya se detuvo. */
+  | 'post'
   | 'finished'
   | 'abandoned'
 
@@ -26,6 +28,8 @@ export interface BrewState {
   status: BrewStatus
   versionId: string | null
   prepIndex: number
+  /** Índice dentro de postSteps() (P-16) */
+  postIndex: number
   countdownStartedAtEpochMs: number | null
   t0EpochMs: number | null
   pausedAtEpochMs: number | null
@@ -33,7 +37,7 @@ export interface BrewState {
   warnedStepIds: string[]
   /** Índice (en `steps`) del último paso con tiempo anunciado */
   lastStepIndex: number | null
-  /** Tiempo total al terminar */
+  /** Tiempo total al terminar; con pasos post, se fija al tocar "Listo" en el último paso con tiempo */
   finishedElapsedMs: number | null
   /** Brew guardado al terminar: la evaluación lo califica (fase 4) */
   sessionId: string | null
@@ -51,6 +55,10 @@ export type BrewEvent =
   | { type: 'NEXT_STEP'; nowEpochMs: number; sessionId: string }
   | { type: 'RESTART_STEP'; nowEpochMs: number }
   | { type: 'FINISH'; nowEpochMs: number; sessionId: string }
+  /** P-16: "Listo" en el último paso con tiempo cuando siguen pasos post: detiene el reloj */
+  | { type: 'TIMED_DONE'; nowEpochMs: number }
+  /** P-16: "Listo" en un paso post que no es el último */
+  | { type: 'POST_DONE' }
   | { type: 'ABANDON' }
 
 export type HapticKind = 'step' | 'warn3s' | 'finish' | 'pause' | 'prepDone'
@@ -72,6 +80,7 @@ export const initialState = (): BrewState => ({
   status: 'idle',
   versionId: null,
   prepIndex: 0,
+  postIndex: 0,
   countdownStartedAtEpochMs: null,
   t0EpochMs: null,
   pausedAtEpochMs: null,
@@ -84,8 +93,13 @@ export const initialState = (): BrewState => ({
 
 // ── Pasos ────────────────────────────────────────────────────────────────
 
-export const prepSteps = (p: RecipeParams) => p.steps.filter((s) => s.type === 'prep')
+/** Pasos de preparación antes del primer paso con tiempo (los `post` van aparte, P-16) */
+export const prepSteps = (p: RecipeParams) => p.steps.filter((s) => s.type === 'prep' && s.phase !== 'post')
 export const timedSteps = (p: RecipeParams) => p.steps.filter((s) => s.type !== 'prep')
+/** P-16: pasos `post` (dilución final), después del último paso con tiempo, sin reloj */
+export const postSteps = (p: RecipeParams) => p.steps.filter((s) => s.phase === 'post')
+/** Índice en `steps` del último paso con tiempo */
+export const lastTimedIndex = (p: RecipeParams) => p.steps.map((s) => s.type !== 'prep').lastIndexOf(true)
 
 /** Paso activo en el tiempo (S-04) */
 export type ActiveStep =
@@ -102,21 +116,23 @@ export type ActiveStep =
  * total máximo; si tampoco, el inicio del último paso. Solo para retomar y cerrar un brew expirado.
  */
 export function nominalEndS(params: RecipeParams): number {
-  const last = params.steps[params.steps.length - 1]
+  const last = params.steps[lastTimedIndex(params)]
   return last?.endS ?? params.totalMaxS ?? last?.startS ?? 0
 }
 
 export function activeStepAt(params: RecipeParams, elapsed: number): ActiveStep {
   const steps = params.steps
   const firstTimed = steps.findIndex((s) => s.type !== 'prep')
+  const lastTimed = lastTimedIndex(params)
   let idx = firstTimed
-  for (let i = firstTimed; i < steps.length; i++) {
+  for (let i = firstTimed; i <= lastTimed; i++) {
     const s = steps[i]!
     if ((s.startS ?? 0) * 1000 <= elapsed) idx = i
   }
   const step = steps[idx]!
   const start = (step.startS ?? 0) * 1000
-  const next = steps[idx + 1]
+  // Los pasos post no tienen reloj: el último paso con tiempo es el último del anillo (P-16)
+  const next = idx < lastTimed ? steps[idx + 1] : undefined
   const isLast = !next
   // Último paso sin endS: lo terminas tú y no tiene duración propia (spec P-15 §5.3)
   const end = step.endS === null ? start : step.endS * 1000
@@ -133,11 +149,13 @@ export function activeStepAt(params: RecipeParams, elapsed: number): ActiveStep 
   return { kind: 'hold', index: idx, step, nextStartInMs: (next.startS ?? 0) * 1000 - elapsed }
 }
 
-export const isLastStep = (params: RecipeParams, index: number) => index === params.steps.length - 1
+/** El último paso con tiempo (D-17). Con pasos post (P-16) no es el último de la receta. */
+export const isLastStep = (params: RecipeParams, index: number) => index === lastTimedIndex(params)
 
 /** Milisegundos hasta que el paso cambia solo; null en el último paso (no cambia solo). */
 export function msUntilChange(params: RecipeParams, elapsed: number): number | null {
   const a = activeStepAt(params, elapsed)
+  if (isLastStep(params, a.index)) return null
   const next = params.steps[a.index + 1]
   if (!next) return null
   return (next.startS ?? 0) * 1000 - elapsed
@@ -145,7 +163,7 @@ export function msUntilChange(params: RecipeParams, elapsed: number): number | n
 
 export function currentElapsed(s: BrewState, nowEpochMs: number): number {
   if (s.t0EpochMs === null) return 0
-  if (s.status === 'finished') return s.finishedElapsedMs ?? 0
+  if (s.status === 'finished' || s.status === 'post') return s.finishedElapsedMs ?? 0
   return elapsedMs(
     { t0EpochMs: s.t0EpochMs, pausedAtEpochMs: s.pausedAtEpochMs, totalPausedMs: s.totalPausedMs },
     nowEpochMs,
@@ -154,7 +172,16 @@ export function currentElapsed(s: BrewState, nowEpochMs: number): number {
 
 // ── Transiciones ─────────────────────────────────────────────────────────
 
-const ACTIVE: BrewStatus[] = ['prep', 'countdown', 'running', 'paused']
+const ACTIVE: BrewStatus[] = ['prep', 'countdown', 'running', 'paused', 'post']
+
+/** P-16: el reloj se detiene en `elapsed` y empiezan los pasos post */
+function toPost(s: BrewState, params: RecipeParams, elapsed: number): { state: BrewState; effects: BrewEffect[] } {
+  const first = postSteps(params)[0]!
+  return {
+    state: { ...s, status: 'post', postIndex: 0, pausedAtEpochMs: null, finishedElapsedMs: elapsed },
+    effects: [{ type: 'haptic', kind: 'prepDone' }, { type: 'persist' }, { type: 'announce', text: first.name }],
+  }
+}
 
 function stepAnnouncement(step: RecipeStep): string {
   return step.targetG ? `${step.name}. Vierte agua hasta ${step.targetG} gramos.` : step.name
@@ -203,6 +230,7 @@ export function transition(
   const none = { state: s, effects: [] as BrewEffect[] }
   const params = ctx.params
   const preps = prepSteps(params)
+  const posts = postSteps(params)
 
   switch (e.type) {
     case 'LOAD':
@@ -293,8 +321,12 @@ export function transition(
       if (s.status !== 'paused') return none
       const elapsed = currentElapsed(s, e.nowEpochMs)
       const active = activeStepAt(params, elapsed)
-      const next = params.steps[active.index + 1]
-      if (!next) return finishFromPause(s, ctx, e.nowEpochMs, e.sessionId)
+      if (isLastStep(params, active.index)) {
+        // Con pasos post, el reloj queda en el tiempo de la pausa y siguen los post (P-16)
+        if (posts.length) return toPost(s, params, currentElapsed(s, e.nowEpochMs))
+        return finishFromPause(s, ctx, e.nowEpochMs, e.sessionId)
+      }
+      const next = params.steps[active.index + 1]!
       const resumed: BrewState = {
         ...s,
         status: 'running',
@@ -318,11 +350,28 @@ export function transition(
     }
 
     case 'FINISH': {
-      // Solo manual (D-17): "Terminar brew" en el último paso
-      if (s.status !== 'running') return none
+      // Solo manual (D-17): "Terminar brew" en el último paso; con post, en el último post (P-16)
+      if (s.status === 'post') return s.postIndex === posts.length - 1 ? finish(s, ctx, e.nowEpochMs, e.sessionId) : none
+      if (s.status !== 'running' || posts.length) return none
       const active = activeStepAt(params, currentElapsed(s, e.nowEpochMs))
       if (!isLastStep(params, active.index)) return none
       return finish(s, ctx, e.nowEpochMs, e.sessionId)
+    }
+
+    case 'TIMED_DONE': {
+      if (s.status !== 'running' || !posts.length) return none
+      const elapsed = currentElapsed(s, e.nowEpochMs)
+      if (!isLastStep(params, activeStepAt(params, elapsed).index)) return none
+      return toPost(s, params, elapsed)
+    }
+
+    case 'POST_DONE': {
+      if (s.status !== 'post' || s.postIndex >= posts.length - 1) return none
+      const next = s.postIndex + 1
+      return {
+        state: { ...s, postIndex: next },
+        effects: [{ type: 'haptic', kind: 'prepDone' }, { type: 'persist' }, { type: 'announce', text: posts[next]!.name }],
+      }
     }
 
     case 'ABANDON':
@@ -343,7 +392,7 @@ export function transition(
 // ── Persistencia y retomar (SDD §3.4) ────────────────────────────────────
 
 export function toRecord(s: BrewState, updatedAtEpochMs: number): ActiveBrewRecord | null {
-  if (!s.versionId || !(['prep', 'countdown', 'running', 'paused'] as BrewStatus[]).includes(s.status)) return null
+  if (!s.versionId || !(['prep', 'countdown', 'running', 'paused', 'post'] as BrewStatus[]).includes(s.status)) return null
   return {
     id: 'current',
     schemaVersion: 1,
@@ -355,6 +404,7 @@ export function toRecord(s: BrewState, updatedAtEpochMs: number): ActiveBrewReco
     pausedAtEpochMs: s.pausedAtEpochMs,
     totalPausedMs: s.totalPausedMs,
     warnedStepIds: s.warnedStepIds,
+    ...(s.status === 'post' ? { postIndex: s.postIndex, finishedElapsedMs: s.finishedElapsedMs } : {}),
     updatedAtEpochMs,
   }
 }
@@ -375,6 +425,8 @@ export function fromRecord(r: ActiveBrewRecord): BrewState {
     pausedAtEpochMs: r.pausedAtEpochMs,
     totalPausedMs: r.totalPausedMs,
     warnedStepIds: r.warnedStepIds,
+    postIndex: r.postIndex ?? 0,
+    finishedElapsedMs: r.finishedElapsedMs ?? null,
   }
 }
 
@@ -399,6 +451,10 @@ export function restore(r: ActiveBrewRecord, params: RecipeParams, nowEpochMs: n
       const elapsed = currentElapsed(state, nowEpochMs)
       return { kind: 'offer', resumeAtElapsedMs: elapsed, state: { ...state, lastStepIndex: activeStepAt(params, elapsed).index } }
     }
+    case 'post':
+      // El reloj ya se detuvo: se retoma en el mismo paso post, con el tiempo fijado
+      if (nowEpochMs - r.updatedAtEpochMs > RESUME_PREP_MAX_MS) return { kind: 'discard' }
+      return { kind: 'offer', resumeAtElapsedMs: state.finishedElapsedMs ?? 0, state }
     case 'countdown':
     case 'prep': {
       if (nowEpochMs - r.updatedAtEpochMs > RESUME_PREP_MAX_MS) return { kind: 'discard' }

@@ -18,7 +18,7 @@ import { inStock, type CoffeeSummary } from '@/features/inventory/library'
 import { METHOD_LABEL } from '@/features/home/monthly-stats'
 import { coffeeHistoryVersion, findActiveVersion, getSetup, loadSummaries, saveEngineVersion, templateVersionForCoffee } from '@/lib/library-db'
 import { ensureSeed, getDb } from '@/lib/offline-db'
-import { brewHref } from '@/lib/recipes'
+import { asRecipeLike, brewHref, systemRecipe } from '@/lib/recipes'
 import { loadTemplates } from '@/lib/author-db'
 import { formatDuration, formatNumber, formatRatio } from '@/lib/format'
 import { tempValue } from '@/features/brew-mode/step-view'
@@ -26,6 +26,9 @@ import { EMPTY_SETUP, type SetupRecord } from '@/lib/schemas/coffee'
 import { METHODS, type Method, type RecipeParams as Params, type RecipeVersion } from '@/lib/schemas/recipe-seed'
 import { OBJECTIVE_LABEL, OBJECTIVES, PREFERENCE_LABEL, PREFERENCES, type Objective, type Preference } from './engine-tables'
 import { ENGINE_TRACEABILITY, generateRecipe, type Change, type RecipeOutput } from './recipe-engine'
+import { AuthorCoffeeSection, GearHeadline, GearSection, GrinderHint } from './RecipeGear'
+import { useRecipeGear } from './use-recipe-gear'
+import type { RecipeLike } from '@/lib/recipe-equipment'
 
 type Step = 1 | 2 | 3 | 4
 
@@ -40,6 +43,15 @@ const ORIGIN_TEXT: Partial<Record<NonNullable<RecipeVersion['origin']>, string>>
   sistema: 'Receta base',
   encontrada: 'Receta encontrada',
   experimento: 'Experimento',
+}
+
+/**
+ * P-16 (P-54): la receta del motor (V1 sin padre) usa los implementos de la base del sistema del
+ * método. Sin café del autor: no es su receta. Los clicks son los del motor, no los de la base.
+ */
+function engineGear(method: Method): RecipeLike | null {
+  const base = systemRecipe(method)
+  return base?.equipment ? { ...asRecipeLike(base), coffeeFit: undefined, params: { ...base.params, grind: { ...base.params.grind, clicks: null } } } : null
 }
 
 function paramRows(p: Params): ParamRow[] {
@@ -124,6 +136,8 @@ export function MakeCoffeeScreen() {
   }, [coffeeId, method])
 
   const template = pick.kind === 'template' ? (templates.find((r) => r.id === pick.id) ?? null) : null
+  // P-16: implementos y café del autor de la receta elegida (copias y versiones tuyas: por su cadena)
+  const { recipe: chosenGear, gear } = useRecipeGear(pick.kind === 'history' ? history : template)
 
   // Puro y barato: se recalcula en cada render
   const output: RecipeOutput | null = method
@@ -385,7 +399,11 @@ export function MakeCoffeeScreen() {
 
       {short ? <Banner tone="danger">No alcanza para esta receta: quedan {formatNumber(selected!.stock!.grams)} g.</Banner> : null}
 
+      {/* P-16: arriba, lo que usa la receta (D-27) */}
+      <GearHeadline recipe={fixed ? chosenGear : null} />
+
       <RecipeParams rows={paramRows(params)} />
+      <GrinderHint recipe={fixed ? chosenGear : engineGear(method)} gear={gear} />
 
       {!params.grind.clicks ? (
         <Banner
@@ -431,6 +449,9 @@ export function MakeCoffeeScreen() {
         </p>
         </section>
       )}
+
+      <GearSection recipe={fixed ? chosenGear : engineGear(method)} gear={gear} withGrinder={false} />
+      <AuthorCoffeeSection recipe={fixed ? chosenGear : null} />
     </FlowShell>
   )
 }

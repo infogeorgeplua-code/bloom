@@ -4,7 +4,9 @@
  */
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars -- port literal de check.P-15.ts */
 import { expect, it } from "vitest"
-import seedJson from "@/data/recipes.seed.json"
+// P-16: los 369 chequeos se escribieron para el seed v2 (P-15). Corren sobre ese archivo, que es el
+// de P-15 sin cambios; la v2.2 (pasos post, bypass, @2) la cubre tests/unit/recipe-equipment.test.ts.
+import seedJson from "../../docs/recipes.seed.v2.json"
 import {
   blendMinerals, bestFraction, splitBlend, waterPlan, servingPlan, coolingK, ambientC, pairingFor,
   type WaterSource, type WaterBlend, type WaterUseDefault, type Method,

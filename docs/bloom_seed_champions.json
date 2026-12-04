@@ -1,14 +1,15 @@
 {
   "_meta": {
-    "version": "1.2",
-    "updated": "2026-11-29",
+    "version": "1.3",
+    "updated": "2026-12-04",
     "rule": "Curado a mano. El LLM nunca agrega ni modifica filas. Toda fila tiene fuente. 'recipe_type' distingue la receta publicada por el ganador de una adaptación oficial.",
     "changes_1_2": "Kasuya 2016: se agregan sus recetas V60 (Método 4:6, 5 vertidos; Multi-Pour, 10 vertidos). Ver docs/P-15-recetas-autor-sifon-servicio.md §3.",
     "official_sources": {
       "WBC": "https://wcc.coffee",
       "WBrC": "https://wcc.coffee/world-brewers-cup",
       "WAC": "https://worldaeropresschampionship.com"
-    }
+    },
+    "changes_1_3": "P-16 (aprobado por George, B-9, 4 dic): las filas de world_aeropress_championship traen equipment y coffee con los datos y fuentes de docs/recipes.seed.v2.2.delta.json; 2021 queda sin datos (P-62). Kasuya 4:6: dripper = \"Hario V60\". Ningún número cambia."
   },
   "world_barista_championship": [
     {
@@ -95,7 +96,7 @@
           "context": "Receta de su rutina ganadora del World Brewers Cup 2016, explicada por él.",
           "status": "verificado",
           "recipe": {
-            "dripper": "Hario V60 cerámico 02",
+            "dripper": "Hario V60",
             "dose_g": 20,
             "water_g": 300,
             "temp_c": 92,
@@ -310,7 +311,68 @@
           "Diluye con 100–120 g de agua caliente"
         ]
       },
-      "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-wendelien-van-bunnik-the-netherlands-2019"
+      "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-wendelien-van-bunnik-the-netherlands-2019",
+      "equipment": {
+        "items": [
+          {
+            "catalogId": "aeropress",
+            "label": null,
+            "detail": "Estándar, sobre la taza",
+            "use": "receta",
+            "stepIds": [],
+            "status": "verificado",
+            "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-wendelien-van-bunnik-the-netherlands-2019",
+            "note": null
+          },
+          {
+            "catalogId": "flow-control-cap",
+            "label": null,
+            "detail": null,
+            "use": "receta",
+            "stepIds": [
+              "vb-prep"
+            ],
+            "status": "verificado",
+            "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-wendelien-van-bunnik-the-netherlands-2019",
+            "note": null
+          },
+          {
+            "catalogId": "filtro-papel-aeropress",
+            "label": null,
+            "detail": null,
+            "use": "receta",
+            "stepIds": [
+              "vb-prep"
+            ],
+            "status": "verificado",
+            "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-wendelien-van-bunnik-the-netherlands-2019",
+            "note": null
+          }
+        ],
+        "grinder": {
+          "model": null,
+          "detail": "Media-gruesa, como azúcar de mesa",
+          "status": "verificado",
+          "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-wendelien-van-bunnik-the-netherlands-2019",
+          "category": null
+        },
+        "water": null,
+        "notPublished": [
+          "molino",
+          "agua"
+        ],
+        "pending": []
+      },
+      "coffee": {
+        "authorCoffee": null,
+        "roastGuidance": [
+          {
+            "text": "Usa una temperatura más baja con tuestes más oscuros.",
+            "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-wendelien-van-bunnik-the-netherlands-2019"
+          }
+        ],
+        "authorNote": null
+      }
     },
     {
       "year": 2021,
@@ -321,7 +383,10 @@
       "recipe_type": null,
       "recipe": null,
       "note": "aeropress.com solo publica una adaptación; no se carga hasta revisarla.",
-      "source": "https://aeropress.com/pages/championships"
+      "source": "https://aeropress.com/pages/championships",
+      "equipment": null,
+      "coffee": null,
+      "note_1_3": "P-16: el delta no trae esta receta (P-62). Sin implementos ni café del autor hasta revisar la fuente; no se inventa."
     },
     {
       "year": 2022,
@@ -344,7 +409,86 @@
           "Diluye hasta 150 g"
         ]
       },
-      "source": "https://worldaeropresschampionship.com/pages/1st-jibbi-little-australia-2022"
+      "source": "https://worldaeropresschampionship.com/pages/1st-jibbi-little-australia-2022",
+      "equipment": {
+        "items": [
+          {
+            "catalogId": "aeropress",
+            "label": null,
+            "detail": "Invertida",
+            "use": "receta",
+            "stepIds": [],
+            "status": "verificado",
+            "source": "https://worldaeropresschampionship.com/pages/1st-jibbi-little-australia-2022",
+            "note": null
+          },
+          {
+            "catalogId": "filtro-papel-aeropress",
+            "label": null,
+            "detail": "Uno, AeroPress Classic, enjuagado",
+            "use": "receta",
+            "stepIds": [
+              "jl-prep"
+            ],
+            "status": "verificado",
+            "source": "https://worldaeropresschampionship.com/pages/1st-jibbi-little-australia-2022",
+            "note": null
+          },
+          {
+            "catalogId": "tamiz",
+            "label": null,
+            "detail": "Retira finos de 100–200 µm",
+            "use": "receta",
+            "stepIds": [
+              "jl-prep"
+            ],
+            "status": "verificado",
+            "source": "https://worldaeropresschampionship.com/pages/1st-jibbi-little-australia-2022",
+            "note": null
+          },
+          {
+            "catalogId": "refractometro",
+            "label": null,
+            "detail": "Para medir TDS 1,3–1,35",
+            "use": "opcional",
+            "stepIds": [
+              "jl-dilute"
+            ],
+            "status": "verificado",
+            "source": "https://worldaeropresschampionship.com/pages/1st-jibbi-little-australia-2022",
+            "note": null
+          }
+        ],
+        "grinder": {
+          "model": "Timemore + Kinu",
+          "detail": "Timemore muy grueso, luego Kinu en 4",
+          "status": "verificado",
+          "source": "https://worldaeropresschampionship.com/pages/1st-jibbi-little-australia-2022",
+          "category": null
+        },
+        "water": {
+          "text": "Perfect Coffee Water a 90 °C (la fuente no da ppm)",
+          "source": "https://worldaeropresschampionship.com/pages/1st-jibbi-little-australia-2022"
+        },
+        "notPublished": [],
+        "pending": []
+      },
+      "coffee": {
+        "authorCoffee": {
+          "country": "Colombia",
+          "region": null,
+          "farm": "Finca Juan Martín",
+          "process": "natural",
+          "variety": "Striped Red Bourbon",
+          "altitudeM": null,
+          "roaster": "Quietly Coffee × Cafe Imports",
+          "roastLevel": null,
+          "source": "https://worldaeropresschampionship.com/pages/1st-jibbi-little-australia-2022",
+          "status": "verificado"
+        },
+        "roastGuidance": [],
+        "authorNote": null
+      }
     },
     {
       "year": 2023,
@@ -369,7 +513,75 @@
           "Diluye a 115 g (ambiente) y ~155 g (caliente)"
         ]
       },
-      "source": "https://worldaeropresschampionship.com/pages/1st-tay-wipvasutt-thailand-2023"
+      "source": "https://worldaeropresschampionship.com/pages/1st-tay-wipvasutt-thailand-2023",
+      "equipment": {
+        "items": [
+          {
+            "catalogId": "aeropress",
+            "label": null,
+            "detail": "Invertida",
+            "use": "receta",
+            "stepIds": [],
+            "status": "verificado",
+            "source": "https://worldaeropresschampionship.com/pages/1st-tay-wipvasutt-thailand-2023",
+            "note": null
+          },
+          {
+            "catalogId": "filtro-papel-aeropress",
+            "label": null,
+            "detail": "Uno, enjuagado",
+            "use": "receta",
+            "stepIds": [
+              "tw-prep"
+            ],
+            "status": "verificado",
+            "source": "https://worldaeropresschampionship.com/pages/1st-tay-wipvasutt-thailand-2023",
+            "note": null
+          },
+          {
+            "catalogId": "palillo",
+            "label": null,
+            "detail": "Se usa un lado",
+            "use": "receta",
+            "stepIds": [
+              "tw-stir1",
+              "tw-stir2"
+            ],
+            "status": "verificado",
+            "source": "https://worldaeropresschampionship.com/pages/1st-tay-wipvasutt-thailand-2023",
+            "note": null
+          }
+        ],
+        "grinder": {
+          "model": "1ZPresso ZP6",
+          "detail": "65 clicks",
+          "status": "verificado",
+          "source": "https://worldaeropresschampionship.com/pages/1st-tay-wipvasutt-thailand-2023",
+          "category": null
+        },
+        "water": {
+          "text": "Perfect Coffee Water al 81,5 % (la fuente no da ppm)",
+          "source": "https://worldaeropresschampionship.com/pages/1st-tay-wipvasutt-thailand-2023"
+        },
+        "notPublished": [],
+        "pending": []
+      },
+      "coffee": {
+        "authorCoffee": {
+          "country": "Kenia",
+          "region": "Nyeri",
+          "farm": "Karindundu (grado AB)",
+          "process": "lavado",
+          "variety": null,
+          "altitudeM": null,
+          "roaster": "Fieldwork Coffee",
+          "roastLevel": null,
+          "source": "https://worldaeropresschampionship.com/pages/1st-tay-wipvasutt-thailand-2023",
+          "status": "verificado"
+        },
+        "roastGuidance": [],
+        "authorNote": null
+      }
     },
     {
       "year": 2024,
@@ -394,7 +606,83 @@
           "Diluye a 130–135 g y agrega 20–30 g de agua ambiente"
         ]
       },
-      "source": "https://worldaeropresschampionship.com/pages/1st-george-stanica-romania-2024"
+      "source": "https://worldaeropresschampionship.com/pages/1st-george-stanica-romania-2024",
+      "equipment": {
+        "items": [
+          {
+            "catalogId": "aeropress",
+            "label": null,
+            "detail": "Invertida",
+            "use": "receta",
+            "stepIds": [],
+            "status": "verificado",
+            "source": "https://worldaeropresschampionship.com/pages/1st-george-stanica-romania-2024",
+            "note": null
+          },
+          {
+            "catalogId": "melodrip",
+            "label": null,
+            "detail": "En los dos vertidos",
+            "use": "receta",
+            "stepIds": [
+              "st-prep",
+              "st-p1",
+              "st-p2"
+            ],
+            "status": "verificado",
+            "source": "https://worldaeropresschampionship.com/pages/1st-george-stanica-romania-2024",
+            "note": null
+          },
+          {
+            "catalogId": "filtro-aesir",
+            "label": null,
+            "detail": "Uno, enjuagado",
+            "use": "receta",
+            "stepIds": [
+              "st-wait",
+              "st-cap"
+            ],
+            "status": "verificado",
+            "source": "https://worldaeropresschampionship.com/pages/1st-george-stanica-romania-2024",
+            "note": null
+          }
+        ],
+        "grinder": {
+          "model": "Comandante C40 Mk4 · Red Clix",
+          "detail": "58 clicks (870 µm)",
+          "status": "verificado",
+          "source": "https://worldaeropresschampionship.com/pages/1st-george-stanica-romania-2024",
+          "category": null
+        },
+        "water": {
+          "text": "Aquacode diluida a ~85–90 ppm para extraer; agua de 0 ppm a temperatura ambiente para el final",
+          "source": "https://worldaeropresschampionship.com/pages/1st-george-stanica-romania-2024"
+        },
+        "notPublished": [],
+        "pending": []
+      },
+      "coffee": {
+        "authorCoffee": {
+          "country": "Etiopía",
+          "region": "Guji",
+          "farm": "Estación de lavado Arsosala",
+          "process": "lavado",
+          "variety": "Heirloom etíope",
+          "altitudeM": [
+            1800,
+            1900
+          ],
+          "roaster": "Olisipo Coffee",
+          "roastLevel": null,
+          "source": "https://worldaeropresschampionship.com/pages/1st-george-stanica-romania-2024",
+          "status": "verificado"
+        },
+        "roastGuidance": [],
+        "authorNote": {
+          "text": "El autor dice que la hizo para este café y este tueste: ajústala a tu paladar.",
+          "source": "https://worldaeropresschampionship.com/pages/1st-george-stanica-romania-2024"
+        }
+      }
     },
     {
       "year": 2025,
@@ -416,7 +704,71 @@
           "0:50 presiona suave ~20 s"
         ]
       },
-      "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-nemo-pop-australia-2025"
+      "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-nemo-pop-australia-2025",
+      "equipment": {
+        "items": [
+          {
+            "catalogId": "aeropress",
+            "label": null,
+            "detail": "Estándar, sobre la jarra",
+            "use": "receta",
+            "stepIds": [],
+            "status": "verificado",
+            "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-nemo-pop-australia-2025",
+            "note": null
+          },
+          {
+            "catalogId": "flow-control-cap",
+            "label": null,
+            "detail": null,
+            "use": "receta",
+            "stepIds": [
+              "np-prep"
+            ],
+            "status": "verificado",
+            "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-nemo-pop-australia-2025",
+            "note": null
+          },
+          {
+            "catalogId": "microfiltro-aeropress",
+            "label": null,
+            "detail": "Dos",
+            "use": "receta",
+            "stepIds": [
+              "np-prep"
+            ],
+            "status": "verificado",
+            "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-nemo-pop-australia-2025",
+            "note": null
+          },
+          {
+            "catalogId": "tamiz",
+            "label": null,
+            "detail": "200 µm, modelo no indicado",
+            "use": "receta",
+            "stepIds": [
+              "np-prep"
+            ],
+            "status": "verificado",
+            "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-nemo-pop-australia-2025",
+            "note": null
+          }
+        ],
+        "grinder": {
+          "model": "Comandante Trailmaster x25 · Tigershark",
+          "detail": "31 clicks, luego tamizado a 200 µm",
+          "status": "verificado",
+          "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-nemo-pop-australia-2025",
+          "category": null
+        },
+        "water": {
+          "text": "125 ppm (prototipo Apax Lab); 84 °C para extraer, 50 °C para el bypass",
+          "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-nemo-pop-australia-2025"
+        },
+        "notPublished": [],
+        "pending": []
+      },
+      "coffee": null
     }
   ],
   "technical_references": [

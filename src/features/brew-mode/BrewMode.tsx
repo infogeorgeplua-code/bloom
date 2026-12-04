@@ -10,11 +10,11 @@ import { Banner, BottomSheet, BrewSummarySheet, Button } from '@/components'
 import { formatDuration, formatNumber } from '@/lib/format'
 import { getDb } from '@/lib/offline-db'
 import type { RecipeVersion } from '@/lib/schemas/recipe-seed'
-import { COUNTDOWN_MS, currentElapsed, restore } from './brew-machine'
+import { COUNTDOWN_MS, currentElapsed, postSteps, restore } from './brew-machine'
 import { useBrewStore } from './brew-store'
 import { firstStepText, tempValue, timedView } from './step-view'
 import { brewWater, withWaterSetup, type WaterOverrides } from './water-view'
-import { SEED } from '@/lib/recipes'
+import { currentSeedId, SEED } from '@/lib/recipes'
 import { applySeedCopy } from '@/lib/seed-copy'
 import { canServe } from '@/features/serving/serving-view'
 import { getSetup, getWaterSetup, saveBaseBlend } from '@/lib/library-db'
@@ -24,10 +24,13 @@ import { Paused } from './screens/Paused'
 import { PrepStep } from './screens/PrepStep'
 import { Preview } from './screens/Preview'
 import { TimedStep } from './screens/TimedStep'
+import { useRecipeGear } from '@/features/recipes/use-recipe-gear'
 
 export function BrewMode({ recipe: raw }: { recipe: RecipeVersion }) {
   // Textos y preparación en un paso (seed-copy) también para copias por café y versiones del motor
   const recipe = useMemo(() => applySeedCopy(raw), [raw])
+  // P-16: implementos de la receta (también de copias y versiones tuyas) y tu equipo
+  const { recipe: gearRecipe, gear } = useRecipeGear(recipe)
   const router = useRouter()
   const [ready, setReady] = useState(false)
   const [exitOpen, setExitOpen] = useState(false)
@@ -65,7 +68,8 @@ export function BrewMode({ recipe: raw }: { recipe: RecipeVersion }) {
       const store = useBrewStore.getState()
       const rec = await getDb().activeBrew.get('current')
       const t = clock.nowEpochMs()
-      if (rec && rec.versionId === recipe.id) {
+      // Un brew a medias de una seed @1 se retoma en la vigente: los params son los mismos (P-53)
+      if (rec && (rec.versionId === recipe.id || currentSeedId(rec.versionId) === recipe.id)) {
         const r = restore(rec, recipe.params, t)
         if (r.kind === 'offer') {
           store.setRecipe(recipe, r.state)
@@ -84,7 +88,7 @@ export function BrewMode({ recipe: raw }: { recipe: RecipeVersion }) {
     }
   }, [recipe, clock])
 
-  const active = ['prep', 'countdown', 'running', 'paused'].includes(state.status)
+  const active = ['prep', 'countdown', 'running', 'paused', 'post'].includes(state.status)
 
   // Botón atrás de Android = ✕ con confirmación (DS §4.3)
   useEffect(() => {
@@ -113,6 +117,8 @@ export function BrewMode({ recipe: raw }: { recipe: RecipeVersion }) {
       screen = (
         <Preview
           recipe={recipe}
+          gearRecipe={gearRecipe}
+          gear={gear}
           water={water}
           onChooseBlend={chooseBlend}
           onBack={goHome}
@@ -126,8 +132,27 @@ export function BrewMode({ recipe: raw }: { recipe: RecipeVersion }) {
           recipe={recipe}
           water={water}
           prepIndex={state.prepIndex}
+          gearRecipe={gearRecipe}
+          gear={gear}
           onClose={() => setExitOpen(true)}
           onDone={() => dispatch({ type: 'PREP_DONE', nowEpochMs: nowMs() })}
+        />
+      )
+      break
+    case 'post':
+      // P-16: dilución final; el reloj quedó en el tiempo del último paso con tiempo
+      screen = (
+        <PrepStep
+          recipe={recipe}
+          water={water}
+          phase="post"
+          prepIndex={state.postIndex}
+          brewElapsedMs={state.finishedElapsedMs}
+          gearRecipe={gearRecipe}
+          gear={gear}
+          onClose={() => setExitOpen(true)}
+          onDone={() => dispatch({ type: 'POST_DONE' })}
+          onFinish={() => dispatch({ type: 'FINISH', nowEpochMs: nowMs(), sessionId: crypto.randomUUID() })}
         />
       )
       break
@@ -147,6 +172,10 @@ export function BrewMode({ recipe: raw }: { recipe: RecipeVersion }) {
             view={view}
             elapsedMs={elapsed}
             paused={state.status === 'paused'}
+            hasPost={postSteps(p).length > 0}
+            onTimedDone={() => dispatch({ type: 'TIMED_DONE', nowEpochMs: nowMs() })}
+            gearRecipe={gearRecipe}
+            gear={gear}
             onExit={() => setExitOpen(true)}
             onPause={() => dispatch({ type: 'PAUSE', nowEpochMs: nowMs() })}
             onFinish={() => dispatch({ type: 'FINISH', nowEpochMs: nowMs(), sessionId: crypto.randomUUID() })}

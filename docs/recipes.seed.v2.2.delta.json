@@ -1,0 +1,2068 @@
+{
+  "_meta": {
+    "version": "2.2-delta",
+    "spec": "docs/P-16-implementos-y-cafe.md",
+    "updated": "2026-12-04",
+    "appliesTo": "recipes.seed.v2.json (v2.1)",
+    "rules": [
+      "Cada receta existente pasa a @2 con parentVersionId @1; params y steps no cambian.",
+      "coffeeFit solo con fuente: sin fuente, el campo es null y la sección no se muestra (D-28).",
+      "Un implemento que falta nunca bloquea: la app avisa (D-26)."
+    ]
+  },
+  "equipmentCatalog": [
+    {
+      "id": "v60",
+      "label": "Hario V60",
+      "kind": "cafetera",
+      "parent": null,
+      "keywords": [
+        "V60"
+      ],
+      "whatItDoes": null,
+      "source": null,
+      "withoutIt": null
+    },
+    {
+      "id": "v60-ceramico",
+      "label": "Hario V60 cerámico",
+      "kind": "cafetera",
+      "parent": "v60",
+      "keywords": [],
+      "whatItDoes": null,
+      "source": null,
+      "withoutIt": null
+    },
+    {
+      "id": "v60-neo",
+      "label": "Hario V60 NEO",
+      "kind": "cafetera",
+      "parent": "v60",
+      "keywords": [],
+      "whatItDoes": null,
+      "source": null,
+      "withoutIt": null
+    },
+    {
+      "id": "aeropress",
+      "label": "AeroPress",
+      "kind": "cafetera",
+      "parent": null,
+      "keywords": [
+        "AeroPress"
+      ],
+      "whatItDoes": null,
+      "source": null,
+      "withoutIt": null
+    },
+    {
+      "id": "flow-control-cap",
+      "label": "AeroPress Flow Control Cap",
+      "kind": "accesorio",
+      "parent": null,
+      "keywords": [
+        "Flow Control"
+      ],
+      "whatItDoes": "Tapa de AeroPress que retiene el líquido hasta que presionas.",
+      "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-nemo-pop-australia-2025",
+      "withoutIt": "La receta original lo usa. Puedes prepararla sin él, pero ya no es la receta original."
+    },
+    {
+      "id": "sifon",
+      "label": "Sifón",
+      "kind": "cafetera",
+      "parent": null,
+      "keywords": [
+        "sifón"
+      ],
+      "whatItDoes": null,
+      "source": null,
+      "withoutIt": null
+    },
+    {
+      "id": "maquina-espresso",
+      "label": "Máquina de espresso",
+      "kind": "cafetera",
+      "parent": null,
+      "keywords": [],
+      "whatItDoes": null,
+      "source": null,
+      "withoutIt": null
+    },
+    {
+      "id": "filtro-papel-v60",
+      "label": "Filtro de papel V60",
+      "kind": "filtro",
+      "parent": null,
+      "keywords": [],
+      "whatItDoes": null,
+      "source": null,
+      "withoutIt": "La receta original lo usa. Puedes prepararla sin él, pero ya no es la receta original."
+    },
+    {
+      "id": "filtro-papel-aeropress",
+      "label": "Filtro de papel AeroPress",
+      "kind": "filtro",
+      "parent": null,
+      "keywords": [],
+      "whatItDoes": null,
+      "source": null,
+      "withoutIt": "La receta original lo usa. Puedes prepararla sin él, pero ya no es la receta original."
+    },
+    {
+      "id": "microfiltro-aeropress",
+      "label": "Microfiltro de papel AeroPress",
+      "kind": "filtro",
+      "parent": "filtro-papel-aeropress",
+      "keywords": [
+        "microfiltro"
+      ],
+      "whatItDoes": null,
+      "source": null,
+      "withoutIt": "La receta original lo usa. Puedes prepararla sin él, pero ya no es la receta original."
+    },
+    {
+      "id": "filtro-aesir",
+      "label": "Filtro Aesir",
+      "kind": "filtro",
+      "parent": "filtro-papel-aeropress",
+      "keywords": [
+        "Aesir"
+      ],
+      "whatItDoes": null,
+      "source": null,
+      "withoutIt": "La receta original lo usa. Puedes prepararla sin él, pero ya no es la receta original."
+    },
+    {
+      "id": "filtro-tela-sifon",
+      "label": "Filtro de tela para sifón",
+      "kind": "filtro",
+      "parent": null,
+      "keywords": [
+        "filtro de tela"
+      ],
+      "whatItDoes": null,
+      "source": null,
+      "withoutIt": "La receta original lo usa. Puedes prepararla sin él, pero ya no es la receta original."
+    },
+    {
+      "id": "melodrip",
+      "label": "Melodrip",
+      "kind": "accesorio",
+      "parent": null,
+      "keywords": [
+        "Melodrip"
+      ],
+      "whatItDoes": "Dispersa el chorro del hervidor antes de que llegue al café, para reducir la agitación al verter.",
+      "source": "https://sprudge.com/?p=129194",
+      "withoutIt": "La receta original lo usa. Puedes prepararla sin él, pero ya no es la receta original."
+    },
+    {
+      "id": "tamiz",
+      "label": "Tamiz de café",
+      "kind": "accesorio",
+      "parent": null,
+      "keywords": [
+        "tamiza",
+        "tamiz"
+      ],
+      "whatItDoes": "Separa las partículas por tamaño. En estas recetas se usa para retirar los finos.",
+      "source": null,
+      "withoutIt": "La receta original lo usa. Puedes prepararla sin él, pero ya no es la receta original."
+    },
+    {
+      "id": "palillo",
+      "label": "Palillo chino",
+      "kind": "accesorio",
+      "parent": null,
+      "keywords": [
+        "palillo"
+      ],
+      "whatItDoes": null,
+      "source": null,
+      "withoutIt": "La receta original lo usa. Puedes prepararla sin él, pero ya no es la receta original."
+    },
+    {
+      "id": "paleta",
+      "label": "Paleta de bambú",
+      "kind": "accesorio",
+      "parent": null,
+      "keywords": [
+        "paleta"
+      ],
+      "whatItDoes": null,
+      "source": null,
+      "withoutIt": "La receta original lo usa. Puedes prepararla sin él, pero ya no es la receta original."
+    },
+    {
+      "id": "termometro",
+      "label": "Termómetro",
+      "kind": "medicion",
+      "parent": null,
+      "keywords": [
+        "termómetro"
+      ],
+      "whatItDoes": null,
+      "source": null,
+      "withoutIt": null
+    },
+    {
+      "id": "refractometro",
+      "label": "Refractómetro (TDS)",
+      "kind": "medicion",
+      "parent": null,
+      "keywords": [
+        "TDS"
+      ],
+      "whatItDoes": null,
+      "source": null,
+      "withoutIt": null
+    },
+    {
+      "id": "quemador",
+      "label": "Fuente de calor del sifón",
+      "kind": "calor",
+      "parent": null,
+      "keywords": [],
+      "whatItDoes": null,
+      "source": null,
+      "withoutIt": null
+    },
+    {
+      "id": "guantes",
+      "label": "Guantes",
+      "kind": "accesorio",
+      "parent": null,
+      "keywords": [
+        "guantes"
+      ],
+      "whatItDoes": null,
+      "source": null,
+      "withoutIt": "La receta original lo usa. Puedes prepararla sin él, pero ya no es la receta original."
+    },
+    {
+      "id": "tamper",
+      "label": "Tamper",
+      "kind": "accesorio",
+      "parent": null,
+      "keywords": [
+        "tamp"
+      ],
+      "whatItDoes": null,
+      "source": null,
+      "withoutIt": "La receta original lo usa. Puedes prepararla sin él, pero ya no es la receta original."
+    },
+    {
+      "id": "wdt",
+      "label": "Herramienta WDT",
+      "kind": "accesorio",
+      "parent": null,
+      "keywords": [
+        "WDT"
+      ],
+      "whatItDoes": null,
+      "source": null,
+      "withoutIt": "La receta original lo usa. Puedes prepararla sin él, pero ya no es la receta original."
+    },
+    {
+      "id": "molino",
+      "label": "Molino",
+      "kind": "molino",
+      "parent": null,
+      "keywords": [],
+      "whatItDoes": null,
+      "source": null,
+      "withoutIt": null
+    }
+  ],
+  "userGearDefaults": {
+    "owner": "George",
+    "stated": "2026-12-04",
+    "source": "George, 4-dic-2026 (conversación)",
+    "has": [
+      "v60",
+      "filtro-papel-v60",
+      "melodrip",
+      "molino",
+      "tamper",
+      "maquina-espresso",
+      "aeropress",
+      "filtro-papel-aeropress",
+      "filtro-aesir",
+      "sifon",
+      "filtro-tela-sifon"
+    ],
+    "hasNot": [
+      "tamiz",
+      "termometro"
+    ],
+    "grinder": {
+      "label": "Leburry",
+      "model": "Leburry (38 niveles)",
+      "levels": 38,
+      "ranges": [
+        {
+          "category": "espresso",
+          "label": "Espresso",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "category": "moka",
+          "label": "Moka",
+          "min": 6,
+          "max": 10
+        },
+        {
+          "category": "pour_over",
+          "label": "Pour over",
+          "min": 11,
+          "max": 20
+        },
+        {
+          "category": "french_press",
+          "label": "Prensa francesa",
+          "min": 21,
+          "max": 28
+        },
+        {
+          "category": "cold_brew",
+          "label": "Cold brew",
+          "min": 29,
+          "max": 38
+        }
+      ],
+      "rangesSource": "Tarjeta del fabricante «Coffee Grinder Hint Card» (foto de George, 4-dic-2026)",
+      "note": "El fabricante sugiere empezar en 3 o 4 si el café no muele bien en 0. Capacidad máxima 25 g por molienda. Sin tabla de micras: no se convierten clicks de otros molinos."
+    },
+    "notes": [
+      "Espresso: «tamper y demás» (sin detalle de cada implemento).",
+      "Sin termómetro, pero George dice que puede medir la temperatura."
+    ]
+  },
+  "recipeUpdates": [
+    {
+      "fromVersionId": "simpo-brew@1",
+      "newVersionId": "simpo-brew@2",
+      "equipment": {
+        "items": [
+          {
+            "catalogId": "v60",
+            "label": null,
+            "detail": null,
+            "use": "receta",
+            "stepIds": [],
+            "status": "observado",
+            "source": "George, 4-dic-2026 (conversación)",
+            "note": null
+          },
+          {
+            "catalogId": "filtro-papel-v60",
+            "label": "Filtro de papel V60 (el normal)",
+            "detail": null,
+            "use": "receta",
+            "stepIds": [
+              "simpo-prep"
+            ],
+            "status": "observado",
+            "source": "George, 4-dic-2026 (conversación)",
+            "note": null
+          }
+        ],
+        "grinder": {
+          "model": null,
+          "detail": "15 clicks (media) en tu molino",
+          "status": "observado",
+          "source": "George, 4-dic-2026 (conversación)",
+          "category": "pour_over"
+        },
+        "water": {
+          "text": "Mezcla Simpo (Dasani 89/11 o Splendor 97/3 con Tesalia)",
+          "source": "recipes.seed.v2 · waterBlends"
+        },
+        "notPublished": [],
+        "pending": []
+      },
+      "coffeeFit": {
+        "authorCoffee": null,
+        "roastGuidance": [],
+        "authorNote": null
+      }
+    },
+    {
+      "fromVersionId": "kasuya-46@1",
+      "newVersionId": "kasuya-46@2",
+      "equipment": {
+        "items": [
+          {
+            "catalogId": "v60",
+            "label": null,
+            "detail": null,
+            "use": "receta",
+            "stepIds": [],
+            "status": "verificado",
+            "source": "https://hario-europe.com/blogs/hario-community/v60-ambassadors-tetsu-kasuya",
+            "note": "Decisión de George (4-dic): V60. Hario Europe dice cerámico y Kurasu el modelo Kasuya; no se exige variante."
+          }
+        ],
+        "grinder": {
+          "model": null,
+          "detail": "Gruesa (como prensa francesa). El autor no publica molino ni clicks.",
+          "status": "verificado",
+          "source": "https://kurasu.kyoto/blogs/kurasu-journal/2016-world-brewers-cup-champion-tetsu-kasuya",
+          "category": "french_press"
+        },
+        "water": {
+          "text": "Agua casi destilada: 0,3 ppm, pH 6,6",
+          "source": "https://kurasu.kyoto/blogs/kurasu-journal/2016-world-brewers-cup-champion-tetsu-kasuya"
+        },
+        "notPublished": [
+          "filtro",
+          "molino"
+        ],
+        "pending": []
+      },
+      "coffeeFit": {
+        "authorCoffee": {
+          "country": "Panamá",
+          "region": null,
+          "farm": "Ninety Plus Gesha Estates",
+          "process": "natural",
+          "variety": "Gesha",
+          "altitudeM": null,
+          "roaster": "Ninety Plus",
+          "roastLevel": null,
+          "source": "https://kurasu.kyoto/blogs/kurasu-journal/2016-world-brewers-cup-champion-tetsu-kasuya",
+          "status": "verificado"
+        },
+        "roastGuidance": [],
+        "authorNote": null
+      }
+    },
+    {
+      "fromVersionId": "kasuya-multipour@1",
+      "newVersionId": "kasuya-multipour@2",
+      "equipment": {
+        "items": [
+          {
+            "catalogId": "v60",
+            "label": "Hario V60 02 o V60 NEO",
+            "detail": null,
+            "use": "receta",
+            "stepIds": [],
+            "status": "verificado",
+            "source": "https://www.youtube.com/watch?v=62OQtajQ1kg",
+            "note": null
+          }
+        ],
+        "grinder": {
+          "model": null,
+          "detail": "Muy gruesa: ~40–45 clicks en Comandante C40 o ~82 en EasyPresso Q2 (referencia de Lance Hedrick).",
+          "status": "verificado",
+          "source": "https://www.youtube.com/watch?v=62OQtajQ1kg",
+          "category": null
+        },
+        "water": null,
+        "notPublished": [
+          "filtro",
+          "agua"
+        ],
+        "pending": [
+          "La nota «a 96 °C no se recomienda para tuestes oscuros» no tiene fuente identificada: no se muestra hasta tenerla."
+        ]
+      },
+      "coffeeFit": {
+        "authorCoffee": null,
+        "roastGuidance": [],
+        "authorNote": null
+      }
+    },
+    {
+      "fromVersionId": "video-16-240@1",
+      "newVersionId": "video-16-240@2",
+      "equipment": {
+        "items": [
+          {
+            "catalogId": "v60",
+            "label": null,
+            "detail": null,
+            "use": "receta",
+            "stepIds": [],
+            "status": "observado",
+            "source": "Video compartido por George (29-nov-2026)",
+            "note": null
+          }
+        ],
+        "grinder": {
+          "model": null,
+          "detail": "Media gruesa o gruesa, 800–1200 µm",
+          "status": "observado",
+          "source": "Video compartido por George (29-nov-2026)",
+          "category": "pour_over"
+        },
+        "water": null,
+        "notPublished": [
+          "filtro"
+        ],
+        "pending": [
+          "Falta el enlace del video para completar implementos."
+        ]
+      },
+      "coffeeFit": {
+        "authorCoffee": null,
+        "roastGuidance": [],
+        "authorNote": null
+      }
+    },
+    {
+      "fromVersionId": "sifon-bluebottle@1",
+      "newVersionId": "sifon-bluebottle@2",
+      "equipment": {
+        "items": [
+          {
+            "catalogId": "sifon",
+            "label": null,
+            "detail": "Blue Bottle no especifica modelo («Siphon set»)",
+            "use": "receta",
+            "stepIds": [],
+            "status": "verificado",
+            "source": "https://bluebottlecoffee.com/us/eng/brew-guides/siphon",
+            "note": null
+          },
+          {
+            "catalogId": "filtro-tela-sifon",
+            "label": null,
+            "detail": null,
+            "use": "receta",
+            "stepIds": [
+              "bb-filter"
+            ],
+            "status": "observado",
+            "source": "https://bluebottlecoffee.com/us/eng/brew-guides/siphon",
+            "note": "Blue Bottle no dice el tipo; tela confirmada por George (4-dic)."
+          },
+          {
+            "catalogId": "quemador",
+            "label": null,
+            "detail": "No especifica cuál («your heat source»)",
+            "use": "receta",
+            "stepIds": [
+              "bb-water"
+            ],
+            "status": "verificado",
+            "source": "https://bluebottlecoffee.com/us/eng/brew-guides/siphon",
+            "note": null
+          },
+          {
+            "catalogId": "paleta",
+            "label": "Paleta de bambú (o cuchillo de mantequilla)",
+            "detail": null,
+            "use": "receta",
+            "stepIds": [
+              "bb-add",
+              "bb-stir"
+            ],
+            "status": "verificado",
+            "source": "https://bluebottlecoffee.com/us/eng/brew-guides/siphon",
+            "note": null
+          },
+          {
+            "catalogId": "termometro",
+            "label": null,
+            "detail": null,
+            "use": "receta",
+            "stepIds": [
+              "bb-rise"
+            ],
+            "status": "verificado",
+            "source": "https://bluebottlecoffee.com/us/eng/brew-guides/siphon",
+            "note": null
+          }
+        ],
+        "grinder": {
+          "model": null,
+          "detail": "Un poco más fina que para goteo. Sin molino ni clicks.",
+          "status": "verificado",
+          "source": "https://bluebottlecoffee.com/us/eng/brew-guides/siphon",
+          "category": null
+        },
+        "water": null,
+        "notPublished": [],
+        "pending": []
+      },
+      "coffeeFit": {
+        "authorCoffee": null,
+        "roastGuidance": [],
+        "authorNote": null
+      }
+    },
+    {
+      "fromVersionId": "sifon-hario@1",
+      "newVersionId": "sifon-hario@2",
+      "equipment": {
+        "items": [
+          {
+            "catalogId": "sifon",
+            "label": "Sifón Hario Technica o NEXT",
+            "detail": null,
+            "use": "receta",
+            "stepIds": [],
+            "status": "verificado",
+            "source": "https://www.hario-europe.com/blogs/hario-community/an-introduction-to-brewing-with-siphons",
+            "note": null
+          },
+          {
+            "catalogId": "filtro-tela-sifon",
+            "label": null,
+            "detail": "Viene con el Technica (el NEXT trae también uno de metal)",
+            "use": "receta",
+            "stepIds": [
+              "ha-filter"
+            ],
+            "status": "verificado",
+            "source": "https://www.hario-europe.com/blogs/hario-community/an-introduction-to-brewing-with-siphons",
+            "note": null
+          },
+          {
+            "catalogId": "quemador",
+            "label": null,
+            "detail": "Lámpara de alcohol incluida o calentador Beam Heater",
+            "use": "receta",
+            "stepIds": [
+              "ha-heat"
+            ],
+            "status": "verificado",
+            "source": "https://www.hario-europe.com/blogs/hario-community/an-introduction-to-brewing-with-siphons",
+            "note": null
+          },
+          {
+            "catalogId": "paleta",
+            "label": "Cuchara o palito de bambú",
+            "detail": null,
+            "use": "receta",
+            "stepIds": [
+              "ha-stir"
+            ],
+            "status": "verificado",
+            "source": "https://www.hario-europe.com/blogs/hario-community/an-introduction-to-brewing-with-siphons",
+            "note": "El seed dice «paleta»; Hario dice cuchara o palito de bambú."
+          },
+          {
+            "catalogId": "guantes",
+            "label": null,
+            "detail": null,
+            "use": "receta",
+            "stepIds": [
+              "ha-drawdown"
+            ],
+            "status": "verificado",
+            "source": "https://www.hario-europe.com/blogs/hario-community/an-introduction-to-brewing-with-siphons",
+            "note": null
+          }
+        ],
+        "grinder": null,
+        "water": null,
+        "notPublished": [
+          "molino"
+        ],
+        "pending": []
+      },
+      "coffeeFit": {
+        "authorCoffee": null,
+        "roastGuidance": [],
+        "authorNote": null
+      }
+    },
+    {
+      "fromVersionId": "base-v60@1",
+      "newVersionId": "base-v60@2",
+      "equipment": {
+        "items": [
+          {
+            "catalogId": "v60",
+            "label": null,
+            "detail": null,
+            "use": "receta",
+            "stepIds": [],
+            "status": "observado",
+            "source": "Receta base Bloom (product §9): implemento propio del método, sin fuente externa.",
+            "note": null
+          },
+          {
+            "catalogId": "filtro-papel-v60",
+            "label": null,
+            "detail": null,
+            "use": "receta",
+            "stepIds": [
+              "v60-prep"
+            ],
+            "status": "observado",
+            "source": "Receta base Bloom (product §9): implemento propio del método, sin fuente externa.",
+            "note": null
+          }
+        ],
+        "grinder": {
+          "model": null,
+          "detail": "Media-fina, 18 clicks como punto de partida",
+          "status": "observado",
+          "source": "Receta base Bloom (product §9): implemento propio del método, sin fuente externa.",
+          "category": "pour_over"
+        },
+        "water": null,
+        "notPublished": [],
+        "pending": []
+      },
+      "coffeeFit": {
+        "authorCoffee": null,
+        "roastGuidance": [],
+        "authorNote": null
+      }
+    },
+    {
+      "fromVersionId": "base-aeropress@1",
+      "newVersionId": "base-aeropress@2",
+      "equipment": {
+        "items": [
+          {
+            "catalogId": "aeropress",
+            "label": null,
+            "detail": "Invertida",
+            "use": "receta",
+            "stepIds": [],
+            "status": "observado",
+            "source": "Receta base Bloom (product §9): implemento propio del método, sin fuente externa.",
+            "note": null
+          },
+          {
+            "catalogId": "filtro-papel-aeropress",
+            "label": null,
+            "detail": null,
+            "use": "receta",
+            "stepIds": [
+              "aero-prep"
+            ],
+            "status": "observado",
+            "source": "Receta base Bloom (product §9): implemento propio del método, sin fuente externa.",
+            "note": null
+          }
+        ],
+        "grinder": {
+          "model": null,
+          "detail": "Más fino que V60, 14 clicks como punto de partida",
+          "status": "observado",
+          "source": "Receta base Bloom (product §9): implemento propio del método, sin fuente externa.",
+          "category": null
+        },
+        "water": null,
+        "notPublished": [],
+        "pending": []
+      },
+      "coffeeFit": {
+        "authorCoffee": null,
+        "roastGuidance": [],
+        "authorNote": null
+      }
+    },
+    {
+      "fromVersionId": "base-espresso@1",
+      "newVersionId": "base-espresso@2",
+      "equipment": {
+        "items": [
+          {
+            "catalogId": "maquina-espresso",
+            "label": null,
+            "detail": null,
+            "use": "receta",
+            "stepIds": [],
+            "status": "observado",
+            "source": "Receta base Bloom (product §9): implemento propio del método, sin fuente externa.",
+            "note": null
+          },
+          {
+            "catalogId": "tamper",
+            "label": null,
+            "detail": "~15 kg, recto",
+            "use": "receta",
+            "stepIds": [
+              "esp-prep2"
+            ],
+            "status": "observado",
+            "source": "Receta base Bloom (product §9): implemento propio del método, sin fuente externa.",
+            "note": null
+          },
+          {
+            "catalogId": "wdt",
+            "label": null,
+            "detail": "«WDT o golpecitos»",
+            "use": "opcional",
+            "stepIds": [
+              "esp-prep2"
+            ],
+            "status": "observado",
+            "source": "Receta base Bloom (product §9): implemento propio del método, sin fuente externa.",
+            "note": null
+          }
+        ],
+        "grinder": {
+          "model": null,
+          "detail": "Fino, 8 clicks como punto de partida",
+          "status": "observado",
+          "source": "Receta base Bloom (product §9): implemento propio del método, sin fuente externa.",
+          "category": "espresso"
+        },
+        "water": null,
+        "notPublished": [],
+        "pending": []
+      },
+      "coffeeFit": {
+        "authorCoffee": null,
+        "roastGuidance": [],
+        "authorNote": null
+      }
+    }
+  ],
+  "newRecipes": [
+    {
+      "id": "wac-2024-stanica@1",
+      "recipeId": "wac-2024-stanica",
+      "number": 1,
+      "parentVersionId": null,
+      "status": "active",
+      "method": "aeropress",
+      "origin": "campeon",
+      "name": "WAC 2024 · George Stanica",
+      "author": {
+        "name": "George Stanica"
+      },
+      "retired": false,
+      "objective": null,
+      "coffeeId": null,
+      "source": "seed",
+      "params": {
+        "doseG": 18,
+        "waterG": 100,
+        "tempC": 96,
+        "grind": {
+          "descriptor": "media-gruesa",
+          "clicks": null,
+          "reference": "Comandante C40 Mk4 con Red Clix: 58 clicks (870 µm). Ajusta a tu molino."
+        },
+        "bypass": {
+          "targetTotalG": [
+            130,
+            135
+          ],
+          "text": "Agua caliente hasta 130–135 g, luego 20–30 g de agua de 0 ppm a temperatura ambiente."
+        },
+        "steps": [
+          {
+            "id": "st-prep",
+            "type": "prep",
+            "name": "Prepara",
+            "icon": "list-checks",
+            "instruction": "Ten a mano el Melodrip. Muele 18 g (Comandante C40 Mk4 con Red Clix: 58 clicks, 870 µm; ajusta a tu molino). Agua a 96 °C. AeroPress invertida a la altura del 4, con el café adentro. Tara.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "st-p1",
+            "type": "pour",
+            "name": "Primer vertido",
+            "icon": "droplet",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Vierte ~50 g con el Melodrip en 5–6 s.",
+            "targetG": 50,
+            "startS": 0,
+            "endS": 6,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "st-bloom",
+            "type": "wait",
+            "name": "Bloom",
+            "icon": "hourglass",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Espera ~30 s.",
+            "targetG": null,
+            "startS": 6,
+            "endS": 36,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "st-p2",
+            "type": "pour",
+            "name": "Segundo vertido",
+            "icon": "droplet",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Vierte 50 g más con el Melodrip en 5–6 s, hasta 100 g.",
+            "targetG": 100,
+            "startS": 36,
+            "endS": 42,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "st-stir",
+            "type": "stir",
+            "name": "Revuelve",
+            "icon": "rotate-cw",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Revuelve suave norte-sur-este-oeste durante 10 s.",
+            "targetG": null,
+            "startS": 42,
+            "endS": 52,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "st-wait",
+            "type": "wait",
+            "name": "Espera",
+            "icon": "hourglass",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Mientras esperas: enjuaga el filtro Aesir, apaga el hervidor y quítale la tapa.",
+            "targetG": null,
+            "startS": 52,
+            "endS": 80,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "st-cap",
+            "type": "wait",
+            "name": "Tapa y saca el aire",
+            "icon": "hourglass",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Pon la tapa con el filtro y saca el aire suave (~10 s). Gira suave y pon la AeroPress sobre la jarra.",
+            "targetG": null,
+            "startS": 80,
+            "endS": 95,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "st-press",
+            "type": "press",
+            "name": "Presiona",
+            "icon": "gauge",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Presiona suave hasta 76–79 g en la jarra.",
+            "targetG": null,
+            "startS": 95,
+            "endS": 135,
+            "refLabel": "30–40 s",
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "st-dilute",
+            "type": "prep",
+            "name": "Diluye",
+            "icon": "glass-water",
+            "instruction": "Agrega agua caliente del hervidor hasta 130–135 g en total. Luego agrega 20–30 g de agua de 0 ppm a temperatura ambiente.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null,
+            "phase": "post"
+          }
+        ],
+        "totalMinS": 125,
+        "totalMaxS": 135,
+        "tempRangeC": null,
+        "tempPoint": "hervidor",
+        "waterBlendIds": [],
+        "warnings": [
+          "El autor la hizo para un café específico: ajústala a tu paladar."
+        ],
+        "ratio": 5.6
+      },
+      "serving": {
+        "tiempos": 3,
+        "firstMl": 40
+      },
+      "traceability": {
+        "kind": "campeon",
+        "label": "George Stanica · World AeroPress Championship 2024",
+        "status": "verificado",
+        "url": "https://worldaeropresschampionship.com/pages/1st-george-stanica-romania-2024",
+        "year": 2024,
+        "championRef": "wac-2024",
+        "recipeType": "publicada_por_ganador"
+      },
+      "equipment": {
+        "items": [
+          {
+            "catalogId": "aeropress",
+            "label": null,
+            "detail": "Invertida",
+            "use": "receta",
+            "stepIds": [],
+            "status": "verificado",
+            "source": "https://worldaeropresschampionship.com/pages/1st-george-stanica-romania-2024",
+            "note": null
+          },
+          {
+            "catalogId": "melodrip",
+            "label": null,
+            "detail": "En los dos vertidos",
+            "use": "receta",
+            "stepIds": [
+              "st-prep",
+              "st-p1",
+              "st-p2"
+            ],
+            "status": "verificado",
+            "source": "https://worldaeropresschampionship.com/pages/1st-george-stanica-romania-2024",
+            "note": null
+          },
+          {
+            "catalogId": "filtro-aesir",
+            "label": null,
+            "detail": "Uno, enjuagado",
+            "use": "receta",
+            "stepIds": [
+              "st-wait",
+              "st-cap"
+            ],
+            "status": "verificado",
+            "source": "https://worldaeropresschampionship.com/pages/1st-george-stanica-romania-2024",
+            "note": null
+          }
+        ],
+        "grinder": {
+          "model": "Comandante C40 Mk4 · Red Clix",
+          "detail": "58 clicks (870 µm)",
+          "status": "verificado",
+          "source": "https://worldaeropresschampionship.com/pages/1st-george-stanica-romania-2024",
+          "category": null
+        },
+        "water": {
+          "text": "Aquacode diluida a ~85–90 ppm para extraer; agua de 0 ppm a temperatura ambiente para el final",
+          "source": "https://worldaeropresschampionship.com/pages/1st-george-stanica-romania-2024"
+        },
+        "notPublished": [],
+        "pending": []
+      },
+      "coffeeFit": {
+        "authorCoffee": {
+          "country": "Etiopía",
+          "region": "Guji",
+          "farm": "Estación de lavado Arsosala",
+          "process": "lavado",
+          "variety": "Heirloom etíope",
+          "altitudeM": [
+            1800,
+            1900
+          ],
+          "roaster": "Olisipo Coffee",
+          "roastLevel": null,
+          "source": "https://worldaeropresschampionship.com/pages/1st-george-stanica-romania-2024",
+          "status": "verificado"
+        },
+        "roastGuidance": [],
+        "authorNote": {
+          "text": "El autor dice que la hizo para este café y este tueste: ajústala a tu paladar.",
+          "source": "https://worldaeropresschampionship.com/pages/1st-george-stanica-romania-2024"
+        }
+      },
+      "assumptions": [
+        "El fin del bloom (0:36) y del segundo vertido (0:42) salen de sumar 5–6 s de vertido + ~30 s de bloom; la fuente no da esas marcas.",
+        "El fin del revuelto (0:52) suma 10 s al segundo vertido.",
+        "La fuente dice que su redacción del último agregado de agua es algo ambigua."
+      ]
+    },
+    {
+      "id": "wac-2025-nemo-pop@1",
+      "recipeId": "wac-2025-nemo-pop",
+      "number": 1,
+      "parentVersionId": null,
+      "status": "active",
+      "method": "aeropress",
+      "origin": "campeon",
+      "name": "WAC 2025 · Némo Pop",
+      "author": {
+        "name": "Némo Pop"
+      },
+      "retired": false,
+      "objective": null,
+      "coffeeId": null,
+      "source": "seed",
+      "params": {
+        "doseG": 18,
+        "waterG": 100,
+        "tempC": 84,
+        "grind": {
+          "descriptor": "media",
+          "clicks": null,
+          "reference": "Comandante Trailmaster x25 (Tigershark): 31 clicks, tamizado a 200 µm. Ajusta a tu molino."
+        },
+        "bypass": {
+          "targetTotalG": [
+            170,
+            170
+          ],
+          "text": "70 g de agua a 50 °C en la jarra antes de empezar."
+        },
+        "steps": [
+          {
+            "id": "np-prep",
+            "type": "prep",
+            "name": "Prepara",
+            "icon": "list-checks",
+            "instruction": "Pon 2 microfiltros de papel en la Flow Control Cap y enróscala. Muele 18 g (Comandante Trailmaster x25 con fresas Tigershark, 31 clicks) a rpm lenta, sopla la cascarilla y tamiza los finos a 200 µm. Agua a 84 °C.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "np-bypass",
+            "type": "prep",
+            "name": "Bypass en la jarra",
+            "icon": "glass-water",
+            "instruction": "Vierte 70 g de agua a 50 °C en la jarra. Pon la AeroPress con el café encima y tara.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "np-pour",
+            "type": "pour",
+            "name": "Vierte",
+            "icon": "droplet",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Vierte 100 g y moja todo el café.",
+            "targetG": 100,
+            "startS": 0,
+            "endS": 10,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "np-wait",
+            "type": "wait",
+            "name": "Espera",
+            "icon": "hourglass",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Espera hasta 0:25.",
+            "targetG": null,
+            "startS": 10,
+            "endS": 25,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "np-stir",
+            "type": "stir",
+            "name": "Revuelve",
+            "icon": "rotate-cw",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Revuelve «NSNS-WEWE», como lo escribe el autor.",
+            "targetG": null,
+            "startS": 25,
+            "endS": 35,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "np-wait2",
+            "type": "wait",
+            "name": "Espera",
+            "icon": "hourglass",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Espera hasta 0:50.",
+            "targetG": null,
+            "startS": 35,
+            "endS": 50,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "np-press",
+            "type": "press",
+            "name": "Presiona",
+            "icon": "gauge",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Presiona suave ~20 s.",
+            "targetG": null,
+            "startS": 50,
+            "endS": 70,
+            "refLabel": "~20 s",
+            "optional": false,
+            "count": null
+          }
+        ],
+        "totalMinS": 70,
+        "totalMaxS": 70,
+        "tempRangeC": null,
+        "tempPoint": "hervidor",
+        "waterBlendIds": [],
+        "warnings": [],
+        "ratio": 5.6
+      },
+      "serving": {
+        "tiempos": 3,
+        "firstMl": 40
+      },
+      "traceability": {
+        "kind": "campeon",
+        "label": "Némo Pop · World AeroPress Championship 2025",
+        "status": "verificado",
+        "url": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-nemo-pop-australia-2025",
+        "year": 2025,
+        "championRef": "wac-2025",
+        "recipeType": "publicada_por_ganador"
+      },
+      "equipment": {
+        "items": [
+          {
+            "catalogId": "aeropress",
+            "label": null,
+            "detail": "Estándar, sobre la jarra",
+            "use": "receta",
+            "stepIds": [],
+            "status": "verificado",
+            "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-nemo-pop-australia-2025",
+            "note": null
+          },
+          {
+            "catalogId": "flow-control-cap",
+            "label": null,
+            "detail": null,
+            "use": "receta",
+            "stepIds": [
+              "np-prep"
+            ],
+            "status": "verificado",
+            "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-nemo-pop-australia-2025",
+            "note": null
+          },
+          {
+            "catalogId": "microfiltro-aeropress",
+            "label": null,
+            "detail": "Dos",
+            "use": "receta",
+            "stepIds": [
+              "np-prep"
+            ],
+            "status": "verificado",
+            "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-nemo-pop-australia-2025",
+            "note": null
+          },
+          {
+            "catalogId": "tamiz",
+            "label": null,
+            "detail": "200 µm, modelo no indicado",
+            "use": "receta",
+            "stepIds": [
+              "np-prep"
+            ],
+            "status": "verificado",
+            "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-nemo-pop-australia-2025",
+            "note": null
+          }
+        ],
+        "grinder": {
+          "model": "Comandante Trailmaster x25 · Tigershark",
+          "detail": "31 clicks, luego tamizado a 200 µm",
+          "status": "verificado",
+          "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-nemo-pop-australia-2025",
+          "category": null
+        },
+        "water": {
+          "text": "125 ppm (prototipo Apax Lab); 84 °C para extraer, 50 °C para el bypass",
+          "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-nemo-pop-australia-2025"
+        },
+        "notPublished": [],
+        "pending": []
+      },
+      "coffeeFit": null,
+      "assumptions": [
+        "El fin del vertido (0:10) y del revuelto (0:35) son convención de Bloom; la fuente da solo 0:25 y 0:50.",
+        "«NSNS-WEWE» se deja tal cual: la fuente no lo explica."
+      ]
+    },
+    {
+      "id": "wac-2023-tay-wipvasutt@1",
+      "recipeId": "wac-2023-tay-wipvasutt",
+      "number": 1,
+      "parentVersionId": null,
+      "status": "active",
+      "method": "aeropress",
+      "origin": "campeon",
+      "name": "WAC 2023 · Tay Wipvasutt",
+      "author": {
+        "name": "Tay Wipvasutt"
+      },
+      "retired": false,
+      "objective": null,
+      "coffeeId": null,
+      "source": "seed",
+      "params": {
+        "doseG": 18,
+        "waterG": 100,
+        "tempC": 89,
+        "grind": {
+          "descriptor": "media",
+          "clicks": null,
+          "reference": "1ZPresso ZP6: 65 clicks. Ajusta a tu molino."
+        },
+        "bypass": {
+          "targetTotalG": [
+            155,
+            155
+          ],
+          "text": "Agua ambiente hasta 115 g, luego agua caliente hasta ~155 g."
+        },
+        "steps": [
+          {
+            "id": "tw-prep",
+            "type": "prep",
+            "name": "Prepara",
+            "icon": "list-checks",
+            "instruction": "Muele 18 g (1ZPresso ZP6: 65 clicks; ajusta a tu molino) y sepáralos en 16 g y 2 g. Agua a 89 °C. Enjuaga el filtro de papel. AeroPress invertida con los 16 g. Tara.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "tw-pour",
+            "type": "pour",
+            "name": "Vierte",
+            "icon": "droplet",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Vierte hasta 100 g.",
+            "targetG": 100,
+            "startS": 0,
+            "endS": 10,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "tw-wait1",
+            "type": "wait",
+            "name": "Espera",
+            "icon": "hourglass",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Espera hasta 0:30.",
+            "targetG": null,
+            "startS": 10,
+            "endS": 30,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "tw-stir1",
+            "type": "stir",
+            "name": "Revuelve",
+            "icon": "rotate-cw",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Revuelve 5 s con un lado del palillo chino.",
+            "targetG": null,
+            "startS": 30,
+            "endS": 35,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "tw-wait2",
+            "type": "wait",
+            "name": "Espera",
+            "icon": "hourglass",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Espera hasta 0:45.",
+            "targetG": null,
+            "startS": 35,
+            "endS": 45,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "tw-add",
+            "type": "wait",
+            "name": "Agrega 2 g de café",
+            "icon": "bean",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Agrega los 2 g de café que separaste.",
+            "targetG": null,
+            "startS": 45,
+            "endS": 55,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "tw-stir2",
+            "type": "stir",
+            "name": "Revuelve",
+            "icon": "rotate-cw",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Revuelve 5 s con el palillo chino.",
+            "targetG": null,
+            "startS": 55,
+            "endS": 60,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "tw-cap",
+            "type": "wait",
+            "name": "Saca el aire y tapa",
+            "icon": "hourglass",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Sube el émbolo para sacar el aire y pon la tapa. Espera hasta 1:35.",
+            "targetG": null,
+            "startS": 60,
+            "endS": 95,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "tw-press",
+            "type": "press",
+            "name": "Voltea y presiona",
+            "icon": "gauge",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Voltea sobre la taza y presiona ~30 s. Saldrán ~75 g.",
+            "targetG": null,
+            "startS": 95,
+            "endS": 125,
+            "refLabel": "~30 s",
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "tw-dilute",
+            "type": "prep",
+            "name": "Diluye",
+            "icon": "glass-water",
+            "instruction": "Diluye con agua a temperatura ambiente hasta 115 g, luego con agua caliente hasta ~155 g. Prueba y sirve.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null,
+            "phase": "post"
+          }
+        ],
+        "totalMinS": 125,
+        "totalMaxS": 125,
+        "tempRangeC": null,
+        "tempPoint": "hervidor",
+        "waterBlendIds": [],
+        "warnings": [],
+        "ratio": 5.6
+      },
+      "serving": {
+        "tiempos": 3,
+        "firstMl": 40
+      },
+      "traceability": {
+        "kind": "campeon",
+        "label": "Tay Wipvasutt · World AeroPress Championship 2023",
+        "status": "verificado",
+        "url": "https://worldaeropresschampionship.com/pages/1st-tay-wipvasutt-thailand-2023",
+        "year": 2023,
+        "championRef": "wac-2023",
+        "recipeType": "publicada_por_ganador"
+      },
+      "equipment": {
+        "items": [
+          {
+            "catalogId": "aeropress",
+            "label": null,
+            "detail": "Invertida",
+            "use": "receta",
+            "stepIds": [],
+            "status": "verificado",
+            "source": "https://worldaeropresschampionship.com/pages/1st-tay-wipvasutt-thailand-2023",
+            "note": null
+          },
+          {
+            "catalogId": "filtro-papel-aeropress",
+            "label": null,
+            "detail": "Uno, enjuagado",
+            "use": "receta",
+            "stepIds": [
+              "tw-prep"
+            ],
+            "status": "verificado",
+            "source": "https://worldaeropresschampionship.com/pages/1st-tay-wipvasutt-thailand-2023",
+            "note": null
+          },
+          {
+            "catalogId": "palillo",
+            "label": null,
+            "detail": "Se usa un lado",
+            "use": "receta",
+            "stepIds": [
+              "tw-stir1",
+              "tw-stir2"
+            ],
+            "status": "verificado",
+            "source": "https://worldaeropresschampionship.com/pages/1st-tay-wipvasutt-thailand-2023",
+            "note": null
+          }
+        ],
+        "grinder": {
+          "model": "1ZPresso ZP6",
+          "detail": "65 clicks",
+          "status": "verificado",
+          "source": "https://worldaeropresschampionship.com/pages/1st-tay-wipvasutt-thailand-2023",
+          "category": null
+        },
+        "water": {
+          "text": "Perfect Coffee Water al 81,5 % (la fuente no da ppm)",
+          "source": "https://worldaeropresschampionship.com/pages/1st-tay-wipvasutt-thailand-2023"
+        },
+        "notPublished": [],
+        "pending": []
+      },
+      "coffeeFit": {
+        "authorCoffee": {
+          "country": "Kenia",
+          "region": "Nyeri",
+          "farm": "Karindundu (grado AB)",
+          "process": "lavado",
+          "variety": null,
+          "altitudeM": null,
+          "roaster": "Fieldwork Coffee",
+          "roastLevel": null,
+          "source": "https://worldaeropresschampionship.com/pages/1st-tay-wipvasutt-thailand-2023",
+          "status": "verificado"
+        },
+        "roastGuidance": [],
+        "authorNote": null
+      },
+      "assumptions": [
+        "El fin del vertido (0:10) es convención de Bloom; la fuente da 0:00, 0:30, 0:45, 0:55 y 1:35."
+      ]
+    },
+    {
+      "id": "wac-2022-jibbi-little@1",
+      "recipeId": "wac-2022-jibbi-little",
+      "number": 1,
+      "parentVersionId": null,
+      "status": "active",
+      "method": "aeropress",
+      "origin": "campeon",
+      "name": "WAC 2022 · Jibbi Little",
+      "author": {
+        "name": "Jibbi Little"
+      },
+      "retired": false,
+      "objective": null,
+      "coffeeId": null,
+      "source": "seed",
+      "params": {
+        "doseG": 18,
+        "waterG": 94,
+        "tempC": 90,
+        "grind": {
+          "descriptor": "media",
+          "clicks": null,
+          "reference": "Dos etapas: Timemore muy grueso, luego Kinu en 4; sin finos de 100–200 µm. Ajusta a tu molino."
+        },
+        "bypass": {
+          "targetTotalG": [
+            150,
+            150
+          ],
+          "text": "Agua a 90 °C hasta 150 g."
+        },
+        "steps": [
+          {
+            "id": "jl-prep",
+            "type": "prep",
+            "name": "Prepara",
+            "icon": "list-checks",
+            "instruction": "Muele 18 g en dos etapas: muy grueso en un Timemore y luego en un Kinu en 4. Tamiza y retira los finos de 100–200 µm. Agua a 90 °C. Enjuaga el filtro de papel AeroPress. AeroPress invertida con el café. Tara.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "jl-pour",
+            "type": "pour",
+            "name": "Vierte",
+            "icon": "droplet",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Vierte hasta 94 g.",
+            "targetG": 94,
+            "startS": 0,
+            "endS": 10,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "jl-stir",
+            "type": "stir",
+            "name": "Revuelve",
+            "icon": "rotate-cw",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Revuelve suave 35 veces.",
+            "targetG": null,
+            "startS": 10,
+            "endS": 30,
+            "refLabel": null,
+            "optional": false,
+            "count": 35
+          },
+          {
+            "id": "jl-wait",
+            "type": "wait",
+            "name": "Espera",
+            "icon": "hourglass",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Espera hasta 1:20.",
+            "targetG": null,
+            "startS": 30,
+            "endS": 80,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "jl-cap",
+            "type": "wait",
+            "name": "Tapa y saca el aire",
+            "icon": "hourglass",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Enrosca la tapa y saca el aire. A 1:30 voltea.",
+            "targetG": null,
+            "startS": 80,
+            "endS": 100,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "jl-press",
+            "type": "press",
+            "name": "Presiona",
+            "icon": "gauge",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Presiona 30 s. Saldrán ~58–64 g de concentrado.",
+            "targetG": null,
+            "startS": 100,
+            "endS": 130,
+            "refLabel": "30 s",
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "jl-dilute",
+            "type": "prep",
+            "name": "Diluye",
+            "icon": "glass-water",
+            "instruction": "Diluye con agua a 90 °C hasta 150 g en total. Si tienes refractómetro, el autor apunta a 1,3–1,35 de TDS.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null,
+            "phase": "post"
+          }
+        ],
+        "totalMinS": 130,
+        "totalMaxS": 130,
+        "tempRangeC": null,
+        "tempPoint": "hervidor",
+        "waterBlendIds": [],
+        "warnings": [
+          "Opcional del autor: 4 cubos de hielo fríos en el extracto, 3 abajo y 1 arriba."
+        ],
+        "ratio": 5.2
+      },
+      "serving": {
+        "tiempos": 3,
+        "firstMl": 40
+      },
+      "traceability": {
+        "kind": "campeon",
+        "label": "Jibbi Little · World AeroPress Championship 2022",
+        "status": "verificado",
+        "url": "https://worldaeropresschampionship.com/pages/1st-jibbi-little-australia-2022",
+        "year": 2022,
+        "championRef": "wac-2022",
+        "recipeType": "publicada_por_ganador"
+      },
+      "equipment": {
+        "items": [
+          {
+            "catalogId": "aeropress",
+            "label": null,
+            "detail": "Invertida",
+            "use": "receta",
+            "stepIds": [],
+            "status": "verificado",
+            "source": "https://worldaeropresschampionship.com/pages/1st-jibbi-little-australia-2022",
+            "note": null
+          },
+          {
+            "catalogId": "filtro-papel-aeropress",
+            "label": null,
+            "detail": "Uno, AeroPress Classic, enjuagado",
+            "use": "receta",
+            "stepIds": [
+              "jl-prep"
+            ],
+            "status": "verificado",
+            "source": "https://worldaeropresschampionship.com/pages/1st-jibbi-little-australia-2022",
+            "note": null
+          },
+          {
+            "catalogId": "tamiz",
+            "label": null,
+            "detail": "Retira finos de 100–200 µm",
+            "use": "receta",
+            "stepIds": [
+              "jl-prep"
+            ],
+            "status": "verificado",
+            "source": "https://worldaeropresschampionship.com/pages/1st-jibbi-little-australia-2022",
+            "note": null
+          },
+          {
+            "catalogId": "refractometro",
+            "label": null,
+            "detail": "Para medir TDS 1,3–1,35",
+            "use": "opcional",
+            "stepIds": [
+              "jl-dilute"
+            ],
+            "status": "verificado",
+            "source": "https://worldaeropresschampionship.com/pages/1st-jibbi-little-australia-2022",
+            "note": null
+          }
+        ],
+        "grinder": {
+          "model": "Timemore + Kinu",
+          "detail": "Timemore muy grueso, luego Kinu en 4",
+          "status": "verificado",
+          "source": "https://worldaeropresschampionship.com/pages/1st-jibbi-little-australia-2022",
+          "category": null
+        },
+        "water": {
+          "text": "Perfect Coffee Water a 90 °C (la fuente no da ppm)",
+          "source": "https://worldaeropresschampionship.com/pages/1st-jibbi-little-australia-2022"
+        },
+        "notPublished": [],
+        "pending": []
+      },
+      "coffeeFit": {
+        "authorCoffee": {
+          "country": "Colombia",
+          "region": null,
+          "farm": "Finca Juan Martín",
+          "process": "natural",
+          "variety": "Striped Red Bourbon",
+          "altitudeM": null,
+          "roaster": "Quietly Coffee × Cafe Imports",
+          "roastLevel": null,
+          "source": "https://worldaeropresschampionship.com/pages/1st-jibbi-little-australia-2022",
+          "status": "verificado"
+        },
+        "roastGuidance": [],
+        "authorNote": null
+      },
+      "assumptions": [
+        "La fuente da 94 ml; se toman como 94 g en la báscula.",
+        "El fin del vertido (0:10) y del revuelto (0:30) son convención de Bloom; la fuente da 1:20, 1:30 y 1:40–2:10.",
+        "La dosis figura como 18.0 sin unidad; se toma en gramos."
+      ]
+    },
+    {
+      "id": "wac-2019-van-bunnik@1",
+      "recipeId": "wac-2019-van-bunnik",
+      "number": 1,
+      "parentVersionId": null,
+      "status": "active",
+      "method": "aeropress",
+      "origin": "campeon",
+      "name": "WAC 2019 · Wendelien van Bunnik (adaptada)",
+      "author": {
+        "name": "Wendelien van Bunnik"
+      },
+      "retired": false,
+      "objective": null,
+      "coffeeId": null,
+      "source": "seed",
+      "params": {
+        "doseG": 30,
+        "waterG": 100,
+        "tempC": 92,
+        "grind": {
+          "descriptor": "media-gruesa",
+          "clicks": null,
+          "reference": "Como azúcar de mesa. La fuente no da molino."
+        },
+        "bypass": {
+          "targetTotalG": [
+            200,
+            220
+          ],
+          "text": "100–120 g de agua caliente."
+        },
+        "steps": [
+          {
+            "id": "vb-prep",
+            "type": "prep",
+            "name": "Prepara",
+            "icon": "list-checks",
+            "instruction": "Pon un filtro de papel en la Flow Control Cap y enróscala. Muele 30 g, media-gruesa (como azúcar de mesa). Agua a 92 °C. Pon la cámara sobre la taza en la báscula, agrega el café, nivélalo y tara.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "vb-pour",
+            "type": "pour",
+            "name": "Vierte",
+            "icon": "droplet",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Vierte hasta 100 g.",
+            "targetG": 100,
+            "startS": 0,
+            "endS": 10,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "vb-stir",
+            "type": "stir",
+            "name": "Revuelve",
+            "icon": "rotate-cw",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Revuelve ~10 veces en círculos para mojar todo el café.",
+            "targetG": null,
+            "startS": 10,
+            "endS": 20,
+            "refLabel": null,
+            "optional": false,
+            "count": 10
+          },
+          {
+            "id": "vb-plunger",
+            "type": "wait",
+            "name": "Pon el émbolo",
+            "icon": "hourglass",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Pon el émbolo suave. Espera hasta 0:45.",
+            "targetG": null,
+            "startS": 20,
+            "endS": 45,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "vb-press",
+            "type": "press",
+            "name": "Presiona",
+            "icon": "gauge",
+            "instruction": null,
+            "purpose": null,
+            "technique": "Saca la cámara y la taza de la báscula y presiona suave, sin forzar.",
+            "targetG": null,
+            "startS": 45,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null
+          },
+          {
+            "id": "vb-dilute",
+            "type": "prep",
+            "name": "Diluye",
+            "icon": "glass-water",
+            "instruction": "Diluye con 100–120 g de agua caliente, a tu gusto.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null,
+            "phase": "post"
+          }
+        ],
+        "totalMinS": null,
+        "totalMaxS": null,
+        "tempRangeC": null,
+        "tempPoint": "hervidor",
+        "waterBlendIds": [],
+        "warnings": [],
+        "ratio": 3.3
+      },
+      "serving": {
+        "tiempos": 3,
+        "firstMl": 40
+      },
+      "traceability": {
+        "kind": "campeon",
+        "label": "Wendelien van Bunnik · WAC 2019 · adaptación oficial de aeropress.com",
+        "status": "verificado",
+        "url": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-wendelien-van-bunnik-the-netherlands-2019",
+        "year": 2019,
+        "championRef": "wac-2019",
+        "recipeType": "adaptacion_oficial"
+      },
+      "equipment": {
+        "items": [
+          {
+            "catalogId": "aeropress",
+            "label": null,
+            "detail": "Estándar, sobre la taza",
+            "use": "receta",
+            "stepIds": [],
+            "status": "verificado",
+            "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-wendelien-van-bunnik-the-netherlands-2019",
+            "note": null
+          },
+          {
+            "catalogId": "flow-control-cap",
+            "label": null,
+            "detail": null,
+            "use": "receta",
+            "stepIds": [
+              "vb-prep"
+            ],
+            "status": "verificado",
+            "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-wendelien-van-bunnik-the-netherlands-2019",
+            "note": null
+          },
+          {
+            "catalogId": "filtro-papel-aeropress",
+            "label": null,
+            "detail": null,
+            "use": "receta",
+            "stepIds": [
+              "vb-prep"
+            ],
+            "status": "verificado",
+            "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-wendelien-van-bunnik-the-netherlands-2019",
+            "note": null
+          }
+        ],
+        "grinder": {
+          "model": null,
+          "detail": "Media-gruesa, como azúcar de mesa",
+          "status": "verificado",
+          "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-wendelien-van-bunnik-the-netherlands-2019",
+          "category": null
+        },
+        "water": null,
+        "notPublished": [
+          "molino",
+          "agua"
+        ],
+        "pending": []
+      },
+      "coffeeFit": {
+        "authorCoffee": null,
+        "roastGuidance": [
+          {
+            "text": "Usa una temperatura más baja con tuestes más oscuros.",
+            "source": "https://aeropress.com/blogs/w-a-c-aeropress-recipes/1st-wendelien-van-bunnik-the-netherlands-2019"
+          }
+        ],
+        "authorNote": null
+      },
+      "assumptions": [
+        "El fin del vertido (0:10) y del revuelto (0:20) son convención de Bloom; la fuente da solo 0:45.",
+        "Es la adaptación publicada por aeropress.com, no la receta de competencia."
+      ]
+    }
+  ]
+}

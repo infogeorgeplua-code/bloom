@@ -9,11 +9,14 @@ import { METHOD_LABEL } from '@/features/home/monthly-stats'
 import { STEP_ICON } from '../icons'
 import { goalText, stepStartText } from '../step-view'
 import { WATER_USE_LABEL, type BrewWater } from '../water-view'
+import { AuthorCoffeeSection, GearHeadline, GearSection } from '@/features/recipes/RecipeGear'
+import type { RecipeLike, UserGear } from '@/lib/recipe-equipment'
 
 /**
  * Vista previa (DS §4.3.a, Figma 02 · 8:87) con la spec P-15: un solo tiempo por paso y una sola
  * meta (D-25), agua total a calentar con desglose y "Base de hoy" (D-22).
  * TODO(ds-pendiente): P-29 — Figma no tiene frame de la vista previa con agua total.
+ * P-16: arriba el aviso de implementos; abajo "Implementos" y "Café del autor" (P-48: sin frame).
  */
 export function Preview({
   recipe,
@@ -21,8 +24,13 @@ export function Preview({
   onChooseBlend,
   onBack,
   onStart,
+  gearRecipe = null,
+  gear = null,
 }: {
   recipe: RecipeVersion
+  /** La receta con sus implementos resueltos (equipmentFor), y tu equipo */
+  gearRecipe?: RecipeLike | null
+  gear?: UserGear | null
   water: BrewWater
   onChooseBlend: (id: string) => void
   onBack: () => void
@@ -48,6 +56,7 @@ export function Preview({
       <section className="flex flex-col gap-0.5 pt-3">
         <h1 className="t-title-lg text-fg">{recipe.name}</h1>
       </section>
+      <GearHeadline recipe={gearRecipe} />
 
       {plan ? (
         <section className="flex flex-col gap-2 rounded-tile bg-surface-2 p-4" aria-labelledby="agua-total">
@@ -80,6 +89,8 @@ export function Preview({
               Tesalia
             </p>
           ) : null}
+          {/* P-16 (P-60): el plan de agua no suma la dilución final; se dice aparte, con el texto del seed */}
+          {p.bypass ? <p className="t-caption text-fg-2">Al final, dilución: {p.bypass.text}</p> : null}
           <Button
             variant="tertiary"
             size="md"
@@ -120,6 +131,8 @@ export function Preview({
           <span className="t-num-sm shrink-0 text-fg">—</span>
         )}
       </div>
+      <GearSection recipe={gearRecipe} gear={gear} />
+      <AuthorCoffeeSection recipe={gearRecipe} />
       <div className="flex-1" />
       <Button size="xl" fullWidth onClick={onStart}>
         Empezar

@@ -10,8 +10,11 @@ export interface ActiveBrewRecord {
   id: 'current'
   schemaVersion: 1
   versionId: string
-  status: 'prep' | 'countdown' | 'running' | 'paused'
+  status: 'prep' | 'countdown' | 'running' | 'paused' | 'post'
   prepIndex: number
+  /** P-16: paso post actual y el tiempo del brew fijado al terminar los pasos con tiempo */
+  postIndex?: number
+  finishedElapsedMs?: number | null
   countdownStartedAtEpochMs: number | null
   t0EpochMs: number | null
   pausedAtEpochMs: number | null

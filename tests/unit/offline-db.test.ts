@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it } from 'vitest'
 import { BloomDB, ensureSeed, getHapticsEnabled, setHapticsEnabled } from '@/lib/offline-db'
-import { SEED_LOAD_VERSION } from '@/lib/recipes'
+import { SEED, SEED_LOAD_VERSION } from '@/lib/recipes'
 
 let n = 0
 let db: BloomDB
@@ -15,7 +15,7 @@ describe('offline-db', () => {
   it('carga el seed una vez y marca la versión', async () => {
     fresh()
     await ensureSeed(db, 1)
-    expect(await db.recipes.count()).toBe(9)
+    expect(await db.recipes.count()).toBe(SEED.recipes.length) // P-16: 23 versiones
     expect((await db.meta.get('seedVersion'))?.value).toBe(SEED_LOAD_VERSION)
   })
 
@@ -30,7 +30,7 @@ describe('offline-db', () => {
     await db.meta.put({ key: 'seedVersion', value: 'viejo' })
     await ensureSeed(db, 2)
     expect(await db.brewSessions.count()).toBe(1)
-    expect(await db.recipes.count()).toBe(9)
+    expect(await db.recipes.count()).toBe(SEED.recipes.length) // P-16: 23 versiones
   })
 
   it('las sesiones se consultan por fecha de fin (métricas del Home)', async () => {

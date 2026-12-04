@@ -1,5 +1,5 @@
 # Bloom — Log de decisiones (ADR)
-> v1.2 · 29 nov 2026 (D-18…D-25 de la spec P-15) · Fuente de verdad cuando dos documentos se contradicen.
+> v1.3 · 4 dic 2026 (D-26…D-29 de la spec P-16) · v1.2 · 29 nov 2026 (D-18…D-25 de la spec P-15) · Fuente de verdad cuando dos documentos se contradicen.
 > Orden de precedencia: **este log → bloom_tech_architecture.md v2.1 → bloom-design-system.md v1.2 (+ Figma `7:12` en lo visual) → bloom_product.md v0.5**.
 > Cada decisión: contexto · decisión · por qué · consecuencias. Si Claude Code encuentra una contradicción nueva, la agrega aquí como `PENDIENTE` y no la resuelve solo.
 
@@ -34,6 +34,10 @@
 | D-23 | Servicio en tiempos | "Sirve en 3 tiempos": 40 + 70 + 70 ml a min 1/4/7, ~70/67/64 °C | ✅ Cerrada (P-15b pendiente) |
 | D-24 | Seed de recetas v2 | Origen, nombre, autor, retirada, agua, servicio y Recomendado; Dexie sin perder datos | ✅ Cerrada (P-15a) |
 | D-25 | Un solo tiempo por paso | En pantalla, el inicio de cada paso y una sola meta ("Termina antes de 2:00") | ✅ Cerrada (P-15a) |
+| D-26 | Implementos por receta, sin bloquear | Cada receta guarda sus implementos con fuente; si falta uno, avisa y deja preparar | ✅ Cerrada (P-16) |
+| D-27 | Implementos desde el inicio y en todo Brew Mode | Aviso arriba, sección Implementos, "Ten a mano" y chip por paso; pasos `post` | ✅ Cerrada (P-16) |
+| D-28 | Café del autor, sin inferencias | Solo lo que dice la fuente; sin fuente, la sección no aparece | ✅ Cerrada (P-16) |
+| D-29 | Campeones de AeroPress jugables | Stanica, Némo Pop, Tay Wipvasutt, Jibbi Little y van Bunnik en el seed v2.2 | ✅ Cerrada (P-16) |
 
 ---
 
@@ -218,6 +222,7 @@ El motor es determinista y explicable (detalle en `bloom_product.md` §10). Apre
 **Decisión.** Decantación, presión y extracción no avanzan solas: botón **"Terminar brew"**. El resumen se titula "Tu café está listo", muestra el tiempo total y café/agua/temperatura, y su CTA es **"Evaluar receta"**.
 **Por qué.** El tiempo real de caída es el dato que más dice de la molienda; "Terminar brew" y "Evaluar receta" siguen la regla verbo + objeto.
 **Actualización (George, 30 nov y 1 dic 2026).** El resumen ofrece **"Servir taza"** (principal, abre "Sirve en 3 tiempos"; no aparece en espresso) y **"Evaluar taza"** (secundario; principal en espresso), y una **✕** arriba que cierra y deja la evaluación pendiente (reemplaza "Más tarde"). La pausa también tiene ✕, que abre "¿Salir del brew?". Sigue el orden de la spec P-15 §6.1.
+**Actualización P-16 (4 dic 2026, P-61).** Si después del último paso con tiempo siguen pasos `post` (dilución de AeroPress), ese paso dice **"Listo"**: detiene el reloj y ese es el tiempo total del brew. Los pasos post se avanzan con "Listo" y el último dice **"Terminar brew"**. Las recetas sin pasos post no cambian.
 
 ---
 
@@ -254,6 +259,26 @@ Tras "Terminar brew", la pantalla "Sirve en 3 tiempos" (mínimo 3, máximo 10 mi
 ## D-25 · Un solo tiempo por paso en pantalla
 
 La vista previa y Brew Mode muestran el momento de inicio de cada paso ("0:45 · Vierte hasta 150 g") y una sola meta ("Termina antes de 2:00" = `totalMaxS`). Las ventanas `[startS, endS]` y `totalMinS` siguen en los datos para la máquina de estados (S-04) y para "En la ventana objetivo", pero no se muestran como rangos. Por qué: George encontró confusos los rangos.
+
+---
+
+> D-26 a D-29 vienen de la spec P-16 (`docs/P-16-implementos-y-cafe.md` §5, 4 dic 2026). Texto tal cual.
+
+## D-26 · Implementos por receta, sin bloquear
+
+Cada receta guarda sus implementos con fuente: cafetera, filtro, accesorios, medición, molino y agua del autor. Si al usuario le falta uno, la app avisa ("ya no es la receta original") y deja preparar. No sugiere sustitutos sin fuente. Molino distinto: muestra la referencia del autor, no convierte clicks.
+
+## D-27 · Los implementos se ven desde el inicio y en todo Brew Mode
+
+Aviso en vista previa y Ver receta ("Esta receta usa Melodrip"), sección Implementos al final de Ver receta, "Ten a mano" en el primer paso de preparación y chip "Con Melodrip" en cada paso donde se usa. Nuevo `phase: "post"` para pasos de preparación después del último paso con tiempo (dilución de AeroPress): el reloj se detiene y avanza con "Listo".
+
+## D-28 · Café del autor, sin inferencias
+
+"Para qué café" muestra solo lo que la fuente dice: el café con el que el autor la preparó, guías de tueste del autor y su nota. Sin fuente, la sección no aparece. Nivel de tueste solo si la fuente lo da. Una recomendación futura de café o tueste exige comparación investigada y citada.
+
+## D-29 · Campeones de AeroPress jugables
+
+Stanica 2024, Némo Pop 2025, Tay Wipvasutt 2023, Jibbi Little 2022 y van Bunnik 2019 (adaptación) entran al seed como recetas `campeon`, con implementos y café del autor. Tiempos no publicados = convención declarada en `assumptions`.
 
 ---
 
@@ -326,6 +351,34 @@ Los pendientes P-09 a P-16 venían del log v1.0 (antes numerados P-01 a P-08, ha
 | P-43 | **Versiones sin fin y ajustes que se repiten** (George, 1 dic) | Ver § "P-43 · propuesta" abajo. Toca product §10.3 y el criterio de "listo" de la fase 4 (V1 → V2 revertida → V3 ⭐) | Abierto: espera tu OK |
 | P-41 | **"Sirve en 3 tiempos" más simple** (George, 1 dic) | La pantalla muestra solo: aroma ("Huele ahora, apenas sirves."), y en cada tiempo los ml, "Ideal para tomar: ~X °C", la temperatura estimada de jarra y taza, la cuenta regresiva y "Servido". Se quitaron los porqués (World Brewers Cup, UC Davis), "Observa:" y las notas (Newton, taza caliente, café estimado, lo que queda en la jarra). `servingPlan()` sigue igual: solo cambia lo que se muestra | ✅ George |
 | P-40 | **Dónde se guarda** | Lo servido va en `brew_sessions.serving` (migración SQL 3). Termómetro, taza, sifón, autor, agua y "Recomendado" propio van en el Setup (se sincroniza). "Base de hoy" sigue solo en el teléfono | ✅ Por defecto |
+
+### P-16 · Implementos y café del autor (4 dic 2026)
+
+P-44…P-50 son los PENDIENTES de la spec P-16 §5 (allá P-28…P-34, renumerados: P-51). P-51…P-63 son choques de P-16 con el código real; cada uno dice qué hace la app mientras tanto. Ningún número ni texto de las recetas, del catálogo ni del delta cambió.
+
+| # | Tema | Qué pasa / mientras tanto | Estado |
+|---|---|---|---|
+| ~~P-44~~ | Molino: Leburry de 38 niveles con tabla del fabricante (P-28 de P-16) | Mi equipo muestra la tabla y su fuente | ✅ Cerrado (George, 4 dic) |
+| ~~P-45~~ | Kasuya 4:6: se queda "V60" (P-29 de P-16) | Archivo de campeones v1.3: `dripper` = "Hario V60" | ✅ Cerrado (George, 4 dic) |
+| ~~P-46~~ | Sifón Blue Bottle: filtro de tela (P-30 de P-16) | En el delta | ✅ Cerrado (George, 4 dic) |
+| P-47 | Multi-Pour: "a 96 °C no para tuestes oscuros" sin fuente identificada (P-31 de P-16) | No se muestra (D-28): `coffeeFitView()` devuelve null | Abierto |
+| P-48 | Figma no tiene frames para el aviso inicial, Implementos, Café del autor, el chip de paso ni Mi equipo (P-32 de P-16) | Compuestos con Banner, TrustBadge, SegmentedControl, TextField y filas de tabla, con `TODO(ds-pendiente): P-48`. El chip de paso usa el aspecto de `Chip` en solo lectura (no es un botón) | Abierto |
+| ~~P-49~~ | Equipo de George (P-33 de P-16) | `userGearDefaults` del delta: es lo que ve Mi equipo sin guardar nada | ✅ Cerrado (George, 4 dic) |
+| P-50 | Base Espresso pide 8 clicks; en el Leburry eso es rango Moka (6–10), no Espresso (0–5) (P-34 de P-16) | Ver receta muestra el aviso; no cambia el número. Tu calibración en la máquina decide | Abierto |
+| P-51 | **Numeración.** P-16 §5 usa P-28…P-34, que ya existían aquí (P-28…P-43) | Entran como P-44…P-50, en el mismo orden y citando su número original. D-26…D-29 tal cual | ✅ Por defecto |
+| P-52 | **Falso positivo de `validateRecipe()`.** El paso `aero-prep` de la base AeroPress dice "más fino que V60" (compara la molienda) y la validación lo lee como un Hario V60 que falta | `scripts/seed-known-issues.ts` lo salta con el mensaje exacto; el test sobre el seed real falla si aparece otro issue o si el texto cambia. Opciones: (a) dejarlo así, (b) cambiar el texto del seed, (c) que la validación ignore comparaciones. Recomiendo (a) | Abierto |
+| P-53 | **Vigente y URLs @1.** `recommendedRecipe`, `systemRecipe` y "Otras recetas" tomaban la primera versión del seed; `/brew-mode/simpo-brew@1` abría la @1, sin implementos | Todo usa la vigente (`latestVersion`). Una URL @1 abre la vigente (mismos params) y un brew a medias de una @1 se retoma en ella. Las @1 siguen en el seed y en Dexie para los brews que las usan. `_meta.version` pasa de "3" a "2.2" (lo fija `applyDelta`; solo se compara por igualdad, así que el teléfono recarga las recetas una vez) | ✅ Por defecto |
+| P-54 | **Copias por café y versiones ajustadas no traen implementos** (copian solo params, choque J de P-15) | `equipmentFor()` sigue `parentVersionId` hasta la seed y usa la vigente. Una V1 del motor usa los implementos de la base del sistema del método, sin café del autor. Una receta tuya sin padre seed no muestra implementos | ✅ Por defecto |
+| P-55 | **"paleta" en la capa de textos.** `seed-copy.ts` (P-13/P-27) dice "Remueve el café con la paleta" en la base AeroPress y su @2 no trae `paleta` | La validación corre sobre el JSON crudo (0 issues). No hay chip de paleta en la base AeroPress. Tú decides: agregar la paleta a su equipo o cambiar el texto | Abierto |
+| P-56 | **Dos datos del mismo molino.** El preset `LEBURRY_38` del motor (espresso 1–5, V60 10–20, AeroPress 8–14 *inferido*) no coincide con la tarjeta del fabricante (0–5 / 6–10 / 11–20 / 21–28 / 29–38) | Mi equipo y `grinderNote()` usan la tarjeta; el motor no cambia. Recomiendo alinear el preset a la tarjeta: espresso 0–5 y V60 11–20 | Abierto |
+| P-57 | **Termómetro duplicado.** Setup › Servicio tiene "Tengo termómetro" (P-15b) y Mi equipo trae `termometro` | Una sola verdad: el ítem de Mi equipo lee y escribe `setup.thermometer`. El filtro del sifón (`setup.siphon.filter`) queda aparte. Nota del delta: "sin termómetro, pero puede medir la temperatura" | ✅ Por defecto |
+| P-58 | **Mi equipo no se sincroniza.** Va en `meta.userGear`, solo en el teléfono (P-40 dice que el Setup sí se sincroniza) | Queda local. Sincronizarlo con `profiles.setup` necesita tu OK | Abierto |
+| P-59 | **Servir en 3 tiempos con dilución.** `planFor` estimaba la bebida con `waterG` (100 g) y la taza real es la del bypass (130–170 g) | Si hay `bypass`, la bebida es el punto medio de `bypass.targetTotalG` (dato del seed) y sigue marcada como estimada. Si pesas la jarra, manda la báscula. `servingPlan()` no cambia | ✅ Por defecto |
+| P-60 | **Agua total sin la dilución.** El plan de agua no suma el agua del bypass | El cálculo no cambia; la vista previa dice "Al final, dilución: …" con el texto del seed bajo el agua total | Abierto |
+| P-61 | **Último paso con pasos post.** D-17 dice "Terminar brew" en el último paso; P-16 dice que el reloj se detiene y se avanza con "Listo" | Ese paso dice "Listo" y fija el tiempo del brew; los post avanzan con "Listo" y el último dice "Terminar brew" (actualización en D-17). Se guarda y se retoma en el paso post | ✅ Por defecto |
+| P-62 | **WAC 2021 · Tuomas Merikanto** está en el archivo de campeones pero no en el delta | En la v1.3 su fila queda con `equipment` y `coffee` en null y una nota. No se inventa | Abierto |
+| P-64 | **Las @2 del seed corren la numeración de tus versiones.** La @2 solo agrega implementos (mismos params), pero ocupa el número 2: en la base V60 el resumen dice "Usar V3 la próxima vez / Mantener V2" y el primer ajuste es V3. Choca con el criterio de "listo" de la fase 4 (V1 → V2 revertida → V3, product §10.3); el e2e `fase-4.spec.ts` falla por eso | Opciones: (a) aceptar la numeración (V2 → V3 → V4) y ajustar el e2e; (b) que la pantalla cuente desde la original (la seed vigente se ve como V1 y tus ajustes desde V2), sin tocar los datos. Recomendé (b). **George eligió (a) (4 dic):** la numeración sigue (en la base V60, V2 → V3 revertida → V4) y `fase-4.spec.ts` se ajustó a esos números; la lógica del motor no cambia | ✅ George |
+| P-63 | **Pasos de campeones AeroPress sin propósito.** El delta no trae `purpose` (la fuente no lo publica) y la regla de P-36 pedía uno en cada paso con tiempo | Brew Mode muestra solo Técnica y Después. El test de propósitos quedó para las recetas de P-15. Escribir propósitos necesita fuente y tu OK | Abierto |
 
 ### P-43 · propuesta: una receta original y un solo ajuste tuyo (abierto, 1 dic 2026)
 

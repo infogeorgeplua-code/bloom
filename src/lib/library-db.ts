@@ -8,7 +8,9 @@ import { ENGINE_VERSION, OBJECTIVE_LABEL, type Objective } from '@/features/reci
 import { bestStart } from '@/features/evaluation/brew-adjust'
 import { evaluatedBrews } from './evaluation-db'
 import { METHOD_LABEL } from '@/features/home/monthly-stats'
-import { seedRecipe } from '@/lib/recipes'
+import { equipmentFor, seedRecipe, USER_GEAR_DEFAULTS } from '@/lib/recipes'
+import { effectiveGear } from '@/features/setup/user-gear'
+import type { RecipeLike, UserGear } from '@/lib/recipe-equipment'
 import {
   CoffeeInput,
   EMPTY_SETUP,
@@ -16,7 +18,7 @@ import {
   type BagRecord,
   type CoffeeRecord,
 } from '@/lib/schemas/coffee'
-import type { Method, RecipeVersion } from '@/lib/schemas/recipe-seed'
+import { UserGear as UserGearSchema, type Method, type RecipeVersion } from '@/lib/schemas/recipe-seed'
 import type { BloomDB, BrewSessionRecord, RecipeVersionRecord } from './offline-db'
 
 const uuid = () => crypto.randomUUID()
@@ -29,6 +31,24 @@ export async function getSetup(db: BloomDB): Promise<SetupRecord> {
 
 export async function saveSetup(db: BloomDB, setup: SetupRecord): Promise<void> {
   await db.meta.put({ key: 'setup', value: SetupRecord.parse(setup) })
+}
+
+/**
+ * Mi equipo (P-16). Sin guardar = el equipo de George del seed (`userGearDefaults`). Se guarda en
+ * meta.userGear, solo en el teléfono (P-58). El termómetro sale de setup.thermometer (P-57).
+ */
+export async function getSavedUserGear(db: BloomDB): Promise<UserGear> {
+  const parsed = UserGearSchema.safeParse((await db.meta.get('userGear'))?.value)
+  return parsed.success ? (parsed.data as UserGear) : USER_GEAR_DEFAULTS
+}
+
+export async function getUserGear(db: BloomDB): Promise<UserGear> {
+  const [gear, setup] = await Promise.all([getSavedUserGear(db), getSetup(db)])
+  return effectiveGear(gear, setup.thermometer)
+}
+
+export async function saveUserGear(db: BloomDB, gear: UserGear): Promise<void> {
+  await db.meta.put({ key: 'userGear', value: UserGearSchema.parse(gear) })
 }
 
 export async function loadSummaries(db: BloomDB, nowEpochMs: number): Promise<CoffeeSummary[]> {
@@ -236,4 +256,20 @@ export async function templateVersionForCoffee(
     createdAtEpochMs: nowEpochMs,
   })
   return id
+}
+
+/**
+ * Implementos y café del autor de una versión (P-16, P-54): carga de Dexie la cadena de
+ * `parentVersionId` y la resuelve con equipmentFor(). Offline: solo IndexedDB y el seed.
+ */
+export async function gearRecipeFor(db: BloomDB, version: RecipeVersion): Promise<RecipeLike | null> {
+  const chain = new Map<string, RecipeVersion>()
+  let id = version.parentVersionId
+  while (id && !chain.has(id) && chain.size < 50) {
+    const v = await db.recipes.get(id)
+    if (!v) break
+    chain.set(id, v)
+    id = v.parentVersionId
+  }
+  return equipmentFor(version, (x) => chain.get(x))
 }

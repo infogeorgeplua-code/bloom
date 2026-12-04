@@ -5,11 +5,13 @@
  * preparas y vibración del Brew Mode. Se guarda solo al cambiar (sin botón "Guardar").
  * P-15c (spec P-15 §4, §5.4, §6): agua (base de hoy, mezclas y plan), servicio (taza y
  * termómetro), sifón (fuente de calor y filtro) y tu nombre como autor.
+ * P-16: Mi equipo (implementos que tienes y tu molino).
  */
 import { useEffect, useState } from 'react'
 import { Button, SegmentedControl, Stepper, TextField, Toggle, TrustBadge } from '@/components'
 import { AppShell } from '@/features/shell/AppShell'
 import { AccountSection } from '@/features/account/AccountSection'
+import { MyGearSection } from './MyGearSection'
 import { parseNumber } from '@/features/coffees/coffee-form'
 import { METHOD_LABEL } from '@/features/home/monthly-stats'
 import { localBoilingPointC } from '@/features/recipes/engine-tables'
@@ -212,6 +214,8 @@ export function SetupScreen() {
           </div>
         ) : null}
       </Section>
+
+      <MyGearSection setup={setup} onSetup={(next) => void commit(next)} onSaved={() => setStatus('Guardado')} />
 
       <Section title="Agua">
         <p className="t-body text-fg-2">Base de hoy</p>

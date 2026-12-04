@@ -48,6 +48,8 @@ export const RecipeStep = z
     optional: z.boolean(),
     /** 'stir': veces que agitas. null = sin conteo */
     count: z.number().int().positive().nullable().default(null),
+    /** P-16 (D-27): paso prep después del último paso con tiempo (diluir); el reloj ya se detuvo */
+    phase: z.literal('post').optional(),
   })
   .superRefine((s, ctx) => {
     const timed = s.type !== 'prep'
@@ -60,6 +62,7 @@ export const RecipeStep = z
     }
     if (s.type === 'stir' && s.targetG !== null) ctx.addIssue({ code: 'custom', message: `${s.id}: stir no lleva meta de gramos` })
     if (s.count !== null && s.type !== 'stir') ctx.addIssue({ code: 'custom', message: `${s.id}: count solo en stir` })
+    if (s.phase === 'post' && timed) ctx.addIssue({ code: 'custom', message: `${s.id}: un paso post es prep` })
   })
 export type RecipeStep = z.infer<typeof RecipeStep>
 
@@ -84,15 +87,22 @@ export const RecipeParams = z
     totalMinS: z.number().positive().nullable(),
     totalMaxS: z.number().positive().nullable(),
     warnings: z.array(z.string()),
+    /** P-16: agua de dilución de AeroPress (total en la jarra y texto del autor) */
+    bypass: z.object({ targetTotalG: z.tuple([z.number().positive(), z.number().positive()]), text: z.string() }).optional(),
   })
   .superRefine((p, ctx) => {
     const firstTimed = p.steps.findIndex((s) => s.type !== 'prep')
     if (firstTimed < 0) ctx.addIssue({ code: 'custom', message: 'La receta necesita al menos un paso con tiempo' })
-    // Los prep van primero (D-10)
-    if (p.steps.slice(firstTimed).some((s) => s.type === 'prep')) {
+    // Los prep van primero (D-10); después del último paso con tiempo solo pasos post (P-16, D-27)
+    const lastTimed = p.steps.map((s) => s.type !== 'prep').lastIndexOf(true)
+    if (p.steps.slice(firstTimed, lastTimed + 1).some((s) => s.type === 'prep')) {
       ctx.addIssue({ code: 'custom', message: 'Los pasos prep van antes de los pasos con tiempo' })
     }
-    const timed = p.steps.slice(firstTimed)
+    p.steps.forEach((s, i) => {
+      if (i > lastTimed && s.phase !== 'post') ctx.addIssue({ code: 'custom', message: `${s.id}: despues del ultimo paso con tiempo solo van pasos post` })
+      if (i < lastTimed && s.phase === 'post') ctx.addIssue({ code: 'custom', message: `${s.id}: un paso post va al final` })
+    })
+    const timed = p.steps.slice(firstTimed, lastTimed + 1)
     if (timed[0]?.startS !== 0) ctx.addIssue({ code: 'custom', message: 'El primer paso con tiempo empieza en 0 (t0)' })
     let lastTarget = 0
     for (let i = 0; i < timed.length; i++) {
@@ -127,7 +137,85 @@ export const Traceability = z.object({
   verificationTodo: z.string().optional(),
   year: z.number().int().nullable(),
   championRef: z.string().nullable(),
+  /** P-16: publicada_por_ganador / adaptacion_oficial */
+  recipeType: z.string().optional(),
 })
+
+// ── Implementos y café del autor (P-16, D-26…D-28) ─────────────────────────────────
+
+export const EquipmentKind = z.enum(['cafetera', 'filtro', 'accesorio', 'medicion', 'calor', 'molino'])
+export const SourceStatus = z.enum(['verificado', 'observado', 'pendiente'])
+export const GrindCategory = z.enum(['espresso', 'moka', 'pour_over', 'french_press', 'cold_brew'])
+
+export const CatalogEntry = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  kind: EquipmentKind,
+  parent: z.string().nullable(),
+  keywords: z.array(z.string()),
+  whatItDoes: z.string().nullable(),
+  source: z.string().nullable(),
+  withoutIt: z.string().nullable(),
+})
+export type CatalogEntry = z.infer<typeof CatalogEntry>
+
+export const RecipeEquipmentItem = z.object({
+  catalogId: z.string().min(1),
+  label: z.string().nullable(),
+  detail: z.string().nullable(),
+  use: z.enum(['receta', 'opcional']),
+  stepIds: z.array(z.string()),
+  status: SourceStatus,
+  source: z.string().nullable(),
+  note: z.string().nullable(),
+})
+
+export const RecipeEquipment = z.object({
+  items: z.array(RecipeEquipmentItem),
+  grinder: z
+    .object({ model: z.string().nullable(), detail: z.string(), status: SourceStatus, source: z.string(), category: GrindCategory.nullable().optional() })
+    .nullable(),
+  water: z.object({ text: z.string(), source: z.string() }).nullable(),
+  notPublished: z.array(z.enum(['filtro', 'molino', 'agua'])),
+  pending: z.array(z.string()),
+})
+export type RecipeEquipment = z.infer<typeof RecipeEquipment>
+
+const Sourced = z.object({ text: z.string().min(1), source: z.string() })
+
+export const AuthorCoffee = z.object({
+  country: z.string().nullable(),
+  region: z.string().nullable(),
+  farm: z.string().nullable(),
+  process: z.string().nullable(),
+  variety: z.string().nullable(),
+  altitudeM: z.tuple([z.number(), z.number()]).nullable(),
+  roaster: z.string().nullable(),
+  roastLevel: z.string().nullable(),
+  source: z.string(),
+  status: SourceStatus,
+})
+
+export const CoffeeFit = z.object({ authorCoffee: AuthorCoffee.nullable(), roastGuidance: z.array(Sourced), authorNote: Sourced.nullable() })
+export type CoffeeFit = z.infer<typeof CoffeeFit>
+
+export const GrindRange = z.object({ category: GrindCategory, label: z.string(), min: z.number().int(), max: z.number().int() })
+
+export const UserGear = z.object({
+  has: z.array(z.string()),
+  hasNot: z.array(z.string()),
+  grinder: z
+    .object({
+      label: z.string(),
+      model: z.string().nullable(),
+      levels: z.number().int().positive().optional(),
+      ranges: z.array(GrindRange).optional(),
+      rangesSource: z.string().optional(),
+    })
+    .passthrough()
+    .nullable(),
+})
+export type UserGear = z.infer<typeof UserGear>
 
 export const Serving = z.object({ tiempos: z.number().int().min(3), firstMl: z.number().positive() })
 export type Serving = z.infer<typeof Serving>
@@ -162,6 +250,10 @@ export const RecipeVersion = z
     /** Solo en versiones creadas por el motor de ajuste (fase 4) */
     adjustMeta: AdjustMeta.nullable().optional(),
     lockedAtEpochMs: z.number().nullable().optional(),
+    /** P-16 (D-26): implementos con fuente. Las versiones que no lo traen lo heredan de su seed (P-54) */
+    equipment: RecipeEquipment.optional(),
+    /** P-16 (D-28): café del autor, solo con fuente; null = la fuente no lo da */
+    coffeeFit: CoffeeFit.nullable().optional(),
   })
   .superRefine((r, ctx) => {
     if (r.origin === 'autor' && !r.author?.name) ctx.addIssue({ code: 'custom', message: `${r.id}: receta de autor sin autor` })
@@ -219,6 +311,9 @@ export const RecipeSeedFile = z.object({
   /** Receta predefinida ("Recomendado") por método: recipeId */
   defaultRecipeByMethod: z.record(Method, z.string()),
   setupDefaults: z.record(z.string(), z.unknown()).optional(),
+  /** P-16: catálogo de implementos y equipo por defecto (George, 4 dic) */
+  equipmentCatalog: z.array(CatalogEntry).default([]),
+  userGearDefaults: UserGear.passthrough().optional(),
   recipes: z.array(RecipeVersion).min(1),
 })
 export type RecipeSeedFile = z.infer<typeof RecipeSeedFile>

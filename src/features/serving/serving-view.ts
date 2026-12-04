@@ -29,9 +29,13 @@ export function canServe(method: Method): boolean {
 /** Plan de servicio de una receta. null si el método no tiene servicio (espresso). */
 export function planFor(recipe: Pick<RecipeVersion, 'method' | 'params' | 'serving'>, setup: ServingSetup, monthIndex0: number, beverageG: number | null = null): ServingPlan | null {
   if (!canServe(recipe.method)) return null
-  return servingPlan({
+  // P-16 (P-59): con dilución final (bypass) la taza es la del bypass, no la del brew. Sin pesar la
+  // jarra, la bebida es el punto medio de bypass.targetTotalG del seed, y sigue siendo estimada.
+  const bypass = recipe.params.bypass
+  const bypassG = beverageG == null && bypass ? Math.round((bypass.targetTotalG[0] + bypass.targetTotalG[1]) / 2) : null
+  const plan = servingPlan({
     method: recipe.method,
-    beverageG,
+    beverageG: beverageG ?? bypassG,
     waterG: recipe.params.waterG,
     doseG: recipe.params.doseG,
     tiempos: recipe.serving?.tiempos ?? SEED.servingDefaults.tiempos,
@@ -45,6 +49,7 @@ export function planFor(recipe: Pick<RecipeVersion, 'method' | 'params' | 'servi
     serveStartC: D.serveStartC,
     cupDropC: D.cupDropC,
   })
+  return plan && bypassG != null ? { ...plan, beverageEstimated: true } : plan
 }
 
 export interface ServingProgress {

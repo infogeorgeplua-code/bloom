@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import seedJson from '@/data/recipes.seed.json'
 import seedV2Original from '../../docs/recipes.seed.v2.json'
+import delta from '../../docs/recipes.seed.v2.2.delta.json'
+import { applyDelta, type Delta, type SeedLike } from '@/lib/recipe-equipment'
 import { RecipeSeedFile, RecipeVersion, METHODS } from '@/lib/schemas/recipe-seed'
 import {
   LEGACY_SEED_IDS,
@@ -8,6 +10,8 @@ import {
   SEED,
   SEED_VERSION,
   brewHref,
+  currentSeedRecipes,
+  exactSeedRecipe,
   recommendedRecipe,
   seedRecipe,
   seedRecipes,
@@ -22,14 +26,21 @@ const strip = <T extends { _meta?: unknown }>(j: T) => {
 }
 
 describe('seed de recetas v2 (spec P-15, D-24)', () => {
-  it('valida con el esquema Zod y trae las 9 recetas', () => {
+  it('valida con el esquema Zod: 9 recetas P-15 con su @2 (P-16) y 5 de campeones AeroPress', () => {
     expect(() => RecipeSeedFile.parse(seedJson)).not.toThrow()
-    expect(SEED.recipes).toHaveLength(9)
+    expect(SEED.recipes).toHaveLength(23)
+    expect(currentSeedRecipes()).toHaveLength(14)
   })
 
-  it('es el archivo de George sin un solo número cambiado: solo _meta.version pasa a "3"', () => {
-    expect(SEED_VERSION).toBe('3')
-    expect(strip(seedJson as never)).toEqual(strip(seedV2Original as never))
+  it('P-16: es el seed de George + el delta, sin un solo número cambiado', () => {
+    expect(SEED_VERSION).toBe('2.2')
+    expect(seedJson).toEqual(applyDelta(seedV2Original as unknown as SeedLike, delta as unknown as Delta))
+    const original = (seedV2Original as unknown as { recipes: unknown[] }).recipes
+    expect(SEED.recipes.slice(0, original.length).map((r) => strip(r as never))).toEqual(original.map((r) => strip(RecipeVersion.parse(r) as never)))
+    // la @2 trae implementos y café del autor; los params son los de la @1
+    for (const u of delta.recipeUpdates) {
+      expect(SEED.recipes.find((r) => r.id === u.newVersionId)!.params).toEqual(SEED.recipes.find((r) => r.id === u.fromVersionId)!.params)
+    }
   })
 
   it('ids únicos, ventanas en orden, metas acumuladas monótonas y la última meta = agua', () => {
@@ -56,13 +67,14 @@ describe('seed de recetas v2 (spec P-15, D-24)', () => {
   })
 
   it('cada método tiene su Recomendado y existe (D-19)', () => {
-    expect(recommendedRecipe('v60')?.id).toBe('simpo-brew@1')
-    expect(recommendedRecipe('aeropress')?.id).toBe('base-aeropress@1')
-    expect(recommendedRecipe('espresso')?.id).toBe('base-espresso@1')
-    expect(recommendedRecipe('sifon')?.id).toBe('sifon-bluebottle@1')
+    // P-16: la vigente de cada recipeId (latestVersion); el Recomendado sigue siendo la misma receta
+    expect(recommendedRecipe('v60')?.id).toBe('simpo-brew@2')
+    expect(recommendedRecipe('aeropress')?.id).toBe('base-aeropress@2')
+    expect(recommendedRecipe('espresso')?.id).toBe('base-espresso@2')
+    expect(recommendedRecipe('sifon')?.id).toBe('sifon-bluebottle@2')
     for (const m of METHODS) expect(systemRecipe(m)).not.toBeNull()
-    expect(systemRecipe('v60')?.id).toBe('base-v60@1') // la base V60 sigue como una receta más
-    expect(systemRecipe('sifon')?.id).toBe('sifon-bluebottle@1') // sifón no tiene base del sistema
+    expect(systemRecipe('v60')?.id).toBe('base-v60@2') // la base V60 sigue como una receta más
+    expect(systemRecipe('sifon')?.id).toBe('sifon-bluebottle@2') // sifón no tiene base del sistema
   })
 
   it('Simpo Brew: 15 g / 240 g / 92 °C, termina antes de 2:00, dos mezclas (D-19)', () => {
@@ -85,12 +97,15 @@ describe('seed de recetas v2 (spec P-15, D-24)', () => {
 
 describe('ids del seed v1 (choque E)', () => {
   it('los ids viejos resuelven a la receta nueva y sus URLs siguen prerenderizadas', () => {
-    expect(seedRecipe('v60-base-v1')?.id).toBe('base-v60@1')
-    expect(seedRecipe('aeropress-base-v1')?.id).toBe('base-aeropress@1')
-    expect(seedRecipe('espresso-base-v1')?.id).toBe('base-espresso@1')
+    expect(seedRecipe('v60-base-v1')?.id).toBe('base-v60@2')
+    expect(seedRecipe('aeropress-base-v1')?.id).toBe('base-aeropress@2')
+    expect(seedRecipe('espresso-base-v1')?.id).toBe('base-espresso@2')
     for (const old of Object.keys(LEGACY_SEED_IDS)) expect(PRERENDER_IDS).toContain(old)
-    expect(brewHref('v60-base-v1')).toBe('/brew-mode/base-v60%401')
-    expect(brewHref('simpo-brew@1')).toBe('/brew-mode/simpo-brew%401')
+    expect(brewHref('v60-base-v1')).toBe('/brew-mode/base-v60%402')
+    // P-16 (P-53): una URL @1 abre la vigente; la @1 sigue existiendo para los brews que la usan
+    expect(brewHref('simpo-brew@1')).toBe('/brew-mode/simpo-brew%402')
+    expect(exactSeedRecipe('simpo-brew@1')?.id).toBe('simpo-brew@1')
+    for (const r of SEED.recipes) expect(PRERENDER_IDS).toContain(r.id)
     expect(brewHref('uuid-de-motor')).toBe('/brew?v=uuid-de-motor')
   })
 })
@@ -127,8 +142,9 @@ describe('capa de textos del seed (choque F)', () => {
     expect(original[1]!.instruction).toMatch(/15 g · 15 clicks/)
   })
 
-  it('cada paso con tiempo tiene un propósito que explica el porqué', () => {
-    for (const r of seedRecipes()) {
+  it('cada paso con tiempo de las recetas P-15 tiene un propósito que explica el porqué', () => {
+    // Las de campeones AeroPress (P-16) traen propósito solo si la fuente lo publica: null no se inventa
+    for (const r of seedRecipes().filter((x) => !x.recipeId.startsWith('wac-'))) {
       for (const s of r.params.steps.filter((x) => x.type !== 'prep')) expect(s.purpose, `${r.id} · ${s.id}`).toBeTruthy()
     }
   })

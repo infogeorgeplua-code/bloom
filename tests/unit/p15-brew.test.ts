@@ -166,7 +166,7 @@ describe('Dexie v3 (spec P-15 §7; choques C y E)', () => {
 
     // El seed v2 (versión 3) se carga, conserva el bloqueo y el brew viejo apunta a una versión que existe
     await ensureSeed(db, 99)
-    expect(await db.recipes.count()).toBe(10) // 9 del seed + la ajustada
+    expect(await db.recipes.count()).toBe(SEED.recipes.length + 1) // el seed + la ajustada
     expect((await db.recipes.get('base-v60@1'))?.status).toBe('locked')
     for (const b of await db.brewSessions.toArray()) expect(await getRecipeVersion(db, b.versionId)).not.toBeNull()
     expect((await db.water.toArray()).map((w) => w.id)).toEqual(expect.arrayContaining(['blend:simpo-dasani', 'src:tesalia']))
@@ -199,7 +199,7 @@ describe('R0 y copia por café (spec P-15 §2.2; choque J)', () => {
 
     const simpo = seedRecipe('simpo-brew@1')!
     const copyId = await templateVersionForCoffee(db, coffee, simpo, 2)
-    expect(await db.recipes.get(copyId)).toMatchObject({ coffeeId, parentVersionId: 'simpo-brew@1', origin: 'autor', params: simpo.params })
+    expect(await db.recipes.get(copyId)).toMatchObject({ coffeeId, parentVersionId: simpo.id, origin: 'autor', params: simpo.params, equipment: simpo.equipment })
     expect(await templateVersionForCoffee(db, coffee, simpo, 3)).toBe(copyId) // reusa la copia
 
     const base = { method: 'v60' as const, coffeeId: null, bagId: null, startedAtEpochMs: 4, finishedAtEpochMs: 5, gramsUsed: 15, durationS: 100, outcome: 'completed' as const, rating: null, symptoms: [], notes: null, syncState: 'local' as const }
@@ -207,6 +207,6 @@ describe('R0 y copia por café (spec P-15 §2.2; choque J)', () => {
     expect((await db.brewSessions.get('s1'))).toMatchObject({ coffeeId, waterBlendId: 'simpo-dasani' }) // el stock descuenta
     await evaluateBrew(db, { sessionId: 's1', rating: 4, symptoms: [], notes: null, todayISO: '2026-11-29' })
     expect((await coffeeHistoryVersion(db, coffeeId, 'v60'))?.id).toBe(copyId) // ahora R0 → tu historial
-    expect((await db.recipes.get('simpo-brew@1'))?.params).toEqual(simpo.params) // la plantilla no se tocó
+    expect((await db.recipes.get(simpo.id))?.params).toEqual(simpo.params) // la plantilla no se tocó
   })
 })

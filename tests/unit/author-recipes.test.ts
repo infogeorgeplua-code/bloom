@@ -111,7 +111,7 @@ describe('recetas de autor en el teléfono (author-db)', () => {
     expect(await recommendedRecipeId(db, 'v60')).toBe('simpo-brew')
     const simpo = seedRecipe('simpo-brew@1')!
     const n = await nextNumber(db, 'simpo-brew', simpo)
-    expect(n).toBe(2)
+    expect(n).toBe(3) // P-16: el seed trae simpo-brew@1 y @2
     const r = buildVersion({ ...draftFromVersion(simpo, true), doseG: '16' }, { id: 'simpo-v2', recipeId: 'simpo-brew', number: n, parentVersionId: simpo.id })
     if (!r.ok) throw new Error(r.errors.join(' '))
     await saveAuthorVersion(db, r.version, 2, false)

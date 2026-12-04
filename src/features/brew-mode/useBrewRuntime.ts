@@ -14,7 +14,7 @@ import { vibrate } from './haptics'
 import { useWakeLock } from './useWakeLock'
 
 const LIVE: BrewState['status'][] = ['countdown', 'running', 'paused']
-const ACTIVE: BrewState['status'][] = ['prep', 'countdown', 'running', 'paused']
+const ACTIVE: BrewState['status'][] = ['prep', 'countdown', 'running', 'paused', 'post']
 
 export function useBrewRuntime() {
   const clock = useMemo(() => createClock(), [])

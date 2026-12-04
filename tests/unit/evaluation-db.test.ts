@@ -136,17 +136,17 @@ describe('recetas base (seed) y motor anterior', () => {
     const r = await brewAndRate('base-v60@1', 2, ['muy_intenso'])
     if (r?.outcome.kind !== 'propose') throw new Error('se esperaba propuesta')
     const v2 = await acceptProposal(db, { base: r.outcome.base, changes: r.outcome.changes, meta: r.outcome.meta })
-    expect(await db.recipes.get(v2)).toMatchObject({ recipeId: 'base-v60', number: 2, params: { waterG: 250 } })
+    expect(await db.recipes.get(v2)).toMatchObject({ recipeId: 'base-v60', number: 3, params: { waterG: 250 } }) // P-16: el seed ya trae la @2
     expect((await nextVersionFor(db, 'base-v60@1'))?.id).toBe(v2)
   })
 
-  it('receta base preparada sin pasar por el Home (seed aún no en IndexedDB): la propuesta es V2 y gana después', async () => {
+  it('receta base preparada sin pasar por el Home (seed aún no en IndexedDB): la propuesta es V3 y gana después', async () => {
     fresh()
     const r = await brewAndRate('base-v60@1', 3, ['falta_dulzor'])
-    expect(r?.nextNumber).toBe(2)
+    expect(r?.nextNumber).toBe(3) // P-16: la @2 del seed (implementos) ya existe
     if (r?.outcome.kind !== 'propose') throw new Error('se esperaba propuesta')
     const v2 = await acceptProposal(db, { base: r.outcome.base, changes: r.outcome.changes, meta: r.outcome.meta, nowEpochMs: 5 })
-    expect((await db.recipes.get(v2))?.number).toBe(2)
+    expect((await db.recipes.get(v2))?.number).toBe(3)
     await db.meta.delete('seedVersion') // simula una actualización del seed
     await ensureSeed(db, 999)
     expect((await nextVersionFor(db, 'base-v60@1'))?.id).toBe(v2)

@@ -1088,6 +1088,15 @@ Registro de clientes con consentimiento (D-04) · Coffee Lab · "¿Por qué esta
 
 ## 12. Changelog
 
+### v1.7 (4 dic 2026) — P-16 · implementos y café del autor
+- La spec P-16 (`docs/P-16-implementos-y-cafe.md`, prompt en `docs/prompts/P-16.md`) agrega D-26…D-29. Choques con el código real y su resolución: `bloom_decisions.md` › "P-16 · Implementos y café del autor" (P-44…P-63).
+- Esquema (`recipe-seed.ts`): `RecipeStep.phase: 'post'` (solo prep, después del último paso con tiempo), `RecipeParams.bypass`, `Traceability.recipeType`, `RecipeVersion.equipment` y `coffeeFit`, `RecipeSeedFile.equipmentCatalog` y `userGearDefaults`.
+- `src/lib/recipe-equipment.ts`: copia de `recipe-equipment.P-16.ts` (lógica pura). `scripts/build-seed-v2.2.ts` arma el seed v2.2 (23 versiones, 14 vigentes) y falla si una vigente tiene issues; el falso positivo conocido está en `scripts/seed-known-issues.ts` (P-52).
+- `src/lib/recipes.ts`: todo usa la vigente de cada `recipeId`; las URLs @1 abren la vigente; se prerenderizan las 23 versiones; `equipmentFor()` hereda implementos por `parentVersionId` (P-54).
+- Setup › Mi equipo (`meta.userGear`, local; termómetro = `setup.thermometer`). Vista previa y Ver receta: aviso de implementos, "Implementos", "Café del autor" (solo con fuente). Brew Mode: "Ten a mano", chips por paso, estado `post` (`TIMED_DONE`, `POST_DONE`, se persiste y se retoma; D-17 actualizado, P-61). Servir con bypass (P-59).
+- `bloom_seed_champions.json` v1.3 (B-9): `equipment` y `coffee` en las filas WAC; Kasuya 4:6 `dripper` = "Hario V60".
+- Tests: 254 chequeos de `check.P-16.ts` portados; P-16 sobre el `recipes.seed.v2.json` real; máquina con pasos post; e2e `p16.spec.ts` (Stanica en modo avión, Kasuya, Mi equipo). Los 369 chequeos de P-15 corren sobre el seed v2, para el que se escribieron.
+
 ### v1.6 (30 nov 2026) — P-15b, P-15c y ajustes de George
 - Next.js 16.4.4 → **16.4.6** (corrige 7 avisos de seguridad publicados para ≤ 16.4.4) y CLI `supabase` 3.0.0 → **3.4.0**, aprobados por George.
 - P-15b: `/servir` ("Sirve en 3 tiempos") con `servingPlan()` sin cambios; vibra en el minuto de cada tiempo; "Servido" de 64 px; termómetro opcional; maridaje plegable. `BrewSession.serving` (Dexie + migración SQL 3 `brew_sessions.serving`).

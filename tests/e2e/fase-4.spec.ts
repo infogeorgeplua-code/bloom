@@ -32,13 +32,14 @@ test.describe('Fase 4 · evaluación y aprendizaje (product §10.3)', () => {
     await page.setViewportSize({ width: 390, height: 844 })
   })
 
-  test('V1 → V2 revertida → V3 bloqueada, de punta a punta', async ({ page }) => {
+  // P-64 (George, 4 dic): la base V60 vigente es su @2 (implementos, P-16), así que tu primer ajuste es V3
+  test('V2 → V3 revertida → V4 bloqueada, de punta a punta', async ({ page }) => {
     // Molino configurado para que el motor pueda mover la molienda
     await page.goto('/setup')
     await page.getByRole('tab', { name: 'LEBURRY' }).click()
     await expect(page.getByText('Guardado')).toBeVisible()
 
-    // V1 · receta base del V60: "Quedó bien" + falta dulzor → +0,5 °C
+    // V2 · receta base del V60: "Quedó bien" + falta dulzor → +0,5 °C
     await page.goto('/brew-mode/v60-base-v1')
     await brewAndEvaluate(page)
     await shot(page, '20-evaluar')
@@ -57,30 +58,30 @@ test.describe('Fase 4 · evaluación y aprendizaje (product §10.3)', () => {
     await expect(page.getByText('Basado en tu última taza de esta receta')).toBeVisible()
     await shot(page, '22-ajuste')
     await axe(page)
-    await page.getByRole('button', { name: 'Usar V2 la próxima vez' }).click()
+    await page.getByRole('button', { name: 'Usar V3 la próxima vez' }).click()
 
-    // Home: el hero ya apunta a V2 (R1: la propuesta aceptada se prueba primero)
+    // Home: el hero ya apunta a V3 (R1: la propuesta aceptada se prueba primero)
     await expect(page.getByRole('heading', { name: '¿Qué preparamos?' })).toBeVisible()
-    await expect(page.getByText('V60 · Receta V2')).toBeVisible()
+    await expect(page.getByText('V60 · Receta V3')).toBeVisible()
     await page.getByRole('button', { name: 'Preparar ahora' }).click()
     await expect(page).toHaveURL(/\/brew\?v=/)
 
-    // V2 · "Le falta algo" + muy amargo → peor que V1: revertir y probar la molienda (½ paso = 1 posición)
+    // V3 · "Le falta algo" + muy amargo → peor que V2: revertir y probar la molienda (½ paso = 1 posición)
     await brewAndEvaluate(page)
     await page.getByRole('radio', { name: 'Le falta algo' }).click()
     await page.getByRole('button', { name: 'Muy amargo' }).click()
     await page.getByRole('button', { name: 'Ver ajuste' }).click()
-    await expect(page.getByText('V2 salió peor que V1. Te propongo volver a V1 y probar otra cosa.')).toBeVisible()
+    await expect(page.getByText('V3 salió peor que V2. Te propongo volver a V2 y probar otra cosa.')).toBeVisible()
     await expect(page.locator('dd', { hasText: '17' })).toBeVisible()
     await expect(page.getByText('Una molienda más fina extrae un poco más.')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Volver a V1' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Seguir con V2' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Volver a V2' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Seguir con V3' })).toBeVisible()
     await shot(page, '23-revertir')
     await axe(page)
-    await page.getByRole('button', { name: 'Usar V3 la próxima vez' }).click()
+    await page.getByRole('button', { name: 'Usar V4 la próxima vez' }).click()
 
-    // V3 · "De campeonato" → ¿Bloqueamos? → bloqueada
-    await expect(page.getByText('V60 · Receta V3')).toBeVisible()
+    // V4 · "De campeonato" → ¿Bloqueamos? → bloqueada
+    await expect(page.getByText('V60 · Receta V4')).toBeVisible()
     await page.getByRole('button', { name: 'Preparar ahora' }).click()
     await brewAndEvaluate(page)
     await page.getByRole('radio', { name: 'De campeonato' }).click()
@@ -92,7 +93,7 @@ test.describe('Fase 4 · evaluación y aprendizaje (product §10.3)', () => {
     await expect(page.getByRole('heading', { name: /Receta bloqueada/ })).toBeVisible()
     await page.getByRole('button', { name: 'Listo' }).click()
     await expect(page.getByRole('img', { name: 'Receta bloqueada' })).toBeVisible()
-    await expect(page.getByText('V60 · Receta V3')).toBeVisible()
+    await expect(page.getByText('V60 · Receta V4')).toBeVisible()
   })
 
   test('La ✕ deja la evaluación pendiente en Home; sin síntoma no se inventa ajuste (R8)', async ({ page }) => {
