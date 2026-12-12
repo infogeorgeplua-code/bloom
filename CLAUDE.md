@@ -5,18 +5,22 @@ Bloom es un copiloto de café de especialidad: una PWA para Android (Chrome), en
 Su pantalla principal es Brew Mode, que acompaña cada preparación segundo a segundo y funciona sin conexión.
 Aprende de cada taza con reglas deterministas; el LLM (fase 6+) solo extrae y redacta.
 
-**Fase actual: 5 · Backend + sincronización** (aprobada el 6 nov 2026, `docs/prompts/fase-5.md`; Supabase con cuenta opcional). La fase 2 pasó la prueba en el teléfono (George, 30 nov). Siguen abiertas las pruebas en el teléfono de las fases 3 y 4 y de P-15b/c. Fase 1 cerrada. Cambiar de fase solo cuando George lo apruebe.
+**Fase actual: 5 · Backend + sincronización** (aprobada el 6 nov 2026, `docs/prompts/fase-5.md`; Supabase con cuenta opcional). Encima de la fase 5 ya se entregaron P-15a/b/c y P-16, y están en producción. La fase 2 pasó la prueba en el teléfono (George, 30 nov). Fase 1 cerrada. Siguen abiertas las pruebas en el teléfono de las fases 3, 4 y 5, de P-15b/c y de P-16. Cambiar de fase solo cuando George lo apruebe; la fase 6 (IA) no ha empezado.
+
+> **Al abrir una sesión nueva:** lee "Estado del proyecto" y "Pendientes y decisiones de George" (al final de este archivo), luego `git log --oneline -10` y `git status`. Este archivo es la memoria entre sesiones: **actualiza esas dos secciones cada vez que cierres un entregable** (fecha, commit, tests).
 
 ## Precedencia y dónde está cada cosa
 Si dos documentos chocan manda el de arriba:
-1. `docs/bloom_decisions.md` v1.1 — decisiones D-01…D-17 y PENDIENTES (P-xx).
+1. `docs/bloom_decisions.md` v1.3 — decisiones D-01…D-29 y PENDIENTES (P-01…P-64).
 2. `docs/bloom_tech_architecture.md` v2.1 — stack, fases, flujo con Figma (§0.1), esquema, offline, seguridad.
 3. `docs/bloom-design-system.md` v1.2 — tokens, componentes, patrones, `tokens.css` (§9.2), `tailwind.css` (§9.3), mapa de Figma (§12).
    **+ Figma** (`b6fW2A40LxfXyqHOloXxnv`, sección `7:12`, componentes `6:2`) manda en lo visual: layout, jerarquía, composición y copy (D-14).
 4. `docs/bloom_product.md` v0.5 — PRD: flujos, recetas seed (§9), motor de ajuste (§10), inventario (§13).
 - `docs/SDD.md` — cómo se construye todo: versiones fijadas, modelo de datos, máquina del brew, módulos, IA, tests.
 - `docs/prompts/fase-N.md` — prompt de arranque de cada fase. `docs/P-15-recetas-autor-sifon-servicio.md` (spec P-15) manda sobre product §6, §8, §9, §12, §15, §20, §21 y SDD §3.1/§3.5 donde choque; prompt en `docs/prompts/P-15.md`.
-- `docs/bloom_seed_champions.json` — seed curado. **Solo lectura.**
+- `docs/P-16-implementos-y-cafe.md` (spec P-16, implementos y café del autor) con su prompt en `docs/prompts/P-16.md`, el delta `docs/recipes.seed.v2.2.delta.json` y `docs/check.P-16.ts`.
+- `docs/bloom_seed_champions.json` v1.3 — seed curado. **Solo lectura** (George aprobó la v1.3 en P-16 B-9).
+- `docs/Update 3-11/` — carpeta local de George, **fuera del repo**: nunca se commitea. `moodboard/` tampoco es nuestro: no se commitea.
 
 ## Comandos
 ```
@@ -29,8 +33,12 @@ npm run e2e          # Playwright, perfil Pixel
 npm run e2e:drift    # deriva real del timer, 3 min
 npm run lhci         # Lighthouse a11y sobre /ds
 npm run test:cloud   # RLS + sync contra Supabase local (Docker: npx supabase start)
+node scripts/build-seed-v2.2.ts   # regenera src/data/recipes.seed.json (v2 + delta P-16)
 ```
 Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambiar paquetes sin avisar.
+- `test:cloud` necesita Docker Desktop encendido. Si no corre, ábrelo con `%LOCALAPPDATA%\Programs\DockerDesktop\Docker Desktop.exe`, espera a que arranque y luego corre `npx supabase start` (puertos locales 553xx).
+- `e2e` hace `npm run build && next start`: tarda varios minutos, córrelo en segundo plano.
+- El seed de la app **no se edita a mano**: cambia el delta o la capa `seed-copy.ts` y corre el build. Si cambian las recetas, sube `SEED_VERSION` o `SEED_COPY_VERSION` (`SEED_LOAD_VERSION` en `src/lib/recipes.ts`; hoy `"2.2+textos3"`) para que el teléfono las recargue.
 
 ## Flujo con Figma (tech §0.1)
 - Antes de construir o tocar una pantalla o componente: `get_design_context` + `get_screenshot` del nodo de DS §12.
@@ -91,3 +99,74 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 5. Ante duda de API o versión de un paquete, lee su documentación vigente; no la asumas de memoria.
 6. Antes de dar algo por hecho corre `npm run check`. Informa fallos con la salida, no los ocultes.
 7. TypeScript `strict`. Lógica de negocio pura y testeada en `src/lib` o `features/*`; componentes sin lógica de negocio.
+8. **Commit y push solo cuando George lo pide**, y cada push necesita su propio OK. Mensaje: `Bloom <entrega>: <qué> (George, <fecha>)`.
+
+## Seguridad y flujo (no negociable)
+- Nunca commitear `.env.local`, respaldos (`supabase/backups/`, ignorado por su propio `.gitignore`) ni tokens. Tampoco `docs/Update 3-11/` ni `moodboard/`: agrega archivos por nombre, nunca `git add -A`.
+- El access token de Supabase nunca va a Vercel ni al chat. Si el código lo lee, no se imprime.
+- `service_role` nunca aparece en el cliente.
+- **Migraciones al Supabase real:** primero respaldo en `supabase/backups/` (gitignored) y OK explícito de George antes de aplicar. En local se prueban con `npm run test:cloud`.
+- Login con Google OAuth va **al final** del proyecto; hoy la cuenta es opcional y la app funciona sin ella.
+
+## Estado del proyecto (actualizado 12 dic 2026)
+**En producción:** https://www.bloomcoffe.com. Vercel despliega solo desde `main` en GitHub `infogeorgeplua-code/bloom`. Supabase: proyecto `sedzxryrkljrzosadfid`, migraciones en `supabase/migrations/` (init, p15_recetas_v2, p15b_servicio). Hay proyectos duplicados en Vercel: George debe confirmar cuál tiene el dominio (probablemente `bloom-iz3x`) antes de borrar alguno.
+
+**Último commit:** `00a5ad4` "Bloom P-16: implementos y café del autor, campeones de AeroPress (George, 4 dic)", en `main` y en vivo.
+
+**Historial de entregas**
+| Commit | Entrega |
+|---|---|
+| `6f1a7df`, `86d6c55` | Fase 4: evaluación y aprendizaje, motor P-14.1, un cambio por taza (P-26/27/28) |
+| `c856173` | Fase 5: Supabase, sync idempotente, cuenta opcional |
+| `500ba20` | P-15a: recetas v2, sifón, agua total, un tiempo por paso |
+| `eddbc40` | P-15b/c y ajustes de George (30 nov) |
+| `def9fb3`, `8fd1354` | Servir taza como principal, "Sirve en 3 tiempos", meta en la tabla, "Sin modificaciones" (1 dic) |
+| `00a5ad4` | P-16: implementos, café del autor, 5 campeones WAC (4 dic) |
+
+**Qué existe hoy**
+- Home, Hacer café ("¿Qué receta preparas?": Recomendado + Otras recetas + objetivos), Ver receta, vista previa, Brew Mode, resumen y evaluación, Servir, Setup (molino, agua, termómetro, sifón, **Mi equipo**), inventario local de bolsas.
+- **Seed v2.2**: 23 versiones, 14 vigentes. Las 9 recetas P-15 tienen @2 (mismos params + `equipment`/`coffeeFit`). 5 campeones AeroPress nuevos (`wac-2019-van-bunnik@1`, `wac-2022-jibbi-little@1`, `wac-2023-tay-wipvasutt@1`, `wac-2024-stanica@1`, `wac-2025-nemo-pop@1`) con dilución final como pasos `phase:'post'` y `params.bypass`.
+- La app siempre usa la **versión vigente** de cada receta seed (`CURRENT`, `currentSeedRecipes()`); una URL o brew @1 se resuelve a la vigente con `currentSeedId()`. Los brews guardados conservan su `versionId`.
+- Versiones del usuario: la seed @2 desplaza la numeración, así que el flujo de la fase 4 es **V2 → V3 revertida → V4 ⭐** (P-64, opción a de George).
+- Brew Mode con pasos `post`: en el último paso con tiempo, "Listo" congela el tiempo del brew; los post se avanzan con "Listo" y el último muestra "Terminar brew". Chips de implementos por paso y "Ten a mano" en el primer paso prep.
+- Mi equipo se guarda en `meta.userGear` (solo local, no sincroniza: P-58). El termómetro tiene una sola verdad: `setup.thermometer`.
+- Sync con Supabase: brews, evaluaciones, recetas del usuario y Setup. Las recetas seed no se suben.
+
+**Mapa de código clave**
+- `src/lib/recipes.ts` — seed, versión vigente, alias, `PRERENDER_IDS`, `equipmentFor`, `SEED_LOAD_VERSION`.
+- `src/lib/recipe-equipment.ts` — lógica pura de P-16 (copia exacta de `docs/recipe-equipment.P-16.ts`; no editar a mano).
+- `src/lib/schemas/recipe-seed.ts` — Zod del seed. `src/lib/library-db.ts`, `src/lib/offline-db.ts` — Dexie (schema v3).
+- `src/features/brew-mode/brew-machine.ts` — máquina del brew (estados prep/countdown/timed/paused/post/finished). Pantallas en `src/features/brew-mode/screens/`.
+- `src/features/recipes/` — Hacer café, `RecipeGear.tsx` (implementos y café del autor), `use-recipe-gear.ts`, `engine-tables.ts` (motor P-14.1). Capa de textos del seed: `src/lib/seed-copy.ts`.
+- `src/features/setup/` — Setup y `user-gear.ts` / `MyGearSection.tsx`. `src/features/serving/` — Servir.
+- `scripts/build-seed-v2.2.ts` y `scripts/seed-known-issues.ts` (falsos positivos conocidos, P-52).
+- Service worker: `src/app/serwist/[path]/route.ts` precachea cada `/brew-mode/<id>`.
+
+**Última verificación (P-16, 4 dic):** `npm run check` verde (54 archivos, 473 unit); `test:cloud` 17/17; e2e 43/43 (deriva 9,2 ms en 3 min).
+
+## Pendientes y decisiones de George
+**Pruebas en el teléfono (George):** fases 3, 4 y 5; P-15b/c; P-16 (Stanica en modo avión: aviso de Melodrip, chips en los dos vertidos, "Listo" en Presiona, luego Diluye y "Terminar brew"). Una fase no se cierra sin esta prueba.
+
+**Decisiones abiertas.** Mientras George no decida, se mantiene el default indicado; no lo cambies por tu cuenta.
+| P | Tema | Default actual |
+|---|---|---|
+| **P-43** | Versiones sin fin y ajustes que se repiten (un original + "Tu ajuste"). Propuesta con opciones (a)(b)(c) en `bloom_decisions.md` | **No implementar.** Espera el OK de George |
+| P-34 | "Adaptar" en Hacer café | No construido; espera P-14.2 |
+| P-47 | Multi-Pour "a 96 °C no para tuestes oscuros" sin fuente | No se muestra |
+| P-48 | Sin frames de Figma para aviso inicial, Implementos, Café del autor, chips y Mi equipo | Compuesto con componentes del DS + `TODO(ds-pendiente): P-48` |
+| P-50 | Base Espresso pide 8 clicks (rango Moka en el Leburry) | Aviso en Ver receta; el número no cambia |
+| P-52 | Falso positivo "más fino que V60" en base AeroPress | Excluido en `seed-known-issues.ts` |
+| P-55 | "paleta" en el texto de base AeroPress sin implemento | Sin chip de paleta |
+| P-56 | Preset `LEBURRY_38` del motor ≠ tarjeta del fabricante | Motor sin cambios; Mi equipo usa la tarjeta. Recomendado: alinear (espresso 0–5, V60 11–20) |
+| P-58 | Mi equipo no sincroniza | Local en `meta.userGear` |
+| P-60 | Agua total no suma la dilución | Cálculo igual; la vista previa muestra "Al final, dilución: …" |
+| P-62 | WAC 2021 Merikanto sin datos en el delta | `equipment`/`coffee` null con nota; no se inventa |
+| P-63 | Pasos de campeones AeroPress sin propósito | Solo Técnica y Después |
+| P-38 | Mezclas de agua con otras aguas | Parcial: solo % de la base |
+| P-29–P-33 | Figma P-15, íconos nuevos, SVG del sifón, diagnóstico del sifón | `TODO(ds-pendiente)`, placeholder, sin ajuste automático de sifón |
+| P-01, P-02, P-04, P-05, P-06, P-07 | Diario, "Bloom" vs "Blooming", señal en Home, datos en el resumen, últimos 3 s, propósito de decantación | Ver la tabla en `bloom_decisions.md` |
+| P-08 | Logo SVG | Se pide al final; sigue el PNG recortado |
+| P-10 | Fuentes del seed de campeones (grokipedia / wikipedia) | George reemplaza URL |
+| P-11, P-12, P-15, P-18, P-19, P-21, P-22 | `stock_adjustments`, Lighthouse por ruta, tema claro sin `--danger`/`--warning`, colores en sheet claro, Figma `6:2` desactualizado, tamaños sin token, `StepTimeline` | Ver `bloom_decisions.md` |
+
+**Más adelante (no empezar sin OK):** fase 6 (IA: extracción de foto y resumen con URL, evals E-01/E-02), fase 7 (discurso), login con Google OAuth al final.
