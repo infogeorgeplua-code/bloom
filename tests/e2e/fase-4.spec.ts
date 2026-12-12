@@ -33,11 +33,8 @@ test.describe('Fase 4 · evaluación y aprendizaje (product §10.3)', () => {
   })
 
   // P-64 (George, 4 dic): la base V60 vigente es su @2 (implementos, P-16), así que tu primer ajuste es V3
-  test('V2 → V3 revertida → V4 bloqueada, de punta a punta', async ({ page }) => {
-    // Molino configurado para que el motor pueda mover la molienda
-    await page.goto('/setup')
-    await page.getByRole('tab', { name: 'LEBURRY' }).click()
-    await expect(page.getByText('Guardado')).toBeVisible()
+  test('V2 → V3 revertida → V2 bloqueada, de punta a punta', async ({ page }) => {
+    // P-17 (D-39): el K-Ultra viene configurado, así que el motor ya puede mover la molienda
 
     // V2 · receta base del V60: "Quedó bien" + falta dulzor → +0,5 °C
     await page.goto('/brew-mode/v60-base-v1')
@@ -66,22 +63,22 @@ test.describe('Fase 4 · evaluación y aprendizaje (product §10.3)', () => {
     await page.getByRole('button', { name: 'Preparar ahora' }).click()
     await expect(page).toHaveURL(/\/brew\?v=/)
 
-    // V3 · "Le falta algo" + muy amargo → peor que V2: revertir y probar la molienda (½ paso = 1 posición)
+    // V3 · "Le falta algo" + muy amargo → peor que V2: revertir. P-17 (D-39, P-73): la base V60 ya no trae
+    // clicks (eran del molino anterior), así que no hay molienda que probar: solo se propone volver a V2.
+    // El revertir con cambio (V1 → V2 revertida → V3 con ½ paso de K-Ultra) lo cubre evaluation-db.test.ts
     await brewAndEvaluate(page)
     await page.getByRole('radio', { name: 'Le falta algo' }).click()
     await page.getByRole('button', { name: 'Muy amargo' }).click()
     await page.getByRole('button', { name: 'Ver ajuste' }).click()
-    await expect(page.getByText('V3 salió peor que V2. Te propongo volver a V2 y probar otra cosa.')).toBeVisible()
-    await expect(page.locator('dd', { hasText: '17' })).toBeVisible()
-    await expect(page.getByText('Una molienda más fina extrae un poco más.')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Volver a V2' })).toBeVisible()
+    await expect(page.getByText('V3 salió peor que V2.')).toBeVisible()
+    await expect(page.getByText(/Te propongo volver a V2\./)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Seguir con V3' })).toBeVisible()
     await shot(page, '23-revertir')
     await axe(page)
-    await page.getByRole('button', { name: 'Usar V4 la próxima vez' }).click()
+    await page.getByRole('button', { name: 'Volver a V2' }).click()
 
-    // V4 · "De campeonato" → ¿Bloqueamos? → bloqueada
-    await expect(page.getByText('V60 · Receta V4')).toBeVisible()
+    // V2 · "De campeonato" → ¿Bloqueamos? → bloqueada
+    await expect(page.getByText('V60 · Receta V2')).toBeVisible()
     await page.getByRole('button', { name: 'Preparar ahora' }).click()
     await brewAndEvaluate(page)
     await page.getByRole('radio', { name: 'De campeonato' }).click()
@@ -93,7 +90,7 @@ test.describe('Fase 4 · evaluación y aprendizaje (product §10.3)', () => {
     await expect(page.getByRole('heading', { name: /Receta bloqueada/ })).toBeVisible()
     await page.getByRole('button', { name: 'Listo' }).click()
     await expect(page.getByRole('img', { name: 'Receta bloqueada' })).toBeVisible()
-    await expect(page.getByText('V60 · Receta V4')).toBeVisible()
+    await expect(page.getByText('V60 · Receta V2')).toBeVisible()
   })
 
   test('La ✕ deja la evaluación pendiente en Home; sin síntoma no se inventa ajuste (R8)', async ({ page }) => {

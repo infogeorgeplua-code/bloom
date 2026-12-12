@@ -23,6 +23,8 @@ export function coffeeToRow(c: CoffeeRecord, updatedAtMs: number): Row<typeof Co
     roaster: c.roaster,
     origin_country: c.originCountry,
     variety: c.variety,
+    // Solo si está definido: una base sin la migración 4 sigue aceptando los cafés
+    ...(c.varietyId !== undefined ? { variety_id: c.varietyId } : {}),
     process: c.process,
     roast_level: c.roastLevel,
     roast_date: c.roastDateISO,
@@ -40,6 +42,7 @@ export function coffeeFromRow(r: Row<typeof CoffeeRow>): CoffeeRecord {
     roaster: r.roaster,
     originCountry: r.origin_country,
     variety: r.variety,
+    ...(r.variety_id !== undefined ? { varietyId: r.variety_id } : {}),
     process: r.process,
     roastLevel: r.roast_level,
     roastDateISO: r.roast_date,
@@ -154,6 +157,13 @@ export function brewToRow(b: BrewSessionRecord, updatedAtMs: number): Row<typeof
     notes: b.notes,
     // Solo si hay algo servido: una base sin la migración 3 sigue aceptando los brews normales
     ...(b.serving ? { serving: b.serving } : {}),
+    // P-17: solo los campos con dato, por la misma razón (base sin la migración 4)
+    ...(b.coffeeInput ? { coffee_input: b.coffeeInput } : {}),
+    ...(b.configId ? { config_id: b.configId } : {}),
+    ...(b.profile ? { profile: b.profile } : {}),
+    ...(b.rules ? { rules: b.rules } : {}),
+    ...(b.confidence ? { confidence: b.confidence } : {}),
+    ...(b.tasting ? { tasting: b.tasting } : {}),
     updated_at: iso(updatedAtMs),
   }
 }
@@ -175,6 +185,12 @@ export function brewFromRow(r: Row<typeof BrewSessionRow>): BrewSessionRecord {
     symptoms: r.symptoms,
     notes: r.notes,
     serving: r.serving ?? null,
+    coffeeInput: r.coffee_input ?? null,
+    configId: r.config_id ?? null,
+    profile: r.profile ?? null,
+    rules: r.rules ?? null,
+    confidence: r.confidence ?? null,
+    tasting: r.tasting ?? null,
     syncState: 'synced',
   }
 }

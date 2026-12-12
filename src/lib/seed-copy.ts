@@ -2,6 +2,7 @@
  * Capa de textos sobre el seed v2 (spec P-15; choque F, aprobado por George el 29 nov).
  * Reemplaza SOLO texto (purpose / technique / instrucción de prep) y une pasos de preparación:
  * ningún número cambia y el JSON del seed queda tal cual lo entregó George.
+ * Excepción P-17 (D-39): los clics del molino anterior dejan de mostrarse (ver OLD_GRINDER_CLICK_RECIPES); el JSON no cambia.
  *
  * 30 nov (George): "el texto del propósito es para leerlo y explicarlo a los demás" → cada
  * propósito dice POR QUÉ se hace el paso, en lenguaje simple, sin prometer un sabor. Los efectos
@@ -12,9 +13,10 @@
  * versiones del motor, que conservan los ids de los pasos de su plantilla.
  */
 import type { RecipeStep, RecipeVersion } from '@/lib/schemas/recipe-seed'
+import { BASE_CLICKS, kUltra } from '@/lib/recipe-engine'
 
 /** Súbelo cuando cambie esta capa: el teléfono vuelve a cargar las recetas del seed. */
-export const SEED_COPY_VERSION = '3'
+export const SEED_COPY_VERSION = '4'
 
 type StepCopy = { purpose?: string | null; technique?: string | null }
 
@@ -117,8 +119,8 @@ export const PREP_MERGES: PrepMerge[] = [
       id: 'simpo-prep',
       name: 'Prepara',
       icon: 'list-checks',
-      // George (1 dic): el agua (490 g, 436 + 54), los 92 °C, los 15 g y los 15 clicks van en la
-      // tabla del paso y salen de params (mismos números del seed); aquí quedan las acciones, una por fila
+      // George (1 dic): el agua (490 g, 436 + 54), los 92 °C, los 15 g y la molienda van en la tabla del paso
+      // y salen de params; aquí quedan las acciones, una por fila. P-17: la molienda es la sugerida en K-Ultra
       instruction:
         'Mezcla las aguas y caliéntalas.\n' +
         'Muele el café.\n' +
@@ -140,9 +142,51 @@ function mergePreps(steps: RecipeStep[]): RecipeStep[] {
   return out
 }
 
+/**
+ * P-17 (D-39): estas recetas traen clics del molino anterior, que salió de la app. Se muestra el descriptor del
+ * autor sin número hasta que George dé su punto en K-Ultra. Bloom no convierte clics entre molinos (D-26).
+ * El número sigue en el JSON del seed (no se edita); solo deja de mostrarse.
+ * TODO(P-71, "P-41" en P-17): reemplazar por el punto de George en K-Ultra.
+ *
+ * Simpo Brew (George, 12 dic): "molienda media para V60" sugerida en K-Ultra = clics base del motor para
+ * V60 con papel (`BASE_CLICKS['v60-papel']`, 73 = 0.7.3, provisional). Cae dentro de lo que reúne el manual
+ * del K-Ultra (docs/k-ultra-manual.md, slide 3: usuarios 7.0–8.5, inicio sugerido 7.5). No es dato del autor.
+ * Las bases V60 (media-fina), AeroPress y Espresso siguen sin número: no hay dato para su descriptor.
+ */
+export const OLD_GRINDER_CLICK_RECIPES = ['simpo-brew', 'base-v60', 'base-aeropress', 'base-espresso']
+export const K_ULTRA_PENDING = 'Tu punto en K-Ultra está pendiente; ajusta con tu primera taza.'
+/** Receta → configuración del motor de donde sale la molienda sugerida en K-Ultra. */
+export const K_ULTRA_SUGGESTED: Record<string, string> = { 'simpo-brew': 'v60-papel' }
+export const kUltraSuggestedText = (clicks: number) =>
+  `Sugerido en K-Ultra: ${kUltra(clicks)} (${clicks} clicks), provisional; ajusta con tu primera taza.`
+
+/** "Muele 15 g · 15 clicks (media)." → "Muele 15 g (media)." · "(18 clicks, media-fina)" → "(media-fina)" */
+export function stripGrinderClicks(text: string): string {
+  return text.replace(/ · \d+ clicks \(([^)]+)\)/g, ' ($1)').replace(/\(\d+ clicks, ([^)]+)\)/g, '($1)')
+}
+
+function withoutOldGrinderClicks(r: RecipeVersion): RecipeVersion {
+  if (!OLD_GRINDER_CLICK_RECIPES.includes(r.recipeId)) return r
+  const { grind } = r.params
+  const descriptor = grind.descriptor.charAt(0).toUpperCase() + grind.descriptor.slice(1)
+  const eq = r.equipment
+  const config = K_ULTRA_SUGGESTED[r.recipeId]
+  const clicks = config ? BASE_CLICKS[config].clicks : null
+  const reference = clicks === null ? K_ULTRA_PENDING : kUltraSuggestedText(clicks)
+  return {
+    ...r,
+    params: {
+      ...r.params,
+      grind: { ...grind, clicks, reference },
+      steps: r.params.steps.map((s) => (s.instruction ? { ...s, instruction: stripGrinderClicks(s.instruction) } : s)),
+    },
+    ...(eq?.grinder ? { equipment: { ...eq, grinder: { ...eq.grinder, detail: `${descriptor}. ${reference}` } } } : {}),
+  }
+}
+
 /** Idempotente. No toca versiones que escribiste tú (`source: 'user'`). */
 export function applySeedCopy(r: RecipeVersion): RecipeVersion {
   if (r.source === 'user') return r
   const steps = mergePreps(r.params.steps).map((s) => (STEP_COPY[s.id] ? { ...s, ...STEP_COPY[s.id] } : s))
-  return { ...r, params: { ...r.params, steps } }
+  return withoutOldGrinderClicks({ ...r, params: { ...r.params, steps } })
 }

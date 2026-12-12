@@ -1,42 +1,28 @@
 'use client'
 
 /**
- * Setup (product §18, fase 3): molino y punto de partida por método, altitud donde
+ * Setup (product §18, fase 3): molino (P-17: solo K-Ultra y su ajuste del cero), altitud donde
  * preparas y vibración del Brew Mode. Se guarda solo al cambiar (sin botón "Guardar").
  * P-15c (spec P-15 §4, §5.4, §6): agua (base de hoy, mezclas y plan), servicio (taza y
  * termómetro), sifón (fuente de calor y filtro) y tu nombre como autor.
  * P-16: Mi equipo (implementos que tienes y tu molino).
  */
 import { useEffect, useState } from 'react'
-import { Button, SegmentedControl, Stepper, TextField, Toggle, TrustBadge } from '@/components'
+import { SegmentedControl, Stepper, TextField, Toggle } from '@/components'
 import { AppShell } from '@/features/shell/AppShell'
 import { AccountSection } from '@/features/account/AccountSection'
 import { MyGearSection } from './MyGearSection'
 import { parseNumber } from '@/features/coffees/coffee-form'
 import { METHOD_LABEL } from '@/features/home/monthly-stats'
-import { localBoilingPointC } from '@/features/recipes/engine-tables'
-import { LEBURRY_38, presetById, setupFromPreset } from '@/features/recipes/grinders'
+import { localBoilingPointC } from '@/lib/recipe-math'
+import { K_ULTRA, kUltraSetup } from '@/features/recipes/grinders'
 import { getSetup, getWaterSetup, saveBaseBlend, saveSetup } from '@/lib/library-db'
 import { SEED } from '@/lib/recipes'
 import { shortLabel, WATER_USE_LABEL, withWaterSetup } from '@/features/brew-mode/water-view'
 import { getDb, getHapticsEnabled, setHapticsEnabled } from '@/lib/offline-db'
 import { formatNumber } from '@/lib/format'
-import type { GrinderSetup, SetupRecord } from '@/lib/schemas/coffee'
+import type { SetupRecord } from '@/lib/schemas/coffee'
 import { SiphonFilter, SiphonHeat } from '@/lib/schemas/coffee'
-import type { Method } from '@/lib/schemas/recipe-seed'
-
-/** El punto de partida del sifón se calibra en P-15c (Setup de sifón) */
-const METHODS: Exclude<Method, 'sifon'>[] = ['v60', 'aeropress', 'espresso']
-type GrinderMode = 'preset' | 'otro' | 'ninguno'
-
-const CUSTOM_DEFAULT: GrinderSetup = {
-  presetId: null,
-  name: 'Mi molino',
-  minClicks: 1,
-  maxClicks: 40,
-  clicksPerStep: 1,
-  base: { v60: 20, aeropress: 15, espresso: 5 },
-}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -52,7 +38,6 @@ export function SetupScreen() {
   const [haptics, setHaptics] = useState(true)
   const [altitudeText, setAltitudeText] = useState('')
   const [altitudeError, setAltitudeError] = useState<string>()
-  const [rangeText, setRangeText] = useState({ min: '', max: '' })
   const [status, setStatus] = useState('')
   const [baseBlendId, setBaseBlendId] = useState<string | null>(null)
   const [planMethod, setPlanMethod] = useState<'v60' | 'aeropress' | 'sifon'>('v60')
@@ -67,7 +52,6 @@ export function SetupScreen() {
       setBaseBlendId(w.baseBlendId)
       setAuthorText(s.authorName ?? '')
       setAltitudeText(s.brewAltitudeM === null ? '' : String(s.brewAltitudeM))
-      if (s.grinder) setRangeText({ min: String(s.grinder.minClicks), max: String(s.grinder.maxClicks) })
     })()
   }, [])
 
@@ -79,25 +63,7 @@ export function SetupScreen() {
     setStatus('Guardado')
   }
 
-  const g = setup.grinder
-  const mode: GrinderMode = !g ? 'ninguno' : g.presetId ? 'preset' : 'otro'
-  const preset = presetById(g?.presetId ?? null)
-
-  const setMode = (m: GrinderMode) => {
-    const grinder = m === 'ninguno' ? null : m === 'preset' ? setupFromPreset(LEBURRY_38) : CUSTOM_DEFAULT
-    if (grinder) setRangeText({ min: String(grinder.minClicks), max: String(grinder.maxClicks) })
-    void commit({ ...setup, grinder })
-  }
-  const setGrinder = (patch: Partial<GrinderSetup>) => g && void commit({ ...setup, grinder: { ...g, ...patch } })
-
-  const commitRange = () => {
-    if (!g) return
-    const min = parseNumber(rangeText.min)
-    const max = parseNumber(rangeText.max)
-    if (min === null || max === null || Number.isNaN(min) || Number.isNaN(max) || min >= max || !Number.isInteger(min) || !Number.isInteger(max)) return
-    const clamp = (n: number) => Math.min(max, Math.max(min, n))
-    setGrinder({ minClicks: min, maxClicks: max, base: { v60: clamp(g.base.v60), aeropress: clamp(g.base.aeropress), espresso: clamp(g.base.espresso) } })
-  }
+  const grinder = setup.grinder ?? kUltraSetup()
 
   const commitAltitude = () => {
     const a = parseNumber(altitudeText)
@@ -125,94 +91,29 @@ export function SetupScreen() {
         </p>
       </header>
 
+      {/* P-17 (D-39): único molino, 1Zpresso K-Ultra. Los clics base por configuración están en Mi equipo. */}
       <Section title="Molino">
-        <SegmentedControl
-          aria-label="Molino"
-          options={[
-            { value: 'preset', label: 'LEBURRY' },
-            { value: 'otro', label: 'Otro' },
-            { value: 'ninguno', label: 'Sin molino' },
-          ]}
-          value={mode}
-          onChange={(v) => setMode(v as GrinderMode)}
-        />
-
-        {mode === 'ninguno' ? (
-          <p className="t-body text-fg-2">Las recetas muestran la molienda como descripción (“media-fina”), sin clicks.</p>
-        ) : null}
-
-        {g && mode === 'preset' ? (
-          <p className="t-body text-fg-2">
-            <span className="num">{g.maxClicks}</span> posiciones; la <span className="num">1</span> es la más fina. Un ajuste de
-            la receta mueve <span className="num">{g.clicksPerStep}</span> posiciones.
+        <div className="flex flex-col gap-1">
+          <p className="t-body text-fg">{K_ULTRA.name}</p>
+          <p className="t-caption text-fg-3">
+            <span className="num">1</span> clic = <span className="num">{K_ULTRA.micronsPerClick}</span> µm ·{' '}
+            <span className="num">{K_ULTRA.clicksPerTurn}</span> clics por vuelta. Bloom muestra vuelta.número.clic (
+            <span className="num">0.7.3</span> = <span className="num">73</span> clics).
           </p>
-        ) : null}
-
-        {g && mode === 'otro' ? (
-          <div className="flex flex-col gap-3">
-            <TextField label="Nombre del molino" value={g.name} onChange={(e) => setGrinder({ name: e.target.value || 'Mi molino' })} />
-            <div className="grid grid-cols-2 gap-3">
-              <TextField label="Más fina" numeric value={rangeText.min} onChange={(e) => setRangeText((r) => ({ ...r, min: e.target.value }))} onBlur={commitRange} />
-              <TextField label="Más gruesa" numeric value={rangeText.max} onChange={(e) => setRangeText((r) => ({ ...r, max: e.target.value }))} onBlur={commitRange} />
-            </div>
-            <div className="flex items-center justify-between gap-4">
-              <p className="t-body text-fg-2">Clicks por ajuste</p>
-              <Stepper aria-label="Clicks por ajuste" value={g.clicksPerStep} min={1} max={5} onChange={(v) => setGrinder({ clicksPerStep: v })} />
-            </div>
+        </div>
+        <div className="flex items-center justify-between gap-4 border-b border-line py-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="t-body text-fg">Ajuste del cero</p>
+            <p className="t-caption text-fg-3">Si recalibras tu K-Ultra, cuántos clics se movió el cero. De fábrica: 0.</p>
           </div>
-        ) : null}
-
-        {g ? (
-          <div className="flex flex-col">
-            <p className="t-caption text-fg-3">Punto de partida por método. Calíbralo con tu primera taza.</p>
-            {METHODS.map((m) => {
-              const range = preset?.ranges[m]
-              return (
-                <div key={m} className="flex items-center justify-between gap-4 border-b border-line py-3">
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <p className="t-body text-fg">{METHOD_LABEL[m]}</p>
-                    {range ? (
-                      <p className="t-caption flex flex-wrap items-center gap-2 text-fg-3">
-                        Fabricante: <span className="num">{range.min}–{range.max}</span>
-                        {range.status === 'inferido' ? <TrustBadge status="inferido" inline /> : null}
-                      </p>
-                    ) : null}
-                  </div>
-                  <Stepper
-                    aria-label={`Clicks para ${METHOD_LABEL[m]}`}
-                    value={g.base[m]}
-                    min={g.minClicks}
-                    max={g.maxClicks}
-                    onChange={(v) => setGrinder({ base: { ...g.base, [m]: v } })}
-                  />
-                </div>
-              )
-            })}
-            {/* Sifón (P-15c): sin rango del fabricante; el punto de partida lo pones tú */}
-            <div className="flex items-center justify-between gap-4 border-b border-line py-3">
-              <div className="flex min-w-0 flex-col gap-1">
-                <p className="t-body text-fg">{METHOD_LABEL.sifon}</p>
-                {g.base.sifon === undefined ? <p className="t-caption text-fg-3">Sin calibrar: la receta muestra la molienda como descripción.</p> : null}
-              </div>
-              {g.base.sifon === undefined ? (
-                <Button variant="secondary" size="md" onClick={() => setGrinder({ base: { ...g.base, sifon: g.base.v60 } })}>
-                  Calibrar
-                </Button>
-              ) : (
-                <Stepper
-                  aria-label={`Clicks para ${METHOD_LABEL.sifon}`}
-                  value={g.base.sifon}
-                  min={g.minClicks}
-                  max={g.maxClicks}
-                  onChange={(v) => setGrinder({ base: { ...g.base, sifon: v } })}
-                />
-              )}
-            </div>
-            {g.base.sifon !== undefined && g.base.sifon === g.base.v60 ? (
-              <p className="t-caption text-fg-3">Sifón parte de tu punto de V60; ajústalo con tu primera taza.</p>
-            ) : null}
-          </div>
-        ) : null}
+          <Stepper
+            aria-label="Ajuste del cero del K-Ultra"
+            value={grinder.offsetZero}
+            min={-50}
+            max={50}
+            onChange={(v) => void commit({ ...setup, grinder: { ...grinder, offsetZero: v } })}
+          />
+        </div>
       </Section>
 
       <MyGearSection setup={setup} onSetup={(next) => void commit(next)} onSaved={() => setStatus('Guardado')} />

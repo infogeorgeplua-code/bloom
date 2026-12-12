@@ -5,7 +5,8 @@
  */
 import type { Transaction } from 'dexie'
 import { RecipeVersion } from '@/lib/schemas/recipe-seed'
-import { SetupRecord } from '@/lib/schemas/coffee'
+import { SetupRecord, migrateSetupValue } from '@/lib/schemas/coffee'
+import { normalizeGrinder } from '@/features/recipes/grinders'
 import { getHapticsEnabled, type BloomDB } from '@/lib/offline-db'
 import { getSetup } from '@/lib/library-db'
 import {
@@ -262,7 +263,7 @@ export async function pullAll(db: BloomDB, fetchTable: FetchTable): Promise<numb
   await withoutTracking(async () => {
     const profile = parse(ProfileRow, profiles ?? [])[0]
     if (profile && !dirty.has('profiles:me')) {
-      const setup = SetupRecord.safeParse(profile.setup)
+      const setup = SetupRecord.safeParse(migrateSetupValue(profile.setup, normalizeGrinder))
       if (setup.success) await db.meta.put({ key: 'setup', value: setup.data })
       await db.meta.put({ key: 'haptics', value: profile.haptics })
     }

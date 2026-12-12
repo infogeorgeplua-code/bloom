@@ -8,15 +8,17 @@ import {
   proposeAdjustment,
   reasonFor,
   type AdjustContext,
+  type GrindStep,
   type AdjustVersion,
   type EvaluatedBrew,
 } from '@/features/evaluation/brew-adjust'
-import { baseRecipe } from '@/features/recipes/recipe-engine'
-import type { GrinderSetup } from '@/lib/schemas/coffee'
+import { baseRecipe } from '@/features/recipes/recipe-engine.legacy'
 import type { AdjustMeta, RatingLevel, Symptom } from '@/lib/schemas/evaluation'
 import { RecipeParams, type Method } from '@/lib/schemas/recipe-seed'
 
-const GRINDER: GrinderSetup = { presetId: 'test', name: 'Test', minClicks: 1, maxClicks: 38, clicksPerStep: 2, base: { v60: 18, aeropress: 14, espresso: 8 } }
+// Molino de prueba: la lógica es genérica (el K-Ultra real da 3 clics por paso, ver evaluation-db.test)
+const GRINDER: GrindStep = { minClicks: 1, maxClicks: 38, clicksPerStep: 2 }
+const START_CLICKS: Record<Method, number> = { v60: 18, aeropress: 14, espresso: 8, sifon: 18 }
 const ctxFor = (method: Method, over: Partial<AdjustContext> = {}): AdjustContext => ({ method, grinder: GRINDER, prepAltitudeM: null, ...over })
 const TODAY = '2026-11-04'
 
@@ -35,7 +37,7 @@ function version(over: Partial<AdjustVersion> & { method?: Method } = {}): Adjus
     coffeeId: 'c1',
     createdAtEpochMs: clock++,
     ...over,
-    params: { ...base.params, grind: { ...base.params.grind, clicks: GRINDER.base[method] ?? null }, ...over.params },
+    params: { ...base.params, grind: { ...base.params.grind, clicks: START_CLICKS[method] }, ...over.params },
   }
 }
 let n = 0

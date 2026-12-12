@@ -18,7 +18,7 @@
 
 // Imports ajustados al código real (Method del esquema, Evidence de P-14.1); la lógica no cambia.
 import type { Method } from '@/lib/schemas/recipe-seed'
-import type { Evidence } from '@/features/recipes/engine-tables'
+import type { Evidence } from '@/lib/recipe-math'
 export type { Method, Evidence }
 
 // ─── Agua: fuentes y mezclas ───────────────────────────────────────────────────────────────────

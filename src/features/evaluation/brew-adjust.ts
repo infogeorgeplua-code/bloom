@@ -2,9 +2,8 @@
  * Motor de ajuste determinista (fase 4, SDD §5.4, product §10.3): reglas R1–R8.
  * Puro: recibe versiones y brews evaluados, devuelve qué proponer. Sin LLM y sin I/O.
  */
-import { clampTempC } from '@/features/recipes/engine-tables'
-import { roastWindow, roundWater, scaleTargets } from '@/features/recipes/recipe-engine'
-import type { GrinderSetup } from '@/lib/schemas/coffee'
+import { roundClicks } from '@/lib/recipe-engine'
+import { clampTempC, daysSinceRoast, roundWater, scaleTargets } from '@/lib/recipe-math'
 import type { AdjustChange, AdjustMeta, AdjustVariable, RatingLevel, Symptom } from '@/lib/schemas/evaluation'
 import type { Method, RecipeParams, RecipeVersion } from '@/lib/schemas/recipe-seed'
 import {
@@ -30,9 +29,21 @@ export interface EvaluatedBrew {
   finishedAtEpochMs: number
 }
 
+/** Molino para el ajuste: clics por paso de la brújula y límites. null = sin molino (descriptor). */
+export interface GrindStep {
+  clicksPerStep: number
+  minClicks: number
+  maxClicks: number
+  /**
+   * Medio paso que no da clics enteros: true = redondear alejándose de cero (regla 4 del motor v2;
+   * el K-Ultra mueve de a 1 clic); false/ausente = no existe en este molino → candidata 2.
+   */
+  roundHalf?: boolean
+}
+
 export interface AdjustContext {
   method: Method
-  grinder: GrinderSetup | null
+  grinder: GrindStep | null
   /** Altitud donde preparas: techo de ebullición (P-14.1) */
   prepAltitudeM: number | null
 }
@@ -97,8 +108,9 @@ export function materialize(c: Candidate, half: boolean, params: RecipeParams, c
       const g = ctx.grinder
       const clicks = params.grind.clicks
       if (!g || clicks === null) return null
-      const positions = c.delta * k * g.clicksPerStep
-      if (!Number.isInteger(positions)) return null // medio paso imposible en este molino → candidata 2
+      const raw = c.delta * k * g.clicksPerStep
+      const positions = Number.isInteger(raw) ? raw : g.roundHalf ? roundClicks(raw) : null
+      if (positions === null) return null // medio paso imposible en este molino → candidata 2
       const after = clicks + positions
       if (after < g.minClicks || after > g.maxClicks) return null
       return { variable: 'grindClicks', before: clicks, after, stepId: null }
@@ -204,7 +216,7 @@ export function proposeAdjustment(args: {
   if (current.status === 'locked') {
     const prev = previousOf(latest, history)
     if (r <= 3 && prev && prev.rating <= 3) {
-      const days = args.roastDateISO ? roastWindow(args.roastDateISO, args.todayISO, ctx.method).days : null
+      const days = args.roastDateISO ? daysSinceRoast(args.roastDateISO, args.todayISO) : null
       return { kind: 'unlock_suggestion', versionId: current.id, daysSinceRoast: days }
     }
     return { kind: 'keep', hint: null }

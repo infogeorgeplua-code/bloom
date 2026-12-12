@@ -75,7 +75,7 @@ eq(gearLines(st, noMelo, cat).find((l) => l.catalogId === 'melodrip')!.message, 
 eq(gearLines(st, gear, cat).find((l) => l.catalogId === 'filtro-aesir')!.state, 'tienes', 'Aesir: lo tienes')
 eq(gearLines(st, { ...gear, has: [] }, cat).find((l) => l.catalogId === 'filtro-aesir')!.message, '¿Lo tienes? Márcalo en Mi equipo.', 'sin dato pregunta')
 ok(gearLines(st, gear, cat).find((l) => l.catalogId === 'melodrip')!.whatItDoes!.includes('agitación'), 'qué hace el Melodrip (con fuente)')
-eq(grinderNote(st, gear), 'Ajusta a tu Leburry. Referencia del autor: Comandante C40 Mk4 · Red Clix: 58 clicks (870 µm).', 'AeroPress no está en la tarjeta: no convierte')
+eq(grinderNote(st, gear), 'Ajusta a tu 1Zpresso K-Ultra. Referencia del autor: Comandante C40 Mk4 · Red Clix: 58 clicks (870 µm).', 'AeroPress sin rango en K-Ultra: no convierte (P-17)')
 eq(grinderNote(st, { ...gear, grinder: null }), 'Referencia del autor: Comandante C40 Mk4 · Red Clix: 58 clicks (870 µm).', 'sin molino declarado')
 eq(grinderNote(st, { ...gear, grinder: { label: 'C40', model: 'comandante c40 mk4 · red clix' } }), 'Mismo molino del autor: 58 clicks (870 µm).', 'mismo molino')
 
@@ -85,12 +85,12 @@ eq(gearLines(latestVersion(merged.recipes, 'simpo-brew')!, gear, cat).map((l) =>
 const k46 = latestVersion(merged.recipes, 'kasuya-46')!
 eq(gearStateFor('v60-ceramico', gear, cat), 'variante', 'variante sigue funcionando')
 eq(gearLines(k46, gear, cat)[0].state, 'tienes', 'Kasuya 4:6: V60, lo tienes')
-eq(grinderNote(k46, gear), 'En tu Leburry: rango Prensa francesa 21–28 (tabla del fabricante). Referencia del autor: Gruesa (como prensa francesa). El autor no publica molino ni clicks.', 'Kasuya 4:6 → rango prensa')
-const simpo = latestVersion(merged.recipes, 'simpo-brew')!; (simpo.params as any).grind = { clicks: 15 }
-eq(clicksOutOfRange(simpo, gear), null, 'Simpo 15 dentro de pour over 11–20')
-const besp = latestVersion(merged.recipes, 'base-espresso')!; (besp.params as any).grind = { clicks: 8 }
-eq(clicksOutOfRange(besp, gear), '8 clicks está fuera del rango Espresso de tu Leburry (0–5).', 'base espresso 8 fuera de rango')
-eq(grinderNote(latestVersion(merged.recipes, 'kasuya-multipour')!, gear)!.startsWith('Ajusta a tu Leburry'), true, 'Multi-Pour sin categoría: no inventa rango')
+eq(grinderNote(k46, gear), 'Ajusta a tu 1Zpresso K-Ultra. Referencia del autor: Gruesa (como prensa francesa). El autor no publica molino ni clicks.', 'Kasuya 4:6 (prensa): sin rango K-Ultra, no inventa (P-17)')
+const simpo = latestVersion(merged.recipes, 'simpo-brew')!; (simpo.params as any).grind = { clicks: 73 }
+eq(clicksOutOfRange(simpo, gear), null, '73 clics dentro de V60 con papel 53–92 (K-Ultra, P-17)')
+const besp = { ...latestVersion(merged.recipes, 'simpo-brew')!, params: { ...latestVersion(merged.recipes, 'simpo-brew')!.params } }; (besp.params as any).grind = { clicks: 15 }
+eq(clicksOutOfRange(besp, gear), '15 clicks está fuera del rango V60 con papel de tu 1Zpresso K-Ultra (53–92).', 'clics de otro molino fuera de rango (P-17)')
+eq(grinderNote(latestVersion(merged.recipes, 'kasuya-multipour')!, gear)!.startsWith('Ajusta a tu 1Zpresso K-Ultra'), true, 'Multi-Pour sin categoría: no inventa rango')
 eq(gearLines(latestVersion(merged.recipes, 'sifon-bluebottle')!, gear, cat).find((l) => l.catalogId === 'termometro')!.state, 'no_tienes', 'sin termómetro: avisa')
 eq(headlineText(latestVersion(merged.recipes, 'wac-2025-nemo-pop')!, cat), 'Esta receta usa AeroPress Flow Control Cap y Tamiz de café.', 'Némo: aviso')
 eq(headlineText(latestVersion(merged.recipes, 'wac-2023-tay-wipvasutt')!, cat), 'Esta receta usa Palillo chino.', 'Tay: aviso')

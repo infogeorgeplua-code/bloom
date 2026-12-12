@@ -1,5 +1,5 @@
 # Bloom — Log de decisiones (ADR)
-> v1.3 · 4 dic 2026 (D-26…D-29 de la spec P-16) · v1.2 · 29 nov 2026 (D-18…D-25 de la spec P-15) · Fuente de verdad cuando dos documentos se contradicen.
+> v1.4 · 12 dic 2026 (D-30…D-39 de la spec P-17) · v1.3 · 4 dic 2026 (D-26…D-29 de la spec P-16) · v1.2 · 29 nov 2026 (D-18…D-25 de la spec P-15) · Fuente de verdad cuando dos documentos se contradicen.
 > Orden de precedencia: **este log → bloom_tech_architecture.md v2.1 → bloom-design-system.md v1.2 (+ Figma `7:12` en lo visual) → bloom_product.md v0.5**.
 > Cada decisión: contexto · decisión · por qué · consecuencias. Si Claude Code encuentra una contradicción nueva, la agrega aquí como `PENDIENTE` y no la resuelve solo.
 
@@ -38,6 +38,16 @@
 | D-27 | Implementos desde el inicio y en todo Brew Mode | Aviso arriba, sección Implementos, "Ten a mano" y chip por paso; pasos `post` | ✅ Cerrada (P-16) |
 | D-28 | Café del autor, sin inferencias | Solo lo que dice la fuente; sin fuente, la sección no aparece | ✅ Cerrada (P-16) |
 | D-29 | Campeones de AeroPress jugables | Stanica, Némo Pop, Tay Wipvasutt, Jibbi Little y van Bunnik en el seed v2.2 | ✅ Cerrada (P-16) |
+| D-30 | Café primero | Hacer café = Café → Perfil → Configuración → Receta → Brew Mode → Cata | ✅ George (P-17) · pantallas en el bloque B |
+| D-31 | Motor de recetas v2 | `bloom-motor-de-recetas.md` v1.0 reemplaza a P-14.1 §11; reglas con evidencia y sello de confianza | ✅ George (P-17) · motor y datos en el bloque A |
+| D-32 | Configuración = cafetera + filtro | Clics base por configuración; sin dato propio = provisional | ✅ George (P-17) · bloque A |
+| D-33 | Seis perfiles, una palanca | El perfil nunca toca temperatura ni molienda | ✅ George (P-17) · motor en el bloque A |
+| D-34 | Recomendación de configuración | ⭐ de este café → perfil → última usada → resto | ✅ George (P-17) · motor en el bloque A |
+| D-35 | Receta calculada como punto de partida | R0 = historial + configuración + perfil; autores en "Otras recetas" | ✅ George (P-17) · bloque B |
+| D-36 | Cata en 3 temperaturas | Un diagnóstico en ≥ 2 momentos cambia la receta; en uno, pista | ✅ George (P-17) · bloque C |
+| D-37 | Agua | Splendor 65 % + Acqua Panna 35 % por defecto; Tesalia sale de los selectores | ✅ George (P-17) · bloque C |
+| D-38 | Método primero y bloqueo sin palanca | Flujo secundario "Elegir método primero"; perfil sin palanca se bloquea | ✅ George (P-17) · bloque B |
+| D-39 | Equipo final | Molino único 1Zpresso K-Ultra (el anterior sale de la app), 8 configuraciones, Melodrip y Bookoo | ✅ George (P-17) · bloque A |
 
 ---
 
@@ -280,6 +290,64 @@ Aviso en vista previa y Ver receta ("Esta receta usa Melodrip"), sección Implem
 
 Stanica 2024, Némo Pop 2025, Tay Wipvasutt 2023, Jibbi Little 2022 y van Bunnik 2019 (adaptación) entran al seed como recetas `campeon`, con implementos y café del autor. Tiempos no publicados = convención declarada en `assumptions`.
 
+## D-30 · Café primero (P-17, 12 dic 2026)
+
+Hacer café = Café → Perfil → Configuración → Receta → Brew Mode → Cata. El café puede venir del stock o describirse sin registrarlo (tueste obligatorio; proceso, variedad, altura y días opcionales).
+
+## D-31 · Motor de recetas v2
+
+`bloom-motor-de-recetas.md` v1.0 reemplaza a P-14.1 §11: el tueste fija la temperatura; proceso, altura o variedad y frescura suman deltas con topes de ±4 °C y ±6 clics. Cada regla lleva su evidencia y la receta muestra un sello (base sólida, base media, experimental). Lo que el usuario declara de su café es observado por él; D-28 sigue aplicando al café del autor de una receta. Código: `src/lib/recipe-engine.ts`, copia exacta de `docs/recipe-engine.P-17.ts` (un test lo verifica byte a byte). El motor P-14.1 queda en cuarentena (`*.legacy.ts`) solo para la pantalla vieja de Hacer café hasta el bloque B, y se borra en el bloque D (P-74).
+
+## D-32 · Configuración = cafetera + filtro
+
+Clics base por configuración. Los datos sin fuente propia (AeroPress con papel, V60 con papel) se marcan provisionales hasta calibrar.
+
+## D-33 · Seis perfiles, una palanca
+
+Equilibrio y redondez (fusionados), Claridad y ligereza, Dulzor, Floral o frutal, Cuerpo, Intensidad. El perfil nunca toca temperatura ni molienda: mueve la ratio, el reparto 4:6 o la 2.ª fase del Switch, o solo cambia la configuración recomendada.
+
+## D-34 · Recomendación de configuración
+
+Orden: versión ⭐ de este café → preferencia del perfil (con fuente) → última usada → resto de tu equipo. Muestra 2 y deja elegir cualquiera.
+
+## D-35 · Receta calculada como punto de partida
+
+R0: historial de este café + configuración + perfil → receta del motor v2. Las recetas de autor y de campeón van en "Otras recetas", tal cual.
+
+## D-36 · Cata en 3 temperaturas
+
+Caliente (62–70 °C), tibio (52–60 °C), al enfriarse (40–48 °C). Un diagnóstico en ≥ 2 momentos genera un cambio; en uno solo, una pista. Diagnósticos opuestos no cambian nada y preguntan.
+
+## D-37 · Agua
+
+Predeterminada: Splendor 65 % + Acqua Panna 35 %. Alternativas: Splendor 90/10, Dasani + Panna (46/54 y 54/46), Splendor + concentrado de Epsom (952/48, pendiente). Tesalia se retira de los selectores. El agua no mueve parámetros; se guarda en cada taza y cuenta como el cambio de esa taza.
+
+## D-38 · Método primero y bloqueo sin palanca
+
+El flujo principal es café → perfil → configuración. Hay un flujo secundario "Elegir método primero" que lleva a la misma receta. Un perfil sin palanca en una configuración se bloquea (Floral o frutal fuera de V60; Cuerpo con papel) y Bloom sugiere configuraciones que sí sirven.
+
+## D-39 · Equipo final (12 dic 2026)
+
+Molino único: 1Zpresso K-Ultra; el molino anterior sale de toda la app (George, 12 dic). Configuraciones: V60 papel, V60 Able Kone, V60 cerámico papel, Switch papel, AeroPress papel, AeroPress disco, AeroPress Go papel, Sifón tela. Melodrip y Bookoo Themis Ultra se mantienen.
+
+Consecuencias en el bloque A:
+- Setup guarda `grinder = { presetId: 'k-ultra', name, offsetZero }`. Cualquier molino guardado antes se lee como K-Ultra con cero 0; los clics viejos **no se convierten**.
+- Rangos del K-Ultra en Mi equipo: los de `bloom-motor-de-recetas.md` §3.1, en clics desde el cero de fábrica. El aprendizaje de la fase 4 mueve 3 clics por paso dentro de 43–126; el medio paso son 2 clics (regla 4 del motor: ,5 se redondea alejándose de cero).
+- Las recetas seed que traían clics del molino anterior (Simpo Brew, bases V60, AeroPress y Espresso) muestran el descriptor del autor sin número (P-71). El JSON del seed no cambia: lo hace la capa `seed-copy.ts` (v4).
+- Mi equipo: las 8 configuraciones con su interruptor y sus clics base, y la Bookoo. Se guardan en `meta.brewKit`, solo en el teléfono (como P-58).
+
+## Choques de P-17 con el código (resueltos por George, 12 dic 2026)
+
+| # | Choque | Decisión |
+|---|---|---|
+| 1 | Falta `bloom-motor-de-recetas.md` | George lo compartió; el `.ts` manda donde el texto no alcanza |
+| 2 | Dos motores a la vez | Un solo motor vigente (v2). Lo que no es del motor (ebullición local, `clampTempC`, `roundWater`, frescura) vive en `src/lib/recipe-math.ts` sin duplicados; la frescura sale de `freshnessRow` del motor. El P-14.1 queda en `*.legacy.ts` solo para la pantalla vieja hasta el bloque B |
+| 3 | Nombre del test viejo | `tests/unit/recipe-engine.legacy.test.ts`; `recipe-engine.test.ts` corre los 212 chequeos de `check.P-17.ts` |
+| 4a | Variedad: texto libre vs 11 opciones del motor | **Campo nuevo** `varietyId` (11 opciones + "No sé"); el texto queda como nota. La migración lo llena desde el texto solo si nombra exactamente una variedad |
+| 4b | Proceso "Otro" no existe en el motor | **"Otro" = sin dato** (`null`), que en pantalla se llama **"Sin registro"** (George, 12 dic). Entran los 5 procesos nuevos y el tueste "Ligero (muy claro)" |
+| 5 | Migración de Supabase | Se prueba en local con `test:cloud`; al Supabase real solo con respaldo y OK de George (P-75) |
+| 6 | Molino | K-Ultra para todo (D-39) |
+
 ---
 
 ## PENDIENTES (necesitan aprobación de George)
@@ -346,7 +414,7 @@ Los pendientes P-09 a P-16 venían del log v1.0 (antes numerados P-01 a P-08, ha
 | P-36 | **Preparación en un paso y propósitos** | En V60 la preparación es un solo paso (Simpo Brew unía 2), con los mismos textos y números, una línea por acción. Cada paso con tiempo de las 9 recetas tiene un propósito que explica el porqué, sin prometer sabor; los efectos que vienen de un autor se citan como suyos ("según Kasuya"). Vive en la capa `seed-copy.ts` (v2), que también llega a las copias por café; el JSON del seed no cambia | ✅ George · revisa los textos |
 | P-37 | **"¿Qué receta preparas?"** | Rediseño de George: "Recomendado:" con la receta y "Otras recetas" en la misma fila; debajo, los objetivos | ✅ George |
 | P-38 | **Mezclas de agua editables** (P-15c ítem 15) | En Setup → Agua se edita el % de la base de cada mezcla (Tesalia es el resto) y los gramos del plan de agua por método. Crear mezclas con otras aguas queda para cuando haya más fuentes en el seed | Parcial |
-| P-39 | **Molino para sifón** | El LEBURRY no publica rango de sifón. "Calibrar" en Setup parte de tu punto de V60 y lo dice en pantalla; no es un dato del fabricante | ✅ Por defecto |
+| ~~P-39~~ | **Molino para sifón** (obsoleto por D-39: el K-Ultra tiene rango de sifón) | El LEBURRY no publica rango de sifón. "Calibrar" en Setup parte de tu punto de V60 y lo dice en pantalla; no es un dato del fabricante | ✅ Por defecto |
 | P-42 | **Menos ruido antes de preparar** (George, 1 dic) | La meta ya no va como titular: en la vista previa cierra la tabla de pasos ("Tiempo total · antes de 2:00") y en Hacer café es una fila de la tabla ("Tiempo total máximo"). La card de agua lleva el rótulo y el total en una fila. El primer paso de preparación muestra todo en tabla (agua a calentar, reparto de la mezcla, temperatura, café, molienda) y debajo las acciones, una por fila; en Simpo Brew el texto quedó solo con acciones (los números salen de params, iguales al seed). En "Quedó bien" se agregó "Sin modificaciones", que guarda la taza sin ajuste | ✅ George |
 | P-43 | **Versiones sin fin y ajustes que se repiten** (George, 1 dic) | Ver § "P-43 · propuesta" abajo. Toca product §10.3 y el criterio de "listo" de la fase 4 (V1 → V2 revertida → V3 ⭐) | Abierto: espera tu OK |
 | P-41 | **"Sirve en 3 tiempos" más simple** (George, 1 dic) | La pantalla muestra solo: aroma ("Huele ahora, apenas sirves."), y en cada tiempo los ml, "Ideal para tomar: ~X °C", la temperatura estimada de jarra y taza, la cuenta regresiva y "Servido". Se quitaron los porqués (World Brewers Cup, UC Davis), "Observa:" y las notas (Newton, taza caliente, café estimado, lo que queda en la jarra). `servingPlan()` sigue igual: solo cambia lo que se muestra | ✅ George |
@@ -364,13 +432,13 @@ P-44…P-50 son los PENDIENTES de la spec P-16 §5 (allá P-28…P-34, renumerad
 | P-47 | Multi-Pour: "a 96 °C no para tuestes oscuros" sin fuente identificada (P-31 de P-16) | No se muestra (D-28): `coffeeFitView()` devuelve null | Abierto |
 | P-48 | Figma no tiene frames para el aviso inicial, Implementos, Café del autor, el chip de paso ni Mi equipo (P-32 de P-16) | Compuestos con Banner, TrustBadge, SegmentedControl, TextField y filas de tabla, con `TODO(ds-pendiente): P-48`. El chip de paso usa el aspecto de `Chip` en solo lectura (no es un botón) | Abierto |
 | ~~P-49~~ | Equipo de George (P-33 de P-16) | `userGearDefaults` del delta: es lo que ve Mi equipo sin guardar nada | ✅ Cerrado (George, 4 dic) |
-| P-50 | Base Espresso pide 8 clicks; en el Leburry eso es rango Moka (6–10), no Espresso (0–5) (P-34 de P-16) | Ver receta muestra el aviso; no cambia el número. Tu calibración en la máquina decide | Abierto |
+| ~~P-50~~ | (Obsoleto por D-39: la base Espresso ya no muestra clicks) Base Espresso pide 8 clicks; en el Leburry eso es rango Moka (6–10), no Espresso (0–5) (P-34 de P-16) | Ver receta muestra el aviso; no cambia el número. Tu calibración en la máquina decide | Abierto |
 | P-51 | **Numeración.** P-16 §5 usa P-28…P-34, que ya existían aquí (P-28…P-43) | Entran como P-44…P-50, en el mismo orden y citando su número original. D-26…D-29 tal cual | ✅ Por defecto |
 | P-52 | **Falso positivo de `validateRecipe()`.** El paso `aero-prep` de la base AeroPress dice "más fino que V60" (compara la molienda) y la validación lo lee como un Hario V60 que falta | `scripts/seed-known-issues.ts` lo salta con el mensaje exacto; el test sobre el seed real falla si aparece otro issue o si el texto cambia. Opciones: (a) dejarlo así, (b) cambiar el texto del seed, (c) que la validación ignore comparaciones. Recomiendo (a) | Abierto |
 | P-53 | **Vigente y URLs @1.** `recommendedRecipe`, `systemRecipe` y "Otras recetas" tomaban la primera versión del seed; `/brew-mode/simpo-brew@1` abría la @1, sin implementos | Todo usa la vigente (`latestVersion`). Una URL @1 abre la vigente (mismos params) y un brew a medias de una @1 se retoma en ella. Las @1 siguen en el seed y en Dexie para los brews que las usan. `_meta.version` pasa de "3" a "2.2" (lo fija `applyDelta`; solo se compara por igualdad, así que el teléfono recarga las recetas una vez) | ✅ Por defecto |
 | P-54 | **Copias por café y versiones ajustadas no traen implementos** (copian solo params, choque J de P-15) | `equipmentFor()` sigue `parentVersionId` hasta la seed y usa la vigente. Una V1 del motor usa los implementos de la base del sistema del método, sin café del autor. Una receta tuya sin padre seed no muestra implementos | ✅ Por defecto |
 | P-55 | **"paleta" en la capa de textos.** `seed-copy.ts` (P-13/P-27) dice "Remueve el café con la paleta" en la base AeroPress y su @2 no trae `paleta` | La validación corre sobre el JSON crudo (0 issues). No hay chip de paleta en la base AeroPress. Tú decides: agregar la paleta a su equipo o cambiar el texto | Abierto |
-| P-56 | **Dos datos del mismo molino.** El preset `LEBURRY_38` del motor (espresso 1–5, V60 10–20, AeroPress 8–14 *inferido*) no coincide con la tarjeta del fabricante (0–5 / 6–10 / 11–20 / 21–28 / 29–38) | Mi equipo y `grinderNote()` usan la tarjeta; el motor no cambia. Recomiendo alinear el preset a la tarjeta: espresso 0–5 y V60 11–20 | Abierto |
+| ~~P-56~~ | (Obsoleto por D-39) **Dos datos del mismo molino.** El preset `LEBURRY_38` del motor (espresso 1–5, V60 10–20, AeroPress 8–14 *inferido*) no coincide con la tarjeta del fabricante (0–5 / 6–10 / 11–20 / 21–28 / 29–38) | Mi equipo y `grinderNote()` usan la tarjeta; el motor no cambia. Recomiendo alinear el preset a la tarjeta: espresso 0–5 y V60 11–20 | Abierto |
 | P-57 | **Termómetro duplicado.** Setup › Servicio tiene "Tengo termómetro" (P-15b) y Mi equipo trae `termometro` | Una sola verdad: el ítem de Mi equipo lee y escribe `setup.thermometer`. El filtro del sifón (`setup.siphon.filter`) queda aparte. Nota del delta: "sin termómetro, pero puede medir la temperatura" | ✅ Por defecto |
 | P-58 | **Mi equipo no se sincroniza.** Va en `meta.userGear`, solo en el teléfono (P-40 dice que el Setup sí se sincroniza) | Queda local. Sincronizarlo con `profiles.setup` necesita tu OK | Abierto |
 | P-59 | **Servir en 3 tiempos con dilución.** `planFor` estimaba la bebida con `waterG` (100 g) y la taza real es la del bypass (130–170 g) | Si hay `bypass`, la bebida es el punto medio de `bypass.targetTotalG` (dato del seed) y sigue marcada como estimada. Si pesas la jarra, manda la báscula. `servingPlan()` no cambia | ✅ Por defecto |
@@ -379,6 +447,29 @@ P-44…P-50 son los PENDIENTES de la spec P-16 §5 (allá P-28…P-34, renumerad
 | P-62 | **WAC 2021 · Tuomas Merikanto** está en el archivo de campeones pero no en el delta | En la v1.3 su fila queda con `equipment` y `coffee` en null y una nota. No se inventa | Abierto |
 | P-64 | **Las @2 del seed corren la numeración de tus versiones.** La @2 solo agrega implementos (mismos params), pero ocupa el número 2: en la base V60 el resumen dice "Usar V3 la próxima vez / Mantener V2" y el primer ajuste es V3. Choca con el criterio de "listo" de la fase 4 (V1 → V2 revertida → V3, product §10.3); el e2e `fase-4.spec.ts` falla por eso | Opciones: (a) aceptar la numeración (V2 → V3 → V4) y ajustar el e2e; (b) que la pantalla cuente desde la original (la seed vigente se ve como V1 y tus ajustes desde V2), sin tocar los datos. Recomendé (b). **George eligió (a) (4 dic):** la numeración sigue (en la base V60, V2 → V3 revertida → V4) y `fase-4.spec.ts` se ajustó a esos números; la lógica del motor no cambia | ✅ George |
 | P-63 | **Pasos de campeones AeroPress sin propósito.** El delta no trae `purpose` (la fuente no lo publica) y la regla de P-36 pedía uno en cada paso con tiempo | Brew Mode muestra solo Técnica y Después. El test de propósitos quedó para las recetas de P-15. Escribir propósitos necesita fuente y tu OK | Abierto |
+
+### P-17 · Café primero y motor v2 (12 dic 2026)
+
+P-65…P-71 son los PENDIENTES de la spec P-17 §11 (allá P-35…P-41; renumerados porque esos números ya existían aquí). P-72…P-79 son choques del bloque A con el código real; cada uno dice qué hace la app mientras tanto. Ningún número del motor, del agua ni del seed cambió.
+
+| # | Tema | Qué pasa / mientras tanto | Estado |
+|---|---|---|---|
+| P-65 | Calibrar el cero del K-Ultra | `offsetZero = 0`; se ajusta en Setup → Molino | Abierto |
+| P-66 | Able Kone: sin regla única en las fuentes (P-17 §5.1b) | Parte de tu 1.0.0 y ajusta por drenaje con `ableKoneGrindHint` | Abierto |
+| P-67 | Capacidad máxima de agua de tu AeroPress Go | Aviso en la receta | Abierto |
+| P-68 | Plantilla Switch (Kasuya híbrido) con tiempos y fuente | Solo parámetros, sin pasos con tiempo | Abierto |
+| P-69 | Figma: "Describe tu café", rejilla de 6 perfiles, tarjeta de configuración, sello de confianza, cata por momento | Componentes existentes + `TODO(ds-pendiente): P-69` | Abierto |
+| P-70 | Reemplazar filas INF con tus datos (Kopi Luwak, Gayo, nitrógeno, variedades nuevas, frescura > 15 días) | Se muestran como experimental | Abierto |
+| P-71 | Simpo Brew y recetas con clics del molino anterior: tu punto en K-Ultra | **Simpo (George, 12 dic: "sugerencia para molienda media en V60"):** 73 clicks = 0.7.3, los clics base del motor para V60 con papel, marcado "Sugerido en K-Ultra… provisional". Las bases V60 (media-fina), AeroPress y Espresso siguen con el descriptor sin número: no hay dato para su descriptor | Parcial · faltan las bases |
+| P-72 | **Textos del motor con ⭐ y 👁.** `recipe-engine.ts` es copia exacta y trae emojis en comentarios y en el motivo de la recomendación | `check:copy` exceptúa ese archivo. La pantalla del bloque B debe traducir ⭐ a ícono antes de mostrar el motivo | Abierto |
+| P-73 | **El aprendizaje no puede mover la molienda en las bases del seed.** Sin clics (P-71) la fase 4 solo prueba temperatura; tras "peor" propone volver sin otra variable. El e2e de la fase 4 queda V2 → V3 revertida → V2 ⭐; el V1 → V2 revertida → V3 con molienda lo cubre `evaluation-db.test.ts` con una receta del motor (73 → 71 clics) | Se resuelve con P-71. El texto "Ya probamos las dos variables" no es exacto cuando la molienda no estaba disponible | Abierto |
+| P-74 | **Motor P-14.1 en cuarentena.** Hacer café (objetivos), Home y la ficha del café todavía lo usan | Vive en `*.legacy.ts` hasta que el bloque B cambie la pantalla; se borra en el bloque D. Ahí "Ligero" se trata como "Claro" (+1 °C) | Por defecto |
+| P-75 | **Migración `20261212120000_p17_motor_v2.sql` sin aplicar.** El teléfono, tras su migración local, sube `variety_id`, procesos nuevos, "ligero" y "switch"; la base de producción todavía los rechaza | **No desplegar el bloque A antes de aplicarla.** Orden: respaldo en `supabase/backups/` → tu OK → aplicar → desplegar | Espera tu OK |
+| P-76 | **K-Ultra sin dato de espresso.** El motor no tiene configuración de espresso y `bloom-motor-de-recetas.md` no da rango | La base Espresso muestra el descriptor sin número; el motor viejo devuelve clicks `null` para espresso | Abierto |
+| P-77 | **"(tabla del fabricante)"** en la nota del molino de `recipe-equipment.ts` (copia exacta de P-16): con el K-Ultra los rangos vienen de la guía de bloom-motor §3.1, no de una tarjeta del fabricante | Sin cambio (archivo de copia exacta). Propuesta: "(rango de la guía)" | Abierto |
+| P-78 | **Mi equipo (configuraciones y Bookoo) no sincroniza** | En `meta.brewKit`, solo en el teléfono, como P-58 | Abierto |
+| P-80 | **V60 en K-Ultra: 73 o 75.** El motor usa 73 (centro del rango, provisional); el manual del K-Ultra que trajo George (`docs/k-ultra-manual.md`, slide 3) sugiere empezar en 7.5 (usuarios 7.0–8.5) | Simpo y Mi equipo usan 73 para que haya un solo número. Cambiar a 75 es tocar `BASE_CLICKS` del motor (copia exacta): necesita tu OK | Abierto |
+| P-79 | **Dos vocabularios de evidencia.** El motor v2 usa SCA/CAMP/FAB/TUYO/TOST/COM/INF; agua y servicio siguen con mecanica/medida/heuristica/hipotesis (`recipe-math.ts`) | Conviven hasta el bloque C (agua) | Abierto |
 
 ### P-43 · propuesta: una receta original y un solo ajuste tuyo (abierto, 1 dic 2026)
 
@@ -419,7 +510,7 @@ P-44…P-50 son los PENDIENTES de la spec P-16 §5 (allá P-28…P-34, renumerad
 | P-25 | **Inventario local adelantado a la fase 3.** Bolsas, gramos y alertas (D-09) viven en IndexedDB desde la fase 3: el tile Stock, los gramos de "Cafés recientes" y el descuento por brew funcionan sin backend. En la fase 5 el mismo modelo se sube a Supabase (`bags`, `stock_adjustments`, vista `bag_stock`) con la sync idempotente; no cambia la lógica. |
 | Fase 3 | Arranca en paralelo a los 7 días de uso de la fase 2 (que se cierra con su checklist). Las pantallas sin frame en Figma ("Tengo un café nuevo", Stock, perfil de café, Hacer café, Setup) las diseña Claude con componentes y patrones del DS. |
 | Home | El contenido de Figma 01 es demo: "Tu café habitual" lo elige el sistema (regla en SDD §5.9), nunca un nombre fijo. |
-| Molino | George usa un **LEBURRY** eléctrico de muelas cónicas, **38 posiciones** (1 = más fina). Rangos del fabricante (descripción del producto): espresso 1–5, moka 5–10, pour-over 10–20, prensa francesa 20–28, cold brew 28–38. AeroPress no aparece: se infiere entre moka y pour-over (8–14, `inferido`). [Ficha en Amazon](https://www.amazon.com/dp/B0D6QY9KFC) · [descripción con rangos](https://pacifiko.com/compras-en-linea/leburry-burr-coffee-grinder-portable-espresso-grinder-with-stainless-steel-conical-mill-for-travel-camping-cordless-rechargeable-electric-coffee-bean-grinders-with-38-adjustable-grind-settings-color-black&pid=ZDFiOGNhYm). |
+| Molino (reemplazado por D-39) | George usaba un **LEBURRY** eléctrico de muelas cónicas, **38 posiciones** (1 = más fina). Rangos del fabricante (descripción del producto): espresso 1–5, moka 5–10, pour-over 10–20, prensa francesa 20–28, cold brew 28–38. AeroPress no aparece: se infiere entre moka y pour-over (8–14, `inferido`). [Ficha en Amazon](https://www.amazon.com/dp/B0D6QY9KFC) · [descripción con rangos](https://pacifiko.com/compras-en-linea/leburry-burr-coffee-grinder-portable-espresso-grinder-with-stainless-steel-conical-mill-for-travel-camping-cordless-rechargeable-electric-coffee-bean-grinders-with-38-adjustable-grind-settings-color-black&pid=ZDFiOGNhYm). |
 | P-08 | El logo SVG se pide al final del proyecto; mientras tanto sigue el PNG recortado. |
 
 ### Resueltos por George (4–5 nov 2026, arranque de la fase 4)
@@ -503,4 +594,4 @@ Valores iniciales escritos por Claude a partir de la dirección y los límites d
 | Altitud donde preparas | el agua hierve a ≈ 100 − altitud/300 °C: la temperatura se limita a 1 °C bajo ese punto (física, no gusto) |
 | Variedad · perfil de agua | **sin efecto en V1**: no hay datos confiables para una tabla; se guardan para fases futuras |
 
-**Molienda:** con molino configurado, clicks = punto de partida del método (Setup) ± pasos del objetivo; en el LEBURRY 1 paso = 2 posiciones y el punto de partida es V60 15 · AeroPress 11 · espresso 3, acotado a 1–38. Sin molino, solo el descriptor ("media-fina, un poco más fina").
+**Molienda** (reemplazado por D-39: K-Ultra, 3 clics por paso, 43–126)**:** con molino configurado, clicks = punto de partida del método (Setup) ± pasos del objetivo; en el LEBURRY 1 paso = 2 posiciones y el punto de partida es V60 15 · AeroPress 11 · espresso 3, acotado a 1–38. Sin molino, solo el descriptor ("media-fina, un poco más fina").

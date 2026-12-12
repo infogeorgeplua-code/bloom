@@ -103,7 +103,7 @@ test('Hacer café › AeroPress: las 5 recetas de campeones en "Otras recetas" y
   for (const name of [/WAC 2019/, /WAC 2022/, /WAC 2023/, /WAC 2024/, /WAC 2025/]) await expect(page.getByRole('button', { name })).toBeVisible()
 })
 
-test('Ver receta de Kasuya 4:6: implementos, molino en tu Leburry y café del autor con fuente', async ({ page }) => {
+test('Ver receta de Kasuya 4:6: implementos, molino K-Ultra sin convertir clics y café del autor con fuente', async ({ page }) => {
   await page.goto('/hacer-cafe')
   await page.getByRole('button', { name: /Sin café registrado/ }).click()
   await page.getByRole('radio', { name: 'V60' }).click()
@@ -113,7 +113,7 @@ test('Ver receta de Kasuya 4:6: implementos, molino en tu Leburry y café del au
   await page.getByRole('button', { name: 'Ver receta' }).click()
 
   await expect(page.getByRole('heading', { name: 'Implementos' })).toBeVisible()
-  await expect(page.getByText(/En tu Leburry: rango Prensa francesa 21–28 \(tabla del fabricante\)/).first()).toBeVisible()
+  await expect(page.getByText(/Ajusta a tu 1Zpresso K-Ultra\. Referencia del autor: Gruesa/).first()).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Café del autor' })).toBeVisible()
   await expect(page.getByText(/El autor la preparó con: Panamá/)).toBeVisible()
   await expect(page.getByRole('list', { name: 'Fuentes' }).getByRole('link').first()).toHaveAttribute('href', /^https:\/\//)
@@ -132,7 +132,7 @@ test('Mi equipo: marcar que no tienes Melodrip cambia el aviso sin bloquear la r
   await page.goto('/setup')
   const mine = page.getByRole('region', { name: 'Mi equipo' })
   await expect(mine.getByRole('heading', { name: 'Accesorios' })).toBeVisible()
-  await expect(mine.getByText('Rangos del fabricante (clicks)')).toBeVisible()
+  await expect(mine.getByText('Rango por método, desde el cero de fábrica')).toBeVisible()
   await expect(mine.getByRole('tablist', { name: 'Melodrip' }).getByRole('tab', { name: 'Lo tengo', exact: true })).toHaveAttribute('aria-selected', 'true')
   // Termómetro: uno solo con Servicio (P-57)
   await expect(mine.getByRole('tablist', { name: 'Termómetro' }).getByRole('tab', { name: 'No lo tengo', exact: true })).toHaveAttribute('aria-selected', 'true')

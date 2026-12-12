@@ -2,8 +2,11 @@ import Dexie, { type Table } from 'dexie'
 import type { BrewServing } from '@/lib/schemas/serving'
 import type { Method, RecipeVersion } from '@/lib/schemas/recipe-seed'
 import type { BagRecord, CoffeeRecord, StockAdjustmentRecord } from '@/lib/schemas/coffee'
-import { LEGACY_RECIPE_IDS, LEGACY_SEED_IDS, SEED, SEED_LOAD_VERSION, seedRecipes } from '@/lib/recipes'
+import { LEGACY_RECIPE_IDS, LEGACY_SEED_IDS, SEED, SEED_LOAD_VERSION, USER_GEAR_DEFAULTS, seedRecipes } from '@/lib/recipes'
+import { migrateSetupValue, varietyIdFromText } from '@/lib/schemas/coffee'
+import { normalizeGrinder } from '@/features/recipes/grinders'
 import type { RecipeOrigin } from '@/lib/schemas/recipe-seed'
+import type { BrewP17Fields } from '@/lib/schemas/brew-p17'
 
 /** Brew en curso (SDD §3.4). Solo anclas: el tiempo se deriva, nunca se acumula. */
 export interface ActiveBrewRecord {
@@ -44,6 +47,14 @@ export interface BrewSessionRecord {
   waterBlendId?: string | null
   /** Lo servido en "Sirve en 3 tiempos" (P-15b); null si no se sirvió con la app */
   serving?: BrewServing | null
+  // P-17 (D-30…D-37): café declarado, configuración, perfil, reglas, sello y cata por momento.
+  // null en brews de antes de P-17 y en recetas de autor preparadas tal cual.
+  coffeeInput?: BrewP17Fields['coffeeInput']
+  configId?: string | null
+  profile?: BrewP17Fields['profile']
+  rules?: BrewP17Fields['rules']
+  confidence?: BrewP17Fields['confidence']
+  tasting?: BrewP17Fields['tasting']
 }
 
 /** Fuentes y mezclas de agua (spec P-15 §4): id con prefijo 'src:' o 'blend:' */
@@ -96,6 +107,11 @@ export class BloomDB extends Dexie {
     this.version(3)
       .stores({ recipes: 'id, recipeId, method, source, coffeeId, origin', water: 'id' })
       .upgrade(async (tx) => migrateToV3(tx))
+    // v4 (P-17, bloque A): BrewSession con café declarado, configuración, perfil, reglas, sello y cata;
+    // cafés con tuestes/procesos del motor v2 y variedad aparte; molino K-Ultra. No borra datos.
+    this.version(4)
+      .stores({ brewSessions: 'id, versionId, finishedAtEpochMs, syncState, coffeeId, bagId, configId' })
+      .upgrade(async (tx) => migrateToV4(tx))
   }
 }
 
@@ -138,6 +154,44 @@ export async function migrateToV3(tx: import('dexie').Transaction): Promise<void
   await meta.put({ key: 'schemaVersion', value: 3 })
 }
 
+/** Campos P-17 de una BrewSession: los brews de antes quedan en null (no se inventa nada). */
+const P17_BREW_FIELDS = ['coffeeInput', 'configId', 'profile', 'rules', 'confidence', 'tasting'] as const
+
+/**
+ * Migración v3 → v4 (P-17, choques 4 y 6 decididos por George el 12 dic). No borra ninguna fila:
+ * - brewSessions: los 6 campos P-17 en null (y waterBlendId en null si faltaba).
+ * - coffees: proceso "otro" → null ("Sin registro"); `varietyId` desde el texto libre solo si nombra una
+ *   variedad sin ambigüedad (si no, null). El texto libre se queda como nota.
+ * - Setup y Mi equipo: el molino pasa a 1Zpresso K-Ultra con el cero de fábrica (D-39).
+ * Lo que cambia en cafés y Setup se marca para subir a la nube (cola del sync).
+ */
+export async function migrateToV4(tx: import('dexie').Transaction): Promise<void> {
+  await tx.table<BrewSessionRecord, string>('brewSessions').toCollection().modify((b) => {
+    for (const f of P17_BREW_FIELDS) if (b[f] === undefined) b[f] = null
+    if (b.waterBlendId === undefined) b.waterBlendId = null
+  })
+  const changed: string[] = []
+  await tx.table<Omit<CoffeeRecord, 'process'> & { process: string | null }, string>('coffees').toCollection().modify((c) => {
+    let touched = false
+    if (c.process === 'otro') {
+      c.process = null
+      touched = true
+    }
+    if (c.varietyId === undefined) {
+      c.varietyId = varietyIdFromText(c.variety)
+      touched = true
+    }
+    if (touched) changed.push(c.id)
+  })
+  const meta = tx.table<{ key: string; value: unknown }, string>('meta')
+  const setup = await meta.get('setup')
+  if (setup) await meta.put({ key: 'setup', value: migrateSetupValue(setup.value, normalizeGrinder) })
+  const gear = await meta.get('userGear')
+  if (gear?.value && typeof gear.value === 'object') await meta.put({ key: 'userGear', value: { ...gear.value, grinder: USER_GEAR_DEFAULTS.grinder } })
+  const ops = [...changed.map((id) => ({ table: 'coffees', id })), ...(setup ? [{ table: 'profiles', id: 'me' }] : [])]
+  if (ops.length) await tx.table('syncQueue').bulkAdd(ops.map((op) => ({ op, createdAtEpochMs: Date.now(), attempts: 0 })))
+}
+
 let instance: BloomDB | null = null
 
 /** Una sola conexión por pestaña; solo en el navegador. */
@@ -171,7 +225,7 @@ export async function ensureSeed(db: BloomDB, nowEpochMs: number): Promise<void>
     ])
     if (!(await db.meta.get('defaultRecipeByMethod'))) await db.meta.put({ key: 'defaultRecipeByMethod', value: SEED.defaultRecipeByMethod })
     await db.meta.put({ key: 'seedVersion', value: SEED_LOAD_VERSION })
-    await db.meta.put({ key: 'schemaVersion', value: 3 })
+    await db.meta.put({ key: 'schemaVersion', value: 4 })
   })
 }
 

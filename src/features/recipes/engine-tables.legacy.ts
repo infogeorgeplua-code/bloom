@@ -1,4 +1,8 @@
 /**
+ * LEGACY (P-17): motor P-14.1 por objetivo. Solo lo usa el flujo viejo de Hacer café; el bloque B de P-17
+ * lo reemplaza por el motor v2 (`@/lib/recipe-engine`) y el bloque D borra este archivo.
+ * Límites de temperatura, ratio por método y frescura viven en `@/lib/recipe-math`.
+ *
  * Bloom · Tablas de mapeo del motor de recetas — P-14.1
  * Estado: entregada por George el 4 nov 2026 (`recipe-mapping.P-14.1.ts`); reemplaza P-14.
  * Cambios al integrarla en la fase 4: se quitó PROCESS_TEMP_ADJUST (el archivo pedía quitarla en fase 4).
@@ -42,11 +46,8 @@ export const ENGINE_VERSION = 'P-14.1' as const
 /** Apagado por defecto. Encenderlo solo en modo experimento; la UI marca esas recetas como "Experimento". */
 export const ENABLE_HYPOTHESIS_RULES = false
 
-export type Evidence =
-  | 'mecanica' //   aritmética o física verificable (balance de masa, presión atmosférica)
-  | 'medida' //     estudio sensorial revisado por pares, en ese mismo método
-  | 'heuristica' // práctica profesional consistente o extrapolación razonable, sin ensayo controlado
-  | 'hipotesis' //  plausible, no demostrada; solo con ENABLE_HYPOTHESIS_RULES
+import type { Evidence } from '@/lib/recipe-math'
+export type { Evidence }
 
 // ─── Objetivos y preferencias ──────────────────────────────────────────────────────────────────
 
@@ -273,86 +274,9 @@ export function ruleFor(
  * La auditoría proponía llevarla a 0; se mantiene porque es la única diferenciación de primera taza
  * por café que tiene práctica consistente detrás, y la cata la corrige (R5–R6).
  */
-export const ROAST_TEMP_ADJUST: Record<RoastLevel, number> = { claro: 1, medio: 0, medio_oscuro: -1, oscuro: -2 }
+/** P-14.1 no tiene 'ligero' (P-17): en este flujo viejo se trata como claro. El motor v2 sí lo distingue. */
+export const ROAST_TEMP_ADJUST: Record<RoastLevel, number> = { ligero: 1, claro: 1, medio: 0, medio_oscuro: -1, oscuro: -2 }
 export const ROAST_TEMP_EVIDENCE: Evidence = 'heuristica'
-
-// ─── Temperatura: límites por método y techo por altitud de preparación ───────────────────────
-
-/** Guardrails, no recomendaciones. Seeds de product §9: V60 92, AeroPress 88, espresso 93. */
-export const TEMP_LIMITS_BY_METHOD: Record<Method, [number, number]> = {
-  sifon: [85, 100], //   guardrail (spec P-15 §5.2): Blue Bottle 85–90 °C, Hario agua recién hervida
-  v60: [85, 96], //       centro SCA filtrado 94 ± 2 °C en contacto [SCA_2018]
-  aeropress: [80, 96], // recetas WAC 84–96 °C; instrucción clásica 80 °C [WAC_SEEDS]
-  espresso: [88, 96], //  rango ensayado en [ANDUEZA_2003]
-}
-
-/** Hervidor abierto = la ebullición local es el techo. La caldera de espresso está presurizada. */
-export const OPEN_KETTLE: Record<Method, boolean> = { v60: true, aeropress: true, sifon: true, espresso: false }
-
-/**
- * Punto de ebullición del agua (°C) a una altitud (m). Atmósfera estándar + ecuación de Antoine.
- * Es una estimación: el clima mueve la presión ±1 hPa-decenas. Guayaquil ~100, Cuenca ~91,5, Quito ~90,5.
- * null si no se conoce la altitud: no se infiere.
- */
-export function localBoilingPointC(altitudeM: number | null | undefined): number | null {
-  if (altitudeM == null || !Number.isFinite(altitudeM)) return null
-  const h = Math.max(0, altitudeM)
-  const pressurePa = 101325 * Math.pow(1 - 2.25577e-5 * h, 5.25588)
-  const mmHg = pressurePa / 133.322
-  const t = 1730.63 / (8.07131 - Math.log10(mmHg)) - 233.426
-  return Math.round(t * 10) / 10
-}
-
-export interface ClampedTemp {
-  tempC: number
-  cappedBy: 'metodo_min' | 'metodo_max' | 'ebullicion' | null
-  /** Texto para la UI cuando el techo físico recorta la receta. */
-  warning: string | null
-}
-
-/** Aplica límites del método y, en hervidor abierto, el techo de ebullición local (redondeado a 0,5 hacia abajo). */
-export function clampTempC(targetC: number, method: Method, prepAltitudeM: number | null | undefined): ClampedTemp {
-  const [min, max] = TEMP_LIMITS_BY_METHOD[method]
-  const boiling = OPEN_KETTLE[method] ? localBoilingPointC(prepAltitudeM) : null
-  const ceiling = boiling == null ? max : Math.min(max, Math.floor(boiling * 2) / 2)
-
-  if (targetC > ceiling) {
-    const byBoiling = boiling != null && ceiling < max
-    return {
-      tempC: ceiling,
-      cappedBy: byBoiling ? 'ebullicion' : 'metodo_max',
-      warning: byBoiling
-        ? `A tu altitud el agua hierve a ~${fmt(boiling)} °C. La receta pedía ${fmt(targetC)} °C; usamos ${fmt(ceiling)} °C.`
-        : null,
-    }
-  }
-  if (targetC < min) return { tempC: min, cappedBy: 'metodo_min', warning: null }
-  return { tempC: targetC, cappedBy: null, warning: null }
-}
-
-const fmt = (n: number) => n.toLocaleString('es-EC', { maximumFractionDigits: 1 })
-
-// ─── Ratio por método ──────────────────────────────────────────────────────────────────────────
-
-/** Qué divide cada método. El bypass nunca entra en 'agua_extraccion'. */
-export const RATIO_DEFINITION: Record<Method, 'agua_extraccion_sobre_dosis' | 'bebida_en_taza_sobre_dosis'> = {
-  v60: 'agua_extraccion_sobre_dosis', //      240 / 15 = 16
-  aeropress: 'agua_extraccion_sobre_dosis', // 200 / 15 = 13,3 (seed sin bypass)
-  espresso: 'bebida_en_taza_sobre_dosis', //  36 / 18 = 2
-  sifon: 'agua_extraccion_sobre_dosis', //    300 / 20 = 15 (spec P-15 §5.2)
-}
-
-// ─── Frescura ──────────────────────────────────────────────────────────────────────────────────
-
-/**
- * Días desde el tueste. Ventana ORIENTATIVA (heurística): nunca bloquea un café ni dice "caducó".
- * Estados de UI: 'reposo' | 'en_ventana' | 'fuera_de_ventana' (SDD usaba 'ideal' | 'pasada').
- */
-export const ROAST_WINDOW_DAYS: Record<'filtrado' | 'espresso', [number, number]> = {
-  filtrado: [7, 21],
-  espresso: [14, 30],
-}
-export type RoastWindowState = 'reposo' | 'en_ventana' | 'fuera_de_ventana'
 
 // ─── Textos "Esta receta prioriza…" (plantilla, no LLM) ───────────────────────────────────────
 

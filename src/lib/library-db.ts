@@ -3,8 +3,8 @@
  * (fase 3, P-25). Lógica de negocio en features/*; aquí solo persistencia.
  */
 import { summarize, type CoffeeSummary } from '@/features/inventory/library'
-import { ENGINE_TRACEABILITY, recipeIdFor, type RecipeOutput } from '@/features/recipes/recipe-engine'
-import { ENGINE_VERSION, OBJECTIVE_LABEL, type Objective } from '@/features/recipes/engine-tables'
+import { ENGINE_TRACEABILITY, recipeIdFor, type RecipeOutput } from '@/features/recipes/recipe-engine.legacy'
+import { ENGINE_VERSION, OBJECTIVE_LABEL, type Objective } from '@/features/recipes/engine-tables.legacy'
 import { bestStart } from '@/features/evaluation/brew-adjust'
 import { evaluatedBrews } from './evaluation-db'
 import { METHOD_LABEL } from '@/features/home/monthly-stats'
@@ -14,6 +14,7 @@ import type { RecipeLike, UserGear } from '@/lib/recipe-equipment'
 import {
   CoffeeInput,
   EMPTY_SETUP,
+  migrateSetupValue,
   SetupRecord,
   type BagRecord,
   type CoffeeRecord,
@@ -21,12 +22,15 @@ import {
 import { UserGear as UserGearSchema, type Method, type RecipeVersion } from '@/lib/schemas/recipe-seed'
 import type { BloomDB, BrewSessionRecord, RecipeVersionRecord } from './offline-db'
 
+import { kUltraSetup, normalizeGrinder } from '@/features/recipes/grinders'
+import { BrewKit as BrewKitSchema, normalizeBrewKit, type BrewKit } from '@/features/setup/brew-kit'
+
 const uuid = () => crypto.randomUUID()
 
 export async function getSetup(db: BloomDB): Promise<SetupRecord> {
   const row = await db.meta.get('setup')
-  const parsed = SetupRecord.safeParse(row?.value)
-  return parsed.success ? parsed.data : EMPTY_SETUP
+  const parsed = SetupRecord.safeParse(migrateSetupValue(row?.value ?? EMPTY_SETUP, normalizeGrinder))
+  return parsed.success ? parsed.data : { ...EMPTY_SETUP, grinder: kUltraSetup() }
 }
 
 export async function saveSetup(db: BloomDB, setup: SetupRecord): Promise<void> {
@@ -39,7 +43,9 @@ export async function saveSetup(db: BloomDB, setup: SetupRecord): Promise<void> 
  */
 export async function getSavedUserGear(db: BloomDB): Promise<UserGear> {
   const parsed = UserGearSchema.safeParse((await db.meta.get('userGear'))?.value)
-  return parsed.success ? (parsed.data as UserGear) : USER_GEAR_DEFAULTS
+  if (!parsed.success) return USER_GEAR_DEFAULTS
+  // P-17 (D-39): el molino es siempre el K-Ultra; un Mi equipo guardado con otro molino lo toma del seed
+  return { ...(parsed.data as UserGear), grinder: USER_GEAR_DEFAULTS.grinder }
 }
 
 export async function getUserGear(db: BloomDB): Promise<UserGear> {
@@ -49,6 +55,15 @@ export async function getUserGear(db: BloomDB): Promise<UserGear> {
 
 export async function saveUserGear(db: BloomDB, gear: UserGear): Promise<void> {
   await db.meta.put({ key: 'userGear', value: UserGearSchema.parse(gear) })
+}
+
+/** Mi equipo P-17: configuraciones que tienes y la Bookoo (meta.brewKit, local). */
+export async function getBrewKit(db: BloomDB): Promise<BrewKit> {
+  return normalizeBrewKit((await db.meta.get('brewKit'))?.value)
+}
+
+export async function saveBrewKit(db: BloomDB, kit: BrewKit): Promise<void> {
+  await db.meta.put({ key: 'brewKit', value: BrewKitSchema.parse(kit) })
 }
 
 export async function loadSummaries(db: BloomDB, nowEpochMs: number): Promise<CoffeeSummary[]> {

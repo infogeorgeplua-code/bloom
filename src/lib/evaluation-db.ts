@@ -14,6 +14,7 @@ import { seedRecipe } from '@/lib/recipes'
 import { Symptom, type AdjustChange, type AdjustMeta, type RatingLevel } from '@/lib/schemas/evaluation'
 import type { Method, RecipeVersion } from '@/lib/schemas/recipe-seed'
 import { getSetup } from './library-db'
+import { K_ULTRA_GRIND_STEP } from '@/features/recipes/grinders'
 import { ensureSeed, type BloomDB, type BrewSessionRecord, type RecipeVersionRecord } from './offline-db'
 
 const uuid = () => crypto.randomUUID()
@@ -78,7 +79,7 @@ export async function evaluateBrew(
     versions,
     history,
     latest,
-    ctx: { method: current.method, grinder: setup.grinder, prepAltitudeM: setup.brewAltitudeM },
+    ctx: { method: current.method, grinder: setup.grinder ? K_ULTRA_GRIND_STEP : null, prepAltitudeM: setup.brewAltitudeM },
     roastDateISO: coffee?.roastDateISO ?? null,
     todayISO: args.todayISO,
   })

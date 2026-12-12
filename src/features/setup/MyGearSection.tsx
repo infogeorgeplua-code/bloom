@@ -1,15 +1,17 @@
 'use client'
 
 /**
- * Setup › Mi equipo (P-16 §4, D-26). Cada implemento del catálogo: Lo tengo / No lo tengo / Sin
- * marcar. Molino: nombre y modelo, y la tabla del fabricante en solo lectura, con su fuente.
- * Lo que marques solo cambia los avisos de las recetas: ninguna receta se bloquea.
+ * Setup › Mi equipo. P-17 (D-39): las 8 configuraciones del motor v2 (activables, con sus clics base
+ * en K-Ultra), la Bookoo Themis Ultra y los rangos del K-Ultra. P-16 §4 (D-26): cada implemento del
+ * catálogo, Lo tengo / No lo tengo / Sin marcar; solo cambia los avisos de las recetas de autor.
  * TODO(ds-pendiente): P-48 — Figma no tiene frame de Mi equipo; compuesto con SegmentedControl,
- * TextField y filas de tabla como el resto de Setup.
+ * Toggle y filas de tabla como el resto de Setup. TODO(ds-pendiente): P-69 — tarjeta de configuración (P-17 la llamaba P-39).
  */
 import { useEffect, useState } from 'react'
-import { SegmentedControl, TextField } from '@/components'
-import { getSavedUserGear, saveUserGear } from '@/lib/library-db'
+import { SegmentedControl, Toggle } from '@/components'
+import { K_ULTRA, kUltraLabel } from '@/features/recipes/grinders'
+import { configRows, toggleConfig, type BrewKit } from './brew-kit'
+import { getBrewKit, getSavedUserGear, saveBrewKit, saveUserGear } from '@/lib/library-db'
 import { getDb } from '@/lib/offline-db'
 import { EQUIPMENT_CATALOG } from '@/lib/recipes'
 import type { UserGear } from '@/lib/recipe-equipment'
@@ -26,19 +28,21 @@ import {
 } from './user-gear'
 
 const GROUPS = groupedCatalog(EQUIPMENT_CATALOG)
+const FAMILY_LABEL = { v60: 'V60', switch: 'Switch', aeropress: 'AeroPress', sifon: 'Sifón' } as const
 
 export function MyGearSection({ setup, onSetup, onSaved }: { setup: SetupRecord; onSetup: (next: SetupRecord) => void; onSaved: () => void }) {
   const [saved, setSaved] = useState<UserGear | null>(null)
-  const [grinderText, setGrinderText] = useState({ label: '', model: '' })
+  const [kit, setKit] = useState<BrewKit | null>(null)
 
   useEffect(() => {
-    void getSavedUserGear(getDb()).then((g) => {
+    const db = getDb()
+    void Promise.all([getSavedUserGear(db), getBrewKit(db)]).then(([g, k]) => {
       setSaved(g)
-      setGrinderText({ label: g.grinder?.label ?? '', model: g.grinder?.model ?? '' })
+      setKit(k)
     })
   }, [])
 
-  if (!saved) return null
+  if (!saved || !kit) return null
   const gear = effectiveGear(saved, setup.thermometer)
 
   const persist = (next: UserGear) => {
@@ -52,21 +56,55 @@ export function MyGearSection({ setup, onSetup, onSaved }: { setup: SetupRecord;
     persist(setMark(saved, id, m))
   }
 
-  const commitGrinder = () => {
-    const label = grinderText.label.trim()
-    const model = grinderText.model.trim() || null
-    if (!label) return persist({ ...saved, grinder: null })
-    // la tabla del fabricante queda con el molino; cambiar el nombre no la borra
-    persist({ ...saved, grinder: { ...(saved.grinder ?? {}), label, model } })
+  const persistKit = (next: BrewKit) => {
+    setKit(next)
+    void saveBrewKit(getDb(), next).then(onSaved)
   }
-
-  const ranges = gear.grinder?.ranges ?? []
+  const NOTE = { tuyo: 'Tu punto', provisional: 'Provisional', calibra: 'Sin dato tuyo: calibra' } as const
 
   return (
     <section className="flex flex-col gap-3" aria-label="Mi equipo">
       <h2 className="t-label text-fg-3">Mi equipo</h2>
       <p className="t-caption text-fg-3">Las recetas te avisan qué usa el autor y qué te falta. Nada te impide prepararlas.</p>
 
+      <h3 className="t-label pt-2 text-fg-3">Configuraciones</h3>
+      <p className="t-caption text-fg-3">Cafetera y filtro. Bloom solo te recomienda las que tienes.</p>
+      <div className="flex flex-col">
+        {configRows(kit).map((c) => (
+          <div key={c.id} className="flex flex-col border-b border-line py-1">
+            <Toggle label={c.label} checked={c.owned} onChange={(on) => persistKit(toggleConfig(kit, c.id, on))} />
+            <p className="t-caption pb-2 text-fg-3">
+              Clics base: <span className="num">{kUltraLabel(c.clicks, setup.grinder)}</span> · {NOTE[c.note]}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      <h3 className="t-label pt-2 text-fg-3">Báscula</h3>
+      <Toggle label="Bookoo Themis Ultra" checked={kit.bookoo} onChange={(on) => persistKit({ ...kit, bookoo: on })} />
+
+      <h3 className="t-label pt-2 text-fg-3">Molino · {K_ULTRA.name}</h3>
+      <table className="w-full">
+        <caption className="t-caption pb-2 text-left text-fg-3">Rango por método, desde el cero de fábrica</caption>
+        <tbody>
+          {(Object.entries(K_ULTRA.ranges) as Array<[keyof typeof K_ULTRA.ranges, (typeof K_ULTRA.ranges)[keyof typeof K_ULTRA.ranges]]>).map(([fam, r]) => (
+            <tr key={fam} className="border-b border-line">
+              <th scope="row" className="t-body py-3 text-left font-normal text-fg">
+                {FAMILY_LABEL[fam]}
+                {r.note ? ` (${r.note})` : ''}
+              </th>
+              <td className="py-3 text-right">
+                <span className="t-num-sm text-fg">
+                  {kUltraLabel(r.min, null)}–{kUltraLabel(r.max, null)}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="t-caption text-fg-3">Fuente: bloom-motor §3.1 (guía «Ratios de café»). Bloom no convierte clics de otros molinos.</p>
+
+      <h3 className="t-label pt-2 text-fg-3">Implementos</h3>
       {GROUPS.map((group) => (
         <div key={group.kind} className="flex flex-col">
           <h3 className="t-label pt-2 text-fg-3">{group.title}</h3>
@@ -90,46 +128,6 @@ export function MyGearSection({ setup, onSetup, onSaved }: { setup: SetupRecord;
         </div>
       ))}
 
-      <h3 className="t-label pt-2 text-fg-3">Molino</h3>
-      <div className="grid grid-cols-2 gap-3">
-        <TextField
-          label="Nombre"
-          value={grinderText.label}
-          maxLength={40}
-          onChange={(e) => setGrinderText((g) => ({ ...g, label: e.target.value }))}
-          onBlur={commitGrinder}
-        />
-        <TextField
-          label="Modelo"
-          value={grinderText.model}
-          maxLength={60}
-          onChange={(e) => setGrinderText((g) => ({ ...g, model: e.target.value }))}
-          onBlur={commitGrinder}
-        />
-      </div>
-      {ranges.length ? (
-        <div className="flex flex-col">
-          <table className="w-full">
-            <caption className="t-caption pb-2 text-left text-fg-3">Rangos del fabricante (clicks)</caption>
-            <tbody>
-              {ranges.map((r) => (
-                <tr key={r.category} className="border-b border-line">
-                  <th scope="row" className="t-body py-3 text-left font-normal text-fg">
-                    {r.label}
-                  </th>
-                  <td className="py-3 text-right">
-                    <span className="t-num-sm text-fg">
-                      {r.min}–{r.max}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {gear.grinder?.rangesSource ? <p className="t-caption pt-2 text-fg-3">Fuente: {gear.grinder.rangesSource}.</p> : null}
-          <p className="t-caption text-fg-3">Bloom no convierte clicks de otros molinos: no hay datos de micras por click.</p>
-        </div>
-      ) : null}
     </section>
   )
 }

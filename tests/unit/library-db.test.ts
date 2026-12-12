@@ -14,8 +14,8 @@ import {
   saveEngineVersion,
   saveSetup,
 } from '@/lib/library-db'
-import { generateRecipe } from '@/features/recipes/recipe-engine'
-import { LEBURRY_38, setupFromPreset } from '@/features/recipes/grinders'
+import { generateRecipe } from '@/features/recipes/recipe-engine.legacy'
+import { kUltraSetup } from '@/features/recipes/grinders'
 import { EMPTY_SETUP } from '@/lib/schemas/coffee'
 
 let n = 0
@@ -123,11 +123,17 @@ describe('recetas del motor (R1)', () => {
 })
 
 describe('Setup', () => {
-  it('vacío por defecto; guarda el molino', async () => {
+  it('por defecto: K-Ultra con el cero de fábrica (D-39); guarda el molino', async () => {
     fresh()
-    expect(await getSetup(db)).toEqual(EMPTY_SETUP)
-    const s = { grinder: setupFromPreset(LEBURRY_38), brewAltitudeM: 2850 }
+    expect(await getSetup(db)).toEqual({ ...EMPTY_SETUP, grinder: kUltraSetup() })
+    const s = { grinder: kUltraSetup(), brewAltitudeM: 2850 }
     await saveSetup(db, s)
     expect(await getSetup(db)).toEqual(s)
+  })
+  it('P-17: un Setup con el molino anterior se lee como K-Ultra sin perder el resto', async () => {
+    fresh()
+    const old = { grinder: { presetId: 'leburry-38', name: 'LEBURRY · 38 posiciones', minClicks: 1, maxClicks: 38, clicksPerStep: 2, base: { v60: 15, aeropress: 11, espresso: 3 } }, brewAltitudeM: 2850, thermometer: true }
+    await db.meta.put({ key: 'setup', value: old })
+    expect(await getSetup(db)).toEqual({ grinder: kUltraSetup(), brewAltitudeM: 2850, thermometer: true })
   })
 })

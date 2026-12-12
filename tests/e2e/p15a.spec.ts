@@ -61,7 +61,8 @@ test.describe('P-15a · recetas v2 y Brew Mode', () => {
     await expect(table.locator('div', { hasText: 'de Splendor' })).toContainText('475')
     await expect(table.locator('div', { hasText: 'de Tesalia' })).toContainText('15')
     await expect(table.locator('div', { hasText: 'agua a calentar' })).toContainText('490')
-    await expect(table.locator('div', { hasText: 'molienda media' })).toContainText('15')
+    // P-17 (George, 12 dic): los 15 clicks eran del molino anterior; molienda media sugerida en K-Ultra: 73
+    await expect(table.locator('div', { hasText: 'molienda media' })).toContainText('73')
     await expect(page.getByRole('progressbar', { name: 'Progreso de la receta' })).toHaveAttribute('aria-valuemax', '6')
     await shot(page, '31-simpo-agua')
     await page.getByRole('button', { name: 'Listo' }).click()

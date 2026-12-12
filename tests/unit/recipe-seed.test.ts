@@ -133,10 +133,14 @@ describe('capa de textos del seed (choque F)', () => {
     const prep = seedRecipe('simpo-brew@1')!.params.steps[0]!
     expect(prep.name).toBe('Prepara')
     // George (1 dic): los números de los dos pasos del seed van en la tabla del paso y salen de
-    // params (92 °C, 15 g, 15 clicks; el agua del plan); el texto queda solo con acciones
+    // params (92 °C, 15 g; el agua del plan); el texto queda solo con acciones
     const r = seedRecipe('simpo-brew@1')!
     expect(prep.instruction).not.toMatch(/\d+\s*(g|°C|clicks)\b|\{/)
-    expect([r.params.tempC, r.params.doseG, r.params.grind.clicks]).toEqual([92, 15, 15])
+    // P-17 (George, 12 dic): los 15 clicks eran del molino anterior; la molienda media se sugiere en K-Ultra
+    // con los clics base del motor para V60 con papel (73 = 0.7.3, provisional)
+    expect([r.params.tempC, r.params.doseG, r.params.grind.clicks, r.params.grind.descriptor]).toEqual([92, 15, 73, 'media'])
+    expect(r.params.grind.reference).toBe('Sugerido en K-Ultra: 0.7.3 (73 clicks), provisional; ajusta con tu primera taza.')
+    expect(seedRecipe('base-v60@2')!.params.grind.clicks).toBeNull()
     const original = SEED.recipes.find((x) => x.id === 'simpo-brew@1')!.params.steps
     expect(original[0]!.instruction).toMatch(/92 °C/)
     expect(original[1]!.instruction).toMatch(/15 g · 15 clicks/)

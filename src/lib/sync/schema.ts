@@ -4,6 +4,8 @@
  */
 import { z } from 'zod'
 import { BrewServing } from '@/lib/schemas/serving'
+import { ProcessType, RoastLevel, VarietyId } from '@/lib/schemas/coffee'
+import { AppliedRuleSchema, BrewCoffeeInput, BrewConfidence, BrewTasting, ProfileSchema } from '@/lib/schemas/brew-p17'
 
 const iso = z.string().datetime({ offset: true })
 const id = z.string().min(1).max(100)
@@ -20,8 +22,11 @@ export const CoffeeRow = z.object({
   roaster: z.string().nullable(),
   origin_country: z.string().nullable(),
   variety: z.string().nullable(),
-  process: z.enum(['lavado', 'natural', 'honey', 'anaerobico', 'otro']).nullable(),
-  roast_level: z.enum(['claro', 'medio', 'medio_oscuro', 'oscuro']).nullable(),
+  /** P-17: una base sin la migración 4 puede traer "otro"; se lee como "Sin registro" (null) */
+  process: z.preprocess((v) => (v === 'otro' ? null : v), ProcessType.nullable()),
+  roast_level: RoastLevel.nullable(),
+  /** P-17 (migración 4). Opcional: filas de antes no lo traen */
+  variety_id: VarietyId.nullable().optional(),
   roast_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
   altitude_m: z.number().int().min(0).max(3000).nullable(),
   archived: z.boolean(),
@@ -92,6 +97,13 @@ export const BrewSessionRow = z.object({
   notes: z.string().max(2000).nullable(),
   /** P-15b (migración 3). Opcional: filas de antes de la migración no lo traen */
   serving: BrewServing.nullable().optional(),
+  /** P-17 (migración 4). Opcionales: filas de antes no los traen */
+  coffee_input: BrewCoffeeInput.nullable().optional(),
+  config_id: z.string().max(40).nullable().optional(),
+  profile: ProfileSchema.nullable().optional(),
+  rules: z.array(AppliedRuleSchema).nullable().optional(),
+  confidence: BrewConfidence.nullable().optional(),
+  tasting: BrewTasting.nullable().optional(),
   updated_at: iso,
 })
 

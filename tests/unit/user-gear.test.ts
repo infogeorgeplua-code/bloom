@@ -16,7 +16,7 @@ describe('Mi equipo (P-16)', () => {
     expect(markOf(USER_GEAR_DEFAULTS, 'melodrip')).toBe('tengo')
     expect(markOf(USER_GEAR_DEFAULTS, 'tamiz')).toBe('no_tengo')
     expect(markOf(USER_GEAR_DEFAULTS, 'palillo')).toBe('sin_marcar')
-    expect(USER_GEAR_DEFAULTS.grinder?.ranges).toHaveLength(5)
+    expect(USER_GEAR_DEFAULTS.grinder?.label).toBe('1Zpresso K-Ultra')
   })
 
   it('marcar mueve el id entre has y hasNot, y "sin marcar" lo quita de los dos', () => {

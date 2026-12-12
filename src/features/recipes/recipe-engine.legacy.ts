@@ -1,4 +1,7 @@
 /**
+ * LEGACY (P-17): motor P-14.1 por objetivo. Solo lo usa el flujo viejo de Hacer café; el bloque B lo
+ * reemplaza por `@/lib/recipe-engine` (motor v2) y el bloque D lo borra.
+ *
  * Motor de recetas determinista (SDD §5.3, product §11) con las tablas P-14.1 (engine-tables.ts).
  * Parte de la receta base del método (seed, product §9), aplica el tueste del café y la regla del
  * objetivo (UNA variable, con su evidencia) y acota la temperatura por método y por la ebullición
@@ -6,25 +9,23 @@
  */
 import type { CoffeeRecord, RoastLevel, SetupRecord } from '@/lib/schemas/coffee'
 import { ROAST_LABEL } from '@/lib/schemas/coffee'
-import type { Method, RecipeParams, RecipeStep } from '@/lib/schemas/recipe-seed'
+import type { Method, RecipeParams } from '@/lib/schemas/recipe-seed'
+import { clampTempC, roastWindow, roundWater, scaleTargets, type RoastWindow } from '@/lib/recipe-math'
 import { systemRecipe } from '@/lib/recipes'
+import { K_ULTRA, K_ULTRA_LIMITS, baseClicksFor } from './grinders'
 import {
   ENGINE_VERSION,
   PREFERENCE_TO_OBJECTIVE,
   PRIORITY_TEXT,
   PRIORITY_TEXT_NO_CHANGE,
-  RATIO_DEFINITION,
   ROAST_TEMP_ADJUST,
   ROAST_TEMP_EVIDENCE,
-  ROAST_WINDOW_DAYS,
-  clampTempC,
   ruleFor,
   type Evidence,
   type Objective,
   type Preference,
-  type RoastWindowState,
   type TechnicalObjective,
-} from './engine-tables'
+} from './engine-tables.legacy'
 
 export type EngineCoffee = Pick<CoffeeRecord, 'id' | 'roastLevel' | 'process' | 'altitudeM' | 'roastDateISO'>
 
@@ -45,11 +46,6 @@ export interface Change {
   /** "Tueste claro: +1 °C" */
   label: string
   evidence: Evidence | null
-}
-
-export interface RoastWindow {
-  days: number
-  state: RoastWindowState
 }
 
 export interface RecipeOutput {
@@ -79,45 +75,19 @@ export function resolveObjective(objective: Objective, preference: Preference | 
   return PREFERENCE_TO_OBJECTIVE[preference ?? 'sorprendeme']
 }
 
-/** Días desde el tueste y estado de la ventana orientativa (7–21 d filtrado, 14–30 d espresso) */
-export function roastWindow(roastDateISO: string, todayISO: string, method: Method): RoastWindow {
-  const day = (iso: string) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)))
-  const days = Math.max(0, Math.round((day(todayISO) - day(roastDateISO)) / 86_400_000))
-  const [from, to] = ROAST_WINDOW_DAYS[method === 'espresso' ? 'espresso' : 'filtrado']
-  return { days, state: days < from ? 'reposo' : days > to ? 'fuera_de_ventana' : 'en_ventana' }
-}
-
 export const roastAdjust = (r: RoastLevel | null) => (r ? ROAST_TEMP_ADJUST[r] : 0)
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n))
 
-/** Clicks del molino para el método ± posiciones; null sin molino configurado */
+/**
+ * Clics K-Ultra para el método (P-17): la base de la configuración de referencia en el motor v2.
+ * null sin molino o sin dato (espresso): se muestra el descriptor. `steps` = ajustes de la brújula.
+ */
 export function grindFor(method: Method, steps: number, setup: SetupRecord): number | null {
-  const g = setup.grinder
-  if (!g) return null
-  const base = g.base[method]
-  // Sifón sin punto de partida calibrado: se muestra el descriptor (spec P-15, Setup en P-15c)
-  if (base === undefined) return null
-  return clamp(base + steps * g.clicksPerStep, g.minClicks, g.maxClicks)
-}
-
-/** Filtrado en gramos enteros; espresso (bebida en taza) con un decimal: 32,4 g */
-export function roundWater(method: Method, g: number): number {
-  return RATIO_DEFINITION[method] === 'bebida_en_taza_sobre_dosis' ? Math.round(g * 10) / 10 : Math.round(g)
-}
-
-/** Reescala las metas acumuladas al nuevo total de agua (siempre crecientes; la última = el total) */
-export function scaleTargets(steps: RecipeStep[], fromWater: number, toWater: number, method: Method): RecipeStep[] {
-  if (fromWater === toWater) return steps
-  let last = 0
-  return steps.map((s) => {
-    if (s.targetG === null) return s
-    const isLast = s.targetG === fromWater
-    const scaled = isLast ? toWater : roundWater(method, (s.targetG * toWater) / fromWater)
-    const t = Math.max(last + (method === 'espresso' ? 0.1 : 1), scaled)
-    last = t
-    return { ...s, targetG: t }
-  })
+  if (!setup.grinder) return null
+  const base = baseClicksFor(method)
+  if (base === null) return null
+  return clamp(base + steps * K_ULTRA.clicksPerStep, K_ULTRA_LIMITS.min, K_ULTRA_LIMITS.max)
 }
 
 export function generateRecipe(input: RecipeInput): RecipeOutput {
@@ -167,7 +137,7 @@ export function generateRecipe(input: RecipeInput): RecipeOutput {
   }
 
   // Avisos de frescura: nunca mueven números ni bloquean el café
-  const fresh = coffee?.roastDateISO ? roastWindow(coffee.roastDateISO, todayISO, method) : null
+  const fresh = coffee?.roastDateISO ? roastWindow(coffee.roastDateISO, todayISO, coffee.roastLevel ?? null) : null
   if (fresh?.state === 'reposo') warnings.push(`Café muy fresco (${fresh.days} d desde el tueste): el bloom puede crecer más.`)
   if (fresh?.state === 'fuera_de_ventana') warnings.push(`Tostado hace ${fresh.days} d: fuera de la ventana orientativa.`)
 

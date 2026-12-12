@@ -297,43 +297,18 @@
       "termometro"
     ],
     "grinder": {
-      "label": "Leburry",
-      "model": "Leburry (38 niveles)",
-      "levels": 38,
+      "label": "1Zpresso K-Ultra",
+      "model": "1Zpresso K-Ultra",
       "ranges": [
         {
-          "category": "espresso",
-          "label": "Espresso",
-          "min": 0,
-          "max": 5
-        },
-        {
-          "category": "moka",
-          "label": "Moka",
-          "min": 6,
-          "max": 10
-        },
-        {
           "category": "pour_over",
-          "label": "Pour over",
-          "min": 11,
-          "max": 20
-        },
-        {
-          "category": "french_press",
-          "label": "Prensa francesa",
-          "min": 21,
-          "max": 28
-        },
-        {
-          "category": "cold_brew",
-          "label": "Cold brew",
-          "min": 29,
-          "max": 38
+          "label": "V60 con papel",
+          "min": 53,
+          "max": 92
         }
       ],
-      "rangesSource": "Tarjeta del fabricante «Coffee Grinder Hint Card» (foto de George, 4-dic-2026)",
-      "note": "El fabricante sugiere empezar en 3 o 4 si el café no muele bien en 0. Capacidad máxima 25 g por molienda. Sin tabla de micras: no se convierten clicks de otros molinos."
+      "rangesSource": "bloom-motor-de-recetas §3.1 (guía «Ratios de café»), en clics desde el cero de fábrica",
+      "note": "P-17 (D-39): único molino. 1 clic = 20 µm, 100 por vuelta; Bloom muestra vuelta.número.clic. No se convierten clicks de otros molinos (D-26)."
     },
     "notes": [
       "Espresso: «tamper y demás» (sin detalle de cada implemento).",

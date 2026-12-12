@@ -543,7 +543,7 @@ export function clicksFromDescriptor(descriptor: string, grinder: Grinder | null
 ### 5.4 `brew-adjust` (fase 4) — reglas R1–R8 de product §10.3
 
 > **Implementado (v1.3, 5 nov 2026)** en `src/features/evaluation/`: `adjust-tables.ts` (DIAGNOSIS, pasos, límites, textos), `brew-adjust.ts` (lógica pura) y `lib/evaluation-db.ts` (IndexedDB). Diferencias con el boceto de abajo:
-> - `grindClicks` se expresa en **pasos del molino** (1 paso = `clicksPerStep` posiciones; en el LEBURRY 2). "Medio click" = medio paso: existe si da posiciones enteras; si no, se usa la otra candidata.
+> - `grindClicks` se expresa en **pasos del molino** (1 paso = `clicksPerStep` posiciones; en el K-Ultra 3, D-39). "Medio click" = medio paso: existe si da posiciones enteras; si no, se usa la otra candidata. Con el K-Ultra (`roundHalf`) el medio paso se redondea alejándose de cero: 2 clics.
 > - **R1 (P-26):** bloqueada → la versión vigente (la más nueva que no revertiste). Ya no elige sola por promedio: nada cambia sin tu aprobación. El orden usa el número de versión, no la fecha.
 > - **R5 (P-26):** un solo cambio por taza. **R6:** revertir se aprueba ("Usar V3" · "Volver a V1" · "Seguir con V2"); `evaluateBrew` no modifica recetas.
 > - Resultado extra `no_option`: ninguna candidata aplica con tu equipo o los límites (sin molino, temperatura en el techo de ebullición, etc.).
@@ -701,7 +701,7 @@ Dexie **v2** agrega `coffees`, `bags` y `stockAdjustments` (y los índices `reci
 - **Vínculo del brew:** `saveBrewSession` completa `coffeeId` (de la receta) y `bagId` (bolsa activa más reciente del café) al terminar; recetas seed quedan sin café.
 - **Café habitual (`pickHabitual`):** entre cafés no archivados con bolsa activa y al menos una dosis, el de más brews en 30 días; empate → el preparado más reciente; sin brews → el agregado más reciente. Sin candidatos, el hero muestra la última receta usada (fase 2) o "Prepara tu primer café".
 - **Recetas del motor:** `saveEngineVersion` guarda la V1 con `recipeId = café:método:objetivo`; `findActiveVersion` la reutiliza (R1). Brew Mode las abre en `/brew?v=` (precacheada; el SW ignora los parámetros de la URL al buscar en el precache).
-- **Setup:** `meta.setup = { grinder, brewAltitudeM }`. Preset LEBURRY 38 (`features/recipes/grinders.ts`); el motor usa `base[método] ± pasos × clicksPerStep`.
+- **Setup:** `meta.setup = { grinder, brewAltitudeM }`. Molino único 1Zpresso K-Ultra (`features/recipes/grinders.ts`, D-39): `grinder = { presetId: 'k-ultra', name, offsetZero }`; los clics base salen de `BASE_CLICKS` del motor v2 (`src/lib/recipe-engine.ts`).
 
 ---
 
@@ -1128,7 +1128,7 @@ Registro de clientes con consentimiento (D-04) · Coffee Lab · "¿Por qué esta
 
 ### v1.2 (4 nov 2026) — fase 3
 - Dexie v2 (cafés, bolsas, ajustes) e inventario local adelantado (P-25); §5.9 nuevo.
-- `recipe-engine` con tablas de P-14 (reemplazadas por P-14.1 en v1.3) en `features/recipes/engine-tables.ts`; molino LEBURRY.
+- `recipe-engine` con tablas de P-14 (reemplazadas por P-14.1 en v1.3) en `features/recipes/engine-tables.ts`; molino LEBURRY. (P-17: reemplazado por el motor v2 en `src/lib/recipe-engine.ts` y el K-Ultra; lo viejo queda en `*.legacy.ts` hasta el bloque D.)
 - Rutas: `/stock`, `/cafe`, `/cafe/nuevo`, `/hacer-cafe`, `/brew?v=`, `/setup`, todas precacheadas.
 - `SerwistProvider` con `reloadOnOnline={false}`: volver a tener señal no recarga la página (cortaría un brew).
 

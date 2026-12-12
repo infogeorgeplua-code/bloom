@@ -10,12 +10,12 @@ import { Package, Pencil, Star } from 'lucide-react'
 import { RATING_LABEL, Banner, BottomSheet, Button, ChipGrid, IconButton, StockMeter, TextField, TopBar, TrustBadge } from '@/components'
 import { FlowShell } from '@/features/shell/AppShell'
 import type { CoffeeSummary } from '@/features/inventory/library'
-import { roastWindow } from '@/features/recipes/recipe-engine'
+import { roastWindow } from '@/lib/recipe-math'
 import { METHOD_LABEL } from '@/features/home/monthly-stats'
 import { adjustStockTo, archiveCoffee, finishBag, loadSummary, openBag } from '@/lib/library-db'
 import { getDb } from '@/lib/offline-db'
 import { loadRecipeHistory, type RecipeHistory } from '@/lib/evaluation-db'
-import { OBJECTIVE_LABEL, type Objective } from '@/features/recipes/engine-tables'
+import { OBJECTIVE_LABEL, type Objective } from '@/features/recipes/engine-tables.legacy'
 import type { RatingLevel } from '@/lib/schemas/evaluation'
 import { formatNumber } from '@/lib/format'
 import { PROCESS_LABEL, ROAST_LABEL } from '@/lib/schemas/coffee'
@@ -67,7 +67,7 @@ export function CoffeeProfileScreen() {
 
   const { coffee: c, activeBag, stock } = s
   const today = todayISO()
-  const roast = c.roastDateISO ? roastWindow(c.roastDateISO, today, s.lastMethod ?? 'v60') : null
+  const roast = c.roastDateISO ? roastWindow(c.roastDateISO, today, c.roastLevel) : null
   const facts = [
     ['Tostador', c.roaster],
     ['País', c.originCountry],

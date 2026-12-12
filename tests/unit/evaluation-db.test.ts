@@ -12,8 +12,8 @@ import {
   revertVersion,
   unlockVersion,
 } from '@/lib/evaluation-db'
-import { generateRecipe } from '@/features/recipes/recipe-engine'
-import { LEBURRY_38, setupFromPreset } from '@/features/recipes/grinders'
+import { generateRecipe } from '@/features/recipes/recipe-engine.legacy'
+import { kUltraSetup } from '@/features/recipes/grinders'
 import type { RatingLevel, Symptom } from '@/lib/schemas/evaluation'
 
 let n = 0
@@ -22,7 +22,7 @@ const fresh = () => (db = new BloomDB(`bloom-eval-${++n}`))
 afterEach(() => db?.close())
 
 const TODAY = '2026-11-04'
-const SETUP = { grinder: setupFromPreset(LEBURRY_38), brewAltitudeM: null }
+const SETUP = { grinder: kUltraSetup(), brewAltitudeM: null }
 const COFFEE = {
   name: 'Finca Prueba', roaster: null, originCountry: 'Ecuador', variety: null,
   process: 'lavado' as const, roastLevel: 'medio' as const, roastDateISO: '2026-10-20', altitudeM: null,
@@ -66,16 +66,19 @@ describe('evaluación de punta a punta en IndexedDB (V1 → V2 revertida → V3 
     expect((await nextVersionFor(db, v1))?.id).toBe(v2)
     expect((await findActiveVersion(db, coffeeId, 'v60', 'equilibrado'))?.id).toBe(v2)
 
-    // V2 peor → propone volver a V1 y probar medio paso más fino (1 posición del LEBURRY).
+    // V2 peor → propone volver a V1 y probar medio paso más fino. K-Ultra (P-17): 3 clics por paso,
+    // medio paso = 1,5 → 2 clics (regla 4 del motor v2): 73 → 71.
     // Nada cambia sin aprobación (P-26): V2 sigue activa hasta que eliges.
     const r2 = await brewAndRate(v2, 2, ['muy_amargo'])
     expect(r2?.outcome.kind).toBe('revert')
     expect((await db.recipes.get(v2))?.status).toBe('active')
-    if (r2?.outcome.kind !== 'revert' || !r2.outcome.meta) return
-    expect(r2.outcome.changes).toEqual([{ variable: 'grindClicks', before: 15, after: 14, stepId: null }])
+    if (r2?.outcome.kind !== 'revert') throw new Error('se esperaba revertir')
+    expect(r2.outcome.meta).not.toBeNull()
+    if (!r2.outcome.meta) return
+    expect(r2.outcome.changes).toEqual([{ variable: 'grindClicks', before: 73, after: 71, stepId: null }])
     const v3 = await acceptProposal(db, { base: r2.outcome.base, changes: r2.outcome.changes, meta: r2.outcome.meta, revertVersionId: v2, nowEpochMs: 40 })
     expect((await db.recipes.get(v2))?.status).toBe('reverted')
-    expect(await db.recipes.get(v3)).toMatchObject({ number: 3, parentVersionId: v1, params: { tempC: 92, grind: { clicks: 14 } } })
+    expect(await db.recipes.get(v3)).toMatchObject({ number: 3, parentVersionId: v1, params: { tempC: 92, grind: { clicks: 71 } } })
 
     expect((await brewAndRate(v3, 4))?.outcome).toEqual({ kind: 'keep', hint: null })
     expect((await brewAndRate(v3, 5))?.outcome).toEqual({ kind: 'lock_proposal', versionId: v3 })

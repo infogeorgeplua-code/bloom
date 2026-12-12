@@ -9,10 +9,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button, ChipGrid, TextField, TopBar } from '@/components'
 import { FlowShell } from '@/features/shell/AppShell'
-import { roastWindow } from '@/features/recipes/recipe-engine'
+import { roastWindow } from '@/lib/recipe-math'
 import { createCoffee, updateCoffee } from '@/lib/library-db'
 import { getDb } from '@/lib/offline-db'
-import { PROCESS_LABEL, ROAST_LABEL, type ProcessType, type RoastLevel } from '@/lib/schemas/coffee'
+import { PROCESS_LABEL, PROCESS_NONE_LABEL, ROAST_LABEL, type ProcessType, type RoastLevel } from '@/lib/schemas/coffee'
 import {
   BAG_SIZES,
   daysWord,
@@ -25,7 +25,12 @@ import {
   type FormErrors,
 } from './coffee-form'
 
-const PROCESS_OPTIONS = (Object.keys(PROCESS_LABEL) as ProcessType[]).map((v) => ({ value: v, label: PROCESS_LABEL[v] }))
+/** George (12 dic): sin proceso = "Sin registro" (reemplaza a "Otro"; se guarda como null) */
+const NO_PROCESS = 'sin_registro'
+const PROCESS_OPTIONS = [
+  ...(Object.keys(PROCESS_LABEL) as ProcessType[]).map((v) => ({ value: v, label: PROCESS_LABEL[v] })),
+  { value: NO_PROCESS, label: PROCESS_NONE_LABEL },
+]
 const ROAST_OPTIONS = (Object.keys(ROAST_LABEL) as RoastLevel[]).map((v) => ({ value: v, label: ROAST_LABEL[v] }))
 
 function Group({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
@@ -89,7 +94,7 @@ export function CoffeeFormScreen() {
     }
   }
 
-  const roast = values.roastDateISO && values.roastDateISO <= today ? roastWindow(values.roastDateISO, today, 'v60') : null
+  const roast = values.roastDateISO && values.roastDateISO <= today ? roastWindow(values.roastDateISO, today, values.roastLevel) : null
   const bagChip = BAG_SIZES.map(String).includes(values.bagG.trim()) ? values.bagG.trim() : null
 
   if (!loaded) return <main className="min-h-dvh" aria-busy="true" />
@@ -152,8 +157,8 @@ export function CoffeeFormScreen() {
             aria-label="Proceso"
             columns={3}
             options={PROCESS_OPTIONS}
-            value={values.process}
-            onChange={(v) => toggle('process', v as ProcessType)}
+            value={values.process ?? NO_PROCESS}
+            onChange={(v) => (v === NO_PROCESS ? set('process', null) : toggle('process', v as ProcessType))}
           />
         </Group>
 
