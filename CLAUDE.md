@@ -5,7 +5,7 @@ Bloom es un copiloto de café de especialidad: una PWA para Android (Chrome), en
 Su pantalla principal es Brew Mode, que acompaña cada preparación segundo a segundo y funciona sin conexión.
 Aprende de cada taza con reglas deterministas; el LLM (fase 6+) solo extrae y redacta.
 
-**Fase actual: 5 · Backend + sincronización** (aprobada el 6 nov 2026, `docs/prompts/fase-5.md`; Supabase con cuenta opcional). Encima de la fase 5 ya se entregaron P-15a/b/c y P-16, y están en producción. **En curso: P-17 · Café primero y motor v2** (`docs/prompts/P-17.md`, spec `docs/P-17-cafe-primero-y-motor-v2.md`), por bloques A–D con revisión en el teléfono entre bloques: **bloque A (motor, datos, K-Ultra) terminado el 12 dic, sin commit ni despliegue**; el B no empieza sin el OK de George. La fase 2 pasó la prueba en el teléfono (George, 30 nov). Fase 1 cerrada. Siguen abiertas las pruebas en el teléfono de las fases 3, 4 y 5, de P-15b/c y de P-16. Cambiar de fase solo cuando George lo apruebe; la fase 6 (IA) no ha empezado.
+**Fase actual: 5 · Backend + sincronización** (aprobada el 6 nov 2026, `docs/prompts/fase-5.md`; Supabase con cuenta opcional). Encima de la fase 5 ya se entregaron P-15a/b/c y P-16, y están en producción. **En curso: P-17 · Café primero y motor v2** (`docs/prompts/P-17.md`, spec `docs/P-17-cafe-primero-y-motor-v2.md`), por bloques A–D con revisión en el teléfono entre bloques: **bloque A (motor, datos, K-Ultra) en producción desde el 12 dic** (commit `5044305` + docs); el B no empieza sin el OK de George. La fase 2 pasó la prueba en el teléfono (George, 30 nov). Fase 1 cerrada. Siguen abiertas las pruebas en el teléfono de las fases 3, 4 y 5, de P-15b/c y de P-16. Cambiar de fase solo cuando George lo apruebe; la fase 6 (IA) no ha empezado.
 
 > **Al abrir una sesión nueva:** lee "Estado del proyecto" y "Pendientes y decisiones de George" (al final de este archivo), luego `git log --oneline -10` y `git status`. Este archivo es la memoria entre sesiones: **actualiza esas dos secciones cada vez que cierres un entregable** (fecha, commit, tests).
 
@@ -111,9 +111,9 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 - Login con Google OAuth va **al final** del proyecto; hoy la cuenta es opcional y la app funciona sin ella.
 
 ## Estado del proyecto (actualizado 12 dic 2026)
-**En producción:** https://www.bloomcoffe.com. Vercel despliega solo desde `main` en GitHub `infogeorgeplua-code/bloom`. Supabase: proyecto `sedzxryrkljrzosadfid`, migraciones en `supabase/migrations/` (init, p15_recetas_v2, p15b_servicio aplicadas; **`p17_motor_v2` sin aplicar**: necesita respaldo y OK de George, y va antes de desplegar el bloque A, P-75). Hay proyectos duplicados en Vercel: George debe confirmar cuál tiene el dominio (probablemente `bloom-iz3x`) antes de borrar alguno.
+**En producción:** https://www.bloomcoffe.com. Vercel despliega solo desde `main` en GitHub `infogeorgeplua-code/bloom`. Supabase: proyecto `sedzxryrkljrzosadfid`, migraciones en `supabase/migrations/` (init, p15_recetas_v2, p15b_servicio y p17_motor_v2 aplicadas; la de P-17 el 12 dic, con respaldo `supabase/backups/2026-12-12-antes-de-p17-*` y OK de George). Hay proyectos duplicados en Vercel: George debe confirmar cuál tiene el dominio (probablemente `bloom-iz3x`) antes de borrar alguno.
 
-**Último commit:** `00a5ad4` "Bloom P-16: implementos y café del autor, campeones de AeroPress (George, 4 dic)", en `main` y en vivo.
+**Último commit:** "Bloom P-17 bloque A: motor v2, K-Ultra y datos del café (George, 12 dic)" (`5044305`) más su commit de docs, en `main` y en vivo.
 
 **Historial de entregas**
 | Commit | Entrega |
@@ -124,6 +124,7 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 | `eddbc40` | P-15b/c y ajustes de George (30 nov) |
 | `def9fb3`, `8fd1354` | Servir taza como principal, "Sirve en 3 tiempos", meta en la tabla, "Sin modificaciones" (1 dic) |
 | `00a5ad4` | P-16: implementos, café del autor, 5 campeones WAC (4 dic) |
+| `5044305` | P-17 bloque A: motor v2, K-Ultra, cafés con "Sin registro" y variedad, Dexie v4, migración SQL 4 (12 dic) |
 
 **Qué existe hoy**
 - Home, Hacer café ("¿Qué receta preparas?": Recomendado + Otras recetas + objetivos), Ver receta, vista previa, Brew Mode, resumen y evaluación, Servir, Setup (molino, agua, termómetro, sifón, **Mi equipo**), inventario local de bolsas.
@@ -132,7 +133,7 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 - Versiones del usuario: la seed @2 desplaza la numeración, así que el flujo de la fase 4 es **V2 → V3 revertida → V4 ⭐** (P-64, opción a de George).
 - Brew Mode con pasos `post`: en el último paso con tiempo, "Listo" congela el tiempo del brew; los post se avanzan con "Listo" y el último muestra "Terminar brew". Chips de implementos por paso y "Ten a mano" en el primer paso prep.
 - Mi equipo se guarda en `meta.userGear` (solo local, no sincroniza: P-58). El termómetro tiene una sola verdad: `setup.thermometer`.
-- **P-17 bloque A (12 dic, sin commit):** motor v2 en `src/lib/recipe-engine.ts` (copia exacta de `docs/recipe-engine.P-17.ts`; un test lo compara byte a byte). Molino único **1Zpresso K-Ultra** (D-39): `setup.grinder = { presetId: 'k-ultra', name, offsetZero }`; cualquier molino guardado antes se lee como K-Ultra con cero 0, sin convertir clics. Simpo usa la molienda media sugerida en K-Ultra: 73 clicks (0.7.3, provisional; George, 12 dic). Las bases V60, AeroPress y Espresso muestran el descriptor sin número (P-71). Proceso sin dato = "Sin registro" (antes "Otro"). Mi equipo: 8 configuraciones y Bookoo en `meta.brewKit` (local, P-78). Cafés: 5 tuestes (con "Ligero"), 9 procesos ("Otro" = null), `varietyId` aparte del texto. Dexie **schema v4** (`migrateToV4`): campos P-17 del brew, cafés y Setup migrados, y los cambios se encolan para subir.
+- **P-17 bloque A (12 dic, en producción):** motor v2 en `src/lib/recipe-engine.ts` (copia exacta de `docs/recipe-engine.P-17.ts`; un test lo compara byte a byte). Molino único **1Zpresso K-Ultra** (D-39): `setup.grinder = { presetId: 'k-ultra', name, offsetZero }`; cualquier molino guardado antes se lee como K-Ultra con cero 0, sin convertir clics. Simpo usa la molienda media sugerida en K-Ultra: 73 clicks (0.7.3, provisional; George, 12 dic). Las bases V60, AeroPress y Espresso muestran el descriptor sin número (P-71). Proceso sin dato = "Sin registro" (antes "Otro"). Mi equipo: 8 configuraciones y Bookoo en `meta.brewKit` (local, P-78). Cafés: 5 tuestes (con "Ligero"), 9 procesos ("Otro" = null), `varietyId` aparte del texto. Dexie **schema v4** (`migrateToV4`): campos P-17 del brew, cafés y Setup migrados, y los cambios se encolan para subir.
 - El motor P-14.1 (objetivos) está en cuarentena en `src/features/recipes/*.legacy.ts`: solo lo usan Hacer café (pantalla vieja), Home y la ficha del café hasta el bloque B; se borra en el bloque D (P-74). Lo compartido (ebullición, `clampTempC`, `roundWater`, frescura con `freshnessRow`) vive en `src/lib/recipe-math.ts`.
 - La fase 4 con seed: como la base V60 ya no trae clics, el e2e es **V2 → V3 revertida → V2 ⭐** (P-73); el revertir con molienda lo cubre `evaluation-db.test.ts` (K-Ultra 73 → 71).
 - Sync con Supabase: brews, evaluaciones, recetas del usuario y Setup. Las recetas seed no se suben.
@@ -157,7 +158,6 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 **Decisiones abiertas.** Mientras George no decida, se mantiene el default indicado; no lo cambies por tu cuenta.
 | P | Tema | Default actual |
 |---|---|---|
-| **P-75** | Migración SQL `p17_motor_v2` al Supabase real | **No aplicar ni desplegar** sin respaldo y OK de George; la migración va antes del despliegue |
 | P-65 | Cero del K-Ultra | `offsetZero = 0` |
 | P-71 | Clics de K-Ultra para las bases V60, AeroPress y Espresso | Descriptor sin número (Simpo ya usa 73) |
 | P-80 | V60 en K-Ultra: motor 73 vs manual 7.5 | 73 en todo |
