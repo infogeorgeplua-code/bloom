@@ -11,10 +11,12 @@ import { CoffeeRow } from '@/features/coffees/StockScreen'
 import { finishExpired, restore, type RestoreResult } from '@/features/brew-mode/brew-machine'
 import { pickHabitual, recentCoffees, stockTotals, type CoffeeSummary } from '@/features/inventory/library'
 import { todayISO } from '@/features/coffees/coffee-form'
-import { generateRecipe } from '@/features/recipes/recipe-engine.legacy'
-import { OBJECTIVE_LABEL } from '@/features/recipes/engine-tables.legacy'
+import { configById, configLabel, coffeeInputFromRecord, methodOfConfig, motorParams } from '@/features/make-coffee/motor-recipe'
+import { ownedConfigs } from '@/features/make-coffee/flow'
+import { lastMotorBrew } from '@/lib/motor-db'
+import { computeRecipe, PROFILE_LABEL, recommendConfigs } from '@/lib/recipe-engine'
 import { NAV_HREFS } from '@/features/shell/AppShell'
-import { getRecipeVersion, getSetup, loadSummaries, saveBrewSession } from '@/lib/library-db'
+import { getBrewKit, getRecipeVersion, loadSummaries, saveBrewSession } from '@/lib/library-db'
 import { nextVersionFor, pendingEvaluation } from '@/lib/evaluation-db'
 import { formatDuration, formatNumber, formatRatio } from '@/lib/format'
 import { ensureSeed, getDb, type BrewSessionRecord } from '@/lib/offline-db'
@@ -74,16 +76,25 @@ export function HomeScreen() {
       if (v) {
         hero = { kind: 'filled', name: habitual.coffee.name, method: v.method, subtitle: versionSubtitle(v), locked: v.status === 'locked', params: v.params, href: brewHref(v.id) }
       } else {
-        const method = habitual.lastMethod ?? 'v60'
-        const out = generateRecipe({ method, objective: 'equilibrado', coffee: habitual.coffee, setup: await getSetup(db), todayISO: todayISO() })
-        hero = {
-          kind: 'filled',
-          name: habitual.coffee.name,
-          method,
-          subtitle: `${METHOD_LABEL[method]} · ${OBJECTIVE_LABEL.equilibrado}`,
-          locked: false,
-          params: out.params,
-          href: `/hacer-cafe?cafe=${encodeURIComponent(habitual.coffee.id)}`,
+        // P-17: sin versión aún, la receta del motor v2 con Equilibrio y redondez y tu configuración
+        // de siempre (o la primera recomendada de tu equipo). Sin tueste no hay receta que mostrar.
+        const input = coffeeInputFromRecord(habitual.coffee, todayISO())
+        const owned = ownedConfigs((await getBrewKit(db)).configs).map((c) => c.id)
+        const lastUsed = (await lastMotorBrew(db))?.configId ?? null
+        const cfg = recommendConfigs('equilibrio_redondez', owned, { lastUsed })[0]?.configId
+        const config = cfg ? configById(cfg) : null
+        const method = cfg ? methodOfConfig(cfg) : null
+        if (input && cfg && config && method) {
+          const out = computeRecipe(input, config.config, 'equilibrio_redondez')
+          hero = {
+            kind: 'filled',
+            name: habitual.coffee.name,
+            method,
+            subtitle: `${configLabel(cfg)} · ${PROFILE_LABEL.equilibrio_redondez}`,
+            locked: false,
+            params: motorParams(out, { coffeeInput: input, configId: cfg, profile: 'equilibrio_redondez', rules: out.rules, confidence: out.confidence }),
+            href: `/hacer-cafe?cafe=${encodeURIComponent(habitual.coffee.id)}`,
+          }
         }
       }
     } else {
@@ -196,7 +207,8 @@ export function HomeScreen() {
         {hero.kind === 'filled' ? (
           <CoffeeHero
             name={hero.name}
-            method={hero.method}
+            // El Switch no tiene ilustración propia: usa la del V60 (mismo cono). TODO(ds-pendiente): P-69
+            method={hero.method === 'switch' ? 'v60' : hero.method}
             subtitle={hero.subtitle}
             locked={hero.locked}
             params={heroParams(hero.params)}

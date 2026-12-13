@@ -54,4 +54,5 @@ export const METHOD_LABEL: Record<Method, string> = {
   aeropress: 'AeroPress',
   espresso: 'Espresso',
   sifon: 'Sifón',
+  switch: 'Switch',
 }

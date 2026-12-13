@@ -18,7 +18,7 @@ import { RecipeParams, type Method } from '@/lib/schemas/recipe-seed'
 
 // Molino de prueba: la lógica es genérica (el K-Ultra real da 3 clics por paso, ver evaluation-db.test)
 const GRINDER: GrindStep = { minClicks: 1, maxClicks: 38, clicksPerStep: 2 }
-const START_CLICKS: Record<Method, number> = { v60: 18, aeropress: 14, espresso: 8, sifon: 18 }
+const START_CLICKS: Record<Method, number> = { v60: 18, aeropress: 14, espresso: 8, sifon: 18, switch: 18 }
 const ctxFor = (method: Method, over: Partial<AdjustContext> = {}): AdjustContext => ({ method, grinder: GRINDER, prepAltitudeM: null, ...over })
 const TODAY = '2026-11-04'
 

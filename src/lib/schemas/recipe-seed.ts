@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { AdjustMeta } from './evaluation'
+import { AppliedRuleSchema, BrewConfidence, BrewCoffeeInput, ProfileSchema } from './brew-p17'
 
 /**
  * Esquema de recetas (SDD §3.5 + spec P-15 §5.1 y §7, seed v2). P-15 manda donde choca con SDD §3.1/§3.5.
@@ -13,10 +14,10 @@ export type StepIcon = z.infer<typeof StepIcon>
 export const StepType = z.enum(['prep', 'pour', 'wait', 'press', 'extract', 'stir'])
 export type StepType = z.infer<typeof StepType>
 
-/** Orden de empate y de los selectores: V60, AeroPress, Espresso, Sifón (P-15 §5.2) */
-export const Method = z.enum(['v60', 'aeropress', 'espresso', 'sifon'])
+/** Orden de empate y de los selectores: V60, AeroPress, Espresso, Sifón (P-15 §5.2); Hario Switch (P-17, George 13 dic) */
+export const Method = z.enum(['v60', 'aeropress', 'espresso', 'sifon', 'switch'])
 export type Method = z.infer<typeof Method>
-export const METHODS: Method[] = ['v60', 'aeropress', 'espresso', 'sifon']
+export const METHODS: Method[] = ['v60', 'aeropress', 'espresso', 'sifon', 'switch']
 
 /** Origen de una receta (spec P-15 §7). seed v1 → sistema; motor → motor; user → experimento */
 export const RecipeOrigin = z.enum(['autor', 'campeon', 'referente', 'sistema', 'encontrada', 'experimento', 'motor'])
@@ -66,6 +67,20 @@ export const RecipeStep = z
   })
 export type RecipeStep = z.infer<typeof RecipeStep>
 
+/**
+ * P-17 bloque B: con qué se calculó una receta del motor v2 (café declarado, configuración, perfil,
+ * reglas y sello). Va dentro de params para que suba y baje con la versión (jsonb) y pase a sus
+ * versiones ajustadas; la BrewSession lo copia al terminar.
+ */
+export const MotorMeta = z.object({
+  coffeeInput: BrewCoffeeInput,
+  configId: z.string().min(1),
+  profile: ProfileSchema,
+  rules: z.array(AppliedRuleSchema),
+  confidence: BrewConfidence,
+})
+export type MotorMeta = z.infer<typeof MotorMeta>
+
 export const RecipeParams = z
   .object({
     doseG: z.number().positive(),
@@ -89,6 +104,8 @@ export const RecipeParams = z
     warnings: z.array(z.string()),
     /** P-16: agua de dilución de AeroPress (total en la jarra y texto del autor) */
     bypass: z.object({ targetTotalG: z.tuple([z.number().positive(), z.number().positive()]), text: z.string() }).optional(),
+    /** P-17: solo en recetas del motor v2 */
+    motor: MotorMeta.optional(),
   })
   .superRefine((p, ctx) => {
     const firstTimed = p.steps.findIndex((s) => s.type !== 'prep')
@@ -309,7 +326,7 @@ export const RecipeSeedFile = z.object({
     })
     .passthrough(),
   /** Receta predefinida ("Recomendado") por método: recipeId */
-  defaultRecipeByMethod: z.record(Method, z.string()),
+  defaultRecipeByMethod: z.partialRecord(Method, z.string()),
   setupDefaults: z.record(z.string(), z.unknown()).optional(),
   /** P-16: catálogo de implementos y equipo por defecto (George, 4 dic) */
   equipmentCatalog: z.array(CatalogEntry).default([]),

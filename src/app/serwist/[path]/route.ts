@@ -12,6 +12,7 @@ const OFFLINE_PAGES = [
   // Fase 3: flujo completo sin conexión (los parámetros de la URL se ignoran en el precache)
   '/brew',
   '/hacer-cafe',
+  '/hacer-cafe/otras',
   '/stock',
   '/cafe',
   '/cafe/nuevo',

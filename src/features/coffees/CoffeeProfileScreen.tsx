@@ -16,12 +16,24 @@ import { adjustStockTo, archiveCoffee, finishBag, loadSummary, openBag } from '@
 import { getDb } from '@/lib/offline-db'
 import { loadRecipeHistory, type RecipeHistory } from '@/lib/evaluation-db'
 import { OBJECTIVE_LABEL, type Objective } from '@/features/recipes/engine-tables.legacy'
+import { configLabel } from '@/features/make-coffee/motor-recipe'
+import { PROFILE_LABEL, type Profile } from '@/lib/recipe-engine'
 import type { RatingLevel } from '@/lib/schemas/evaluation'
 import { formatNumber } from '@/lib/format'
 import { PROCESS_LABEL, ROAST_LABEL } from '@/lib/schemas/coffee'
 import { BAG_SIZES, daysWord, parseNumber, todayISO, ROAST_STATE_TEXT } from './coffee-form'
 
 type Sheet = null | 'adjust' | 'bag' | 'archive'
+
+/**
+ * Título de cada receta del café. P-17: las del motor v2 dicen configuración y perfil
+ * (recipeId `motor:<café>:<config>:<perfil>`); las de antes, método y objetivo.
+ */
+function recipeHeading(r: RecipeHistory): string {
+  const motor = r.recipeId.match(/^motor:[^:]+:([^:]+):([^:]+)$/)
+  if (motor) return `${configLabel(motor[1]!)} · ${PROFILE_LABEL[motor[2] as Profile] ?? ''}`
+  return `${METHOD_LABEL[r.method]} · ${OBJECTIVE_LABEL[r.objective as Objective] ?? 'Receta base'}`
+}
 
 function relativeDays(epochMs: number, now: number): string {
   const d = Math.floor((now - epochMs) / 86_400_000)
@@ -222,7 +234,7 @@ export function CoffeeProfileScreen() {
           {recipes.map((r) => (
             <div key={r.recipeId} className="flex flex-col gap-1">
               <h3 className="t-body m-0 font-medium text-fg">
-                {METHOD_LABEL[r.method]} · {OBJECTIVE_LABEL[r.objective as Objective] ?? 'Receta base'}
+                {recipeHeading(r)}
               </h3>
               <ul className="m-0 flex list-none flex-col divide-y divide-line p-0">
                 {r.versions.map((v) => (

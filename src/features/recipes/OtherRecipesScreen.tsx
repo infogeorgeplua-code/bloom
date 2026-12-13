@@ -1,40 +1,38 @@
 'use client'
 
 /**
- * Hacer café (Flujo 1, product §6): café → método → receta → Brew Mode.
- * R0 (spec P-15 §2.2): historial del café con el método → "Recomendado" del método → base.
- * Las recetas del seed se preparan tal cual (D-18); los objetivos usan el motor sobre la base.
- * Sin frame en Figma:
- * TopBar flow + ChipGrid + RecipeParams del DS. El botón atrás de Android retrocede un paso.
+ * Otras recetas (P-17 §6.4): recetas de autor, de campeón, de referencia y tuyas, preparadas tal cual
+ * (D-18) con la línea "Esta receta no se ajusta a tu café". Café → método → receta → Brew Mode.
+ * Era la pantalla de Hacer café de P-15: los objetivos del motor P-14.1 salieron (el motor v2 vive en
+ * Hacer café). El espresso solo se prepara desde aquí.
+ * Sin frame en Figma: TopBar flow + ChipGrid + RecipeParams del DS. El atrás de Android retrocede un paso.
  */
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { BookOpen, Coffee, Package, Pencil, Plus } from 'lucide-react'
-import { Banner, Button, Chip, ChipGrid, ListRow, RecipeParams, TopBar, TrustBadge, type ParamRow } from '@/components'
+import { Banner, Button, Chip, ChipGrid, ListRow, RecipeParams, TopBar, type ParamRow } from '@/components'
 import { FlowShell } from '@/features/shell/AppShell'
 import { CoffeeRow } from '@/features/coffees/StockScreen'
-import { todayISO } from '@/features/coffees/coffee-form'
 import { inStock, type CoffeeSummary } from '@/features/inventory/library'
 import { METHOD_LABEL } from '@/features/home/monthly-stats'
-import { coffeeHistoryVersion, findActiveVersion, getSetup, loadSummaries, saveEngineVersion, templateVersionForCoffee } from '@/lib/library-db'
+import { coffeeHistoryVersion, loadSummaries, templateVersionForCoffee } from '@/lib/library-db'
 import { ensureSeed, getDb } from '@/lib/offline-db'
-import { asRecipeLike, brewHref, systemRecipe } from '@/lib/recipes'
+import { brewHref } from '@/lib/recipes'
 import { loadTemplates } from '@/lib/author-db'
 import { formatDuration, formatNumber, formatRatio } from '@/lib/format'
 import { tempValue } from '@/features/brew-mode/step-view'
-import { EMPTY_SETUP, type SetupRecord } from '@/lib/schemas/coffee'
-import { METHODS, type Method, type RecipeParams as Params, type RecipeVersion } from '@/lib/schemas/recipe-seed'
-import { OBJECTIVE_LABEL, OBJECTIVES, PREFERENCE_LABEL, PREFERENCES, type Objective, type Preference } from './engine-tables.legacy'
-import { ENGINE_TRACEABILITY, generateRecipe, type Change, type RecipeOutput } from './recipe-engine.legacy'
+import { Method as MethodSchema, METHODS, type Method, type RecipeParams as Params, type RecipeVersion } from '@/lib/schemas/recipe-seed'
 import { AuthorCoffeeSection, GearHeadline, GearSection, GrinderHint } from './RecipeGear'
 import { useRecipeGear } from './use-recipe-gear'
-import type { RecipeLike } from '@/lib/recipe-equipment'
 
 type Step = 1 | 2 | 3 | 4
 
-/** Elección del paso 3: tu historial, una receta del seed tal cual o un objetivo del motor */
-type Pick = { kind: 'history' } | { kind: 'template'; id: string } | { kind: 'objective' }
+/** Elección del paso 3: tu historial con este café o una receta tal cual */
+type Pick = { kind: 'history' } | { kind: 'template'; id: string } | { kind: 'none' }
 const pickValue = (p: Pick) => (p.kind === 'history' ? 'hist' : p.kind === 'template' ? 'tpl:' + p.id : null)
+
+/** P-17 §6.4: la línea que acompaña a toda receta que no calcula el motor */
+export const NOT_FITTED_TEXT = 'Esta receta no se ajusta a tu café.'
 
 const ORIGIN_TEXT: Partial<Record<NonNullable<RecipeVersion['origin']>, string>> = {
   autor: 'Receta de autor',
@@ -43,15 +41,6 @@ const ORIGIN_TEXT: Partial<Record<NonNullable<RecipeVersion['origin']>, string>>
   sistema: 'Receta base',
   encontrada: 'Receta encontrada',
   experimento: 'Experimento',
-}
-
-/**
- * P-16 (P-54): la receta del motor (V1 sin padre) usa los implementos de la base del sistema del
- * método. Sin café del autor: no es su receta. Los clicks son los del motor, no los de la base.
- */
-function engineGear(method: Method): RecipeLike | null {
-  const base = systemRecipe(method)
-  return base?.equipment ? { ...asRecipeLike(base), coffeeFit: undefined, params: { ...base.params, grind: { ...base.params.grind, clicks: null } } } : null
 }
 
 function paramRows(p: Params): ParamRow[] {
@@ -68,35 +57,34 @@ function paramRows(p: Params): ParamRow[] {
   return rows
 }
 
-export function MakeCoffeeScreen() {
+export function OtherRecipesScreen() {
   const router = useRouter()
-  const preselected = useSearchParams().get('cafe')
+  const search = useSearchParams()
+  const preselected = search.get('cafe')
+  const methodParam = MethodSchema.safeParse(search.get('metodo'))
+  const presetMethod = methodParam.success ? methodParam.data : null
   const [list, setList] = useState<CoffeeSummary[] | null>(null)
-  const [setup, setSetup] = useState<SetupRecord>(EMPTY_SETUP)
-  const [step, setStep] = useState<Step>(preselected ? 2 : 1)
-  const [coffeeId, setCoffeeId] = useState<string | null>(preselected)
-  const [method, setMethod] = useState<Method | null>(null)
-  const [objective, setObjective] = useState<Objective>('equilibrado')
-  const [preference, setPreference] = useState<Preference | null>(null)
-  const [existing, setExisting] = useState<{ id: string; number: number; params: Params; locked: boolean } | null>(null)
+  // Desde "Tu receta" llegan el café y el método: directo a elegir la receta
+  const firstStep: Step = preselected !== null && presetMethod ? 3 : preselected !== null ? 2 : 1
+  const [step, setStep] = useState<Step>(firstStep)
+  const [coffeeId, setCoffeeId] = useState<string | null>(preselected || null)
+  const [method, setMethod] = useState<Method | null>(presetMethod)
   const [starting, setStarting] = useState(false)
-  const [pick, setPick] = useState<Pick>({ kind: 'objective' })
+  const [pick, setPick] = useState<Pick>({ kind: 'none' })
   const [history, setHistory] = useState<RecipeVersion | null>(null)
   const [showOthers, setShowOthers] = useState(false)
   // Plantillas del método: seed + tus recetas de autor (P-15c), y el Recomendado (tuyo o del seed)
   const [templates, setTemplates] = useState<RecipeVersion[]>([])
   const [recommended, setRecommended] = useState<RecipeVersion | null>(null)
-  const firstStep: Step = preselected ? 2 : 1
 
   useEffect(() => {
     void (async () => {
       const db = getDb()
       await ensureSeed(db, Date.now())
-      const [summaries, s] = await Promise.all([loadSummaries(db, Date.now()), getSetup(db)])
-      setSetup(s)
+      const summaries = await loadSummaries(db, Date.now())
       setList(summaries)
       const pre = summaries.find((x) => x.coffee.id === preselected)
-      if (pre?.lastMethod) setMethod(pre.lastMethod)
+      if (pre?.lastMethod) setMethod((m) => m ?? pre.lastMethod)
     })()
   }, [preselected])
 
@@ -110,7 +98,7 @@ export function MakeCoffeeScreen() {
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [firstStep])
-  const back = () => (step > firstStep ? window.history.back() : router.push('/'))
+  const back = () => (step > firstStep ? window.history.back() : window.history.length > 1 ? router.back() : router.push('/'))
 
   const selected = list?.find((s) => s.coffee.id === coffeeId) ?? null
   const coffee = selected?.coffee ?? null
@@ -127,7 +115,7 @@ export function MakeCoffeeScreen() {
       setTemplates(t.templates)
       setRecommended(t.recommended)
       const rec = t.recommended
-      setPick(h ? { kind: 'history' } : rec ? { kind: 'template', id: rec.id } : { kind: 'objective' })
+      setPick(h ? { kind: 'history' } : rec ? { kind: 'template', id: rec.id } : t.templates[0] ? { kind: 'template', id: t.templates[0].id } : { kind: 'none' })
       setShowOthers(false)
     })()
     return () => {
@@ -139,40 +127,15 @@ export function MakeCoffeeScreen() {
   // P-16: implementos y café del autor de la receta elegida (copias y versiones tuyas: por su cadena)
   const { recipe: chosenGear, gear } = useRecipeGear(pick.kind === 'history' ? history : template)
 
-  // Puro y barato: se recalcula en cada render
-  const output: RecipeOutput | null = method
-    ? generateRecipe({
-        method,
-        objective,
-        preference: objective === 'para_alguien_mas' ? preference : null,
-        coffee,
-        setup,
-        todayISO: todayISO(),
-      })
-    : null
-
-  // R1: si ya existe esta receta (café + método + objetivo), parte de tu versión
-  useEffect(() => {
-    if (step !== 4 || !method) return
-    let cancelled = false
-    void (async () => {
-      const v = await findActiveVersion(getDb(), coffeeId, method, objective)
-      if (!cancelled) setExisting(v ? { id: v.id, number: v.number, params: v.params, locked: v.status === 'locked' } : null)
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [step, coffeeId, method, objective])
-
   const start = async () => {
-    if (!method || !output) return
+    if (!method) return
     setStarting(true)
     const db = getDb()
-    let id: string
+    let id: string | null = null
     if (pick.kind === 'history' && history) id = history.id
     else if (template) id = coffee ? await templateVersionForCoffee(db, coffee, template) : template.id
-    else id = existing?.id ?? (await saveEngineVersion(db, { coffee, method, objective, output }))
-    router.push(brewHref(id))
+    if (id) router.push(brewHref(id))
+    else setStarting(false)
   }
 
   if (!list) return <main className="min-h-dvh" aria-busy="true" />
@@ -249,7 +212,7 @@ export function MakeCoffeeScreen() {
     )
   }
 
-  // 3 · Objetivo
+  // 3 · Receta
   if (step === 3) {
     const recipeChips = [
       ...(recommended ? [{ value: 'tpl:' + recommended.id, label: recommended.name }] : []),
@@ -315,47 +278,17 @@ export function MakeCoffeeScreen() {
             />
           </div>
         ) : null}
-        <section className="flex flex-col gap-3" aria-labelledby="ajustar">
-          <h2 id="ajustar" className="t-label text-fg-3">
-            O ajusta la receta base a tu taza
-          </h2>
-          <ChipGrid
-            aria-label="Objetivo de la taza"
-            columns={2}
-            options={OBJECTIVES.map((o) => ({ value: o, label: OBJECTIVE_LABEL[o] }))}
-            value={pick.kind === 'objective' ? objective : null}
-            onChange={(v) => {
-              setObjective(v as Objective)
-              setPick({ kind: 'objective' })
-            }}
-          />
-        </section>
-        {pick.kind === 'objective' && objective === 'para_alguien_mas' ? (
-          <section className="flex flex-col gap-3" aria-labelledby="pref">
-            <div className="flex flex-col gap-1">
-              <h2 id="pref" className="t-label text-fg-3">
-                ¿Qué le gusta?
-              </h2>
-              <p className="t-caption text-fg-3">No se guarda nada de la otra persona.</p>
-            </div>
-            <ChipGrid
-              aria-label="Qué le gusta"
-              columns={3}
-              options={PREFERENCES.map((p) => ({ value: p, label: PREFERENCE_LABEL[p] }))}
-              value={preference}
-              onChange={(v) => setPreference(v as Preference)}
-            />
-          </section>
+        {!recipeChips.length && !templates.length ? (
+          <p className="t-body text-fg-2">Aún no hay recetas con fuente para este método. Prepáralo desde Hacer café con la receta calculada.</p>
         ) : null}
       </FlowShell>
     )
   }
 
-  // 4 · Receta
-  if (!output || !method) return null
+  // 4 · Receta, tal cual
   const fixed = pick.kind === 'history' ? history : template
-  const params = fixed?.params ?? existing?.params ?? output.params
-  const changes: Change[] = fixed || existing ? [] : output.changes
+  if (!method || !fixed) return null
+  const params = fixed.params
   const short = selected?.stock && selected.stock.grams < params.doseG
 
   return (
@@ -368,18 +301,8 @@ export function MakeCoffeeScreen() {
       }
     >
       <div className="flex flex-col gap-2">
-        <p className="t-label text-fg-3">
-          {[coffee?.name ?? 'Sin café registrado', METHOD_LABEL[method], fixed ? null : OBJECTIVE_LABEL[objective]].filter(Boolean).join(' · ')}
-        </p>
-        <h1 className="t-title-lg text-fg">
-          {pick.kind === 'history' && history
-            ? 'Tu receta V' + history.number
-            : template
-              ? template.name
-              : existing
-                ? 'Tu receta V' + existing.number
-                : 'Tu receta'}
-        </h1>
+        <p className="t-label text-fg-3">{[coffee?.name ?? 'Sin café registrado', METHOD_LABEL[method]].join(' · ')}</p>
+        <h1 className="t-title-lg text-fg">{pick.kind === 'history' && history ? 'Tu receta V' + history.number : fixed.name}</h1>
         {template ? (
           <p className="t-caption text-fg-2">
             {[template.id === recommended?.id ? 'Recomendado' : null, template.origin ? ORIGIN_TEXT[template.origin] : null, template.author?.name]
@@ -387,6 +310,7 @@ export function MakeCoffeeScreen() {
               .join(' · ')}
           </p>
         ) : null}
+        {template ? <p className="t-caption text-fg-3">{NOT_FITTED_TEXT}</p> : null}
         {/* Editar una receta de autor crea una versión nueva (spec P-15 §2.4) */}
         {template && (template.origin === 'autor' || template.origin === 'experimento') ? (
           <div>
@@ -400,58 +324,15 @@ export function MakeCoffeeScreen() {
       {short ? <Banner tone="danger">No alcanza para esta receta: quedan {formatNumber(selected!.stock!.grams)} g.</Banner> : null}
 
       {/* P-16: arriba, lo que usa la receta (D-27) */}
-      <GearHeadline recipe={fixed ? chosenGear : null} />
+      <GearHeadline recipe={chosenGear} />
 
       <RecipeParams rows={paramRows(params)} />
-      <GrinderHint recipe={fixed ? chosenGear : engineGear(method)} gear={gear} />
+      <GrinderHint recipe={chosenGear} gear={gear} />
 
-      {!params.grind.clicks ? (
-        <Banner
-          tone="neutral"
-          action={
-            <Button variant="tertiary" size="md" onClick={() => router.push('/setup')}>
-              Configurar
-            </Button>
-          }
-        >
-          Molienda {params.grind.descriptor}. Configura tu molino para ver los clicks.
-        </Banner>
-      ) : null}
+      {pick.kind === 'history' ? <p className="t-body-lg text-fg">Partes de tu mejor versión de esta receta con este café.</p> : null}
 
-      {/* Recetas del seed: se preparan tal cual (D-18), sin texto extra (George, 30 nov) */}
-      {template ? null : (
-        <section className="flex flex-col gap-3">
-        <p className="t-body-lg text-fg">
-          {pick.kind === 'history'
-              ? 'Partes de tu mejor versión de esta receta con este café.'
-              : existing
-            ? existing.locked
-              ? 'Tu receta bloqueada: es tu punto de partida y Bloom no la ajusta sola.'
-              : 'Partes de tu mejor versión de esta receta. Tus calificaciones la siguen ajustando.'
-            : output.priority}
-        </p>
-        {changes.length ? (
-          <ul className="m-0 flex list-none flex-col gap-1 p-0">
-            {changes.map((c) => (
-              <li key={c.label} className="t-caption text-fg-2">
-                {c.label}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {!fixed && !existing && output.objectiveEvidence === 'heuristica' ? (
-          <p className="t-caption text-fg-3">Punto de partida: tu primera cata lo afina.</p>
-        ) : null}
-        {!fixed && !existing && output.objectiveEvidence === 'hipotesis' ? <p className="t-caption text-warning">Experimento</p> : null}
-        <p className="t-caption flex flex-wrap items-center gap-2 text-fg-3">
-          <TrustBadge status={fixed?.traceability.status ?? ENGINE_TRACEABILITY.status} inline />
-          {fixed?.traceability.label ?? ENGINE_TRACEABILITY.label}
-        </p>
-        </section>
-      )}
-
-      <GearSection recipe={fixed ? chosenGear : engineGear(method)} gear={gear} withGrinder={false} />
-      <AuthorCoffeeSection recipe={fixed ? chosenGear : null} />
+      <GearSection recipe={chosenGear} gear={gear} withGrinder={false} />
+      <AuthorCoffeeSection recipe={chosenGear} />
     </FlowShell>
   )
 }

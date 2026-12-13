@@ -26,10 +26,11 @@ export const TEMP_LIMITS_BY_METHOD: Record<Method, [number, number]> = {
   v60: [85, 96], //       centro SCA filtrado 94 ± 2 °C en contacto [SCA_2018]
   aeropress: [80, 96], // recetas WAC 84–96 °C; instrucción clásica 80 °C [WAC_SEEDS]
   espresso: [88, 96], //  rango ensayado en [ANDUEZA_2003]
+  switch: [85, 96], //    1.ª fase: bloom-motor §3.2, nota Switch (la 2.ª fase a 70 °C va aparte)
 }
 
 /** Hervidor abierto = la ebullición local es el techo. La caldera de espresso está presurizada. */
-export const OPEN_KETTLE: Record<Method, boolean> = { v60: true, aeropress: true, sifon: true, espresso: false }
+export const OPEN_KETTLE: Record<Method, boolean> = { v60: true, aeropress: true, sifon: true, espresso: false, switch: true }
 
 /**
  * Punto de ebullición del agua (°C) a una altitud (m). Atmósfera estándar + ecuación de Antoine.
@@ -82,6 +83,7 @@ export const RATIO_DEFINITION: Record<Method, 'agua_extraccion_sobre_dosis' | 'b
   aeropress: 'agua_extraccion_sobre_dosis', // 200 / 15 = 13,3 (seed sin bypass)
   espresso: 'bebida_en_taza_sobre_dosis', //  36 / 18 = 2
   sifon: 'agua_extraccion_sobre_dosis', //    300 / 20 = 15 (spec P-15 §5.2)
+  switch: 'agua_extraccion_sobre_dosis',
 }
 
 /** Filtrado en gramos enteros; espresso (bebida en taza) con un decimal: 32,4 g */

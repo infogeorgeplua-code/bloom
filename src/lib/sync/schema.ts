@@ -3,6 +3,7 @@
  * el servidor lo pone desde la sesión). Zod valida en el cliente antes de enviar y en /api/sync.
  */
 import { z } from 'zod'
+import { Method } from '@/lib/schemas/recipe-seed'
 import { BrewServing } from '@/lib/schemas/serving'
 import { ProcessType, RoastLevel, VarietyId } from '@/lib/schemas/coffee'
 import { AppliedRuleSchema, BrewCoffeeInput, BrewConfidence, BrewTasting, ProfileSchema } from '@/lib/schemas/brew-p17'
@@ -60,7 +61,7 @@ export const RecipeVersionRow = z.object({
   number: z.number().int().positive(),
   parent_version_id: id.nullable(),
   status: z.enum(['active', 'locked', 'reverted']),
-  method: z.enum(['v60', 'aeropress', 'espresso', 'sifon']),
+  method: Method,
   objective: z.string().nullable(),
   coffee_id: id.nullable(),
   source: z.enum(['seed', 'engine', 'user']),
@@ -83,7 +84,7 @@ export const RecipeVersionRow = z.object({
 export const BrewSessionRow = z.object({
   id,
   version_id: id,
-  method: z.enum(['v60', 'aeropress', 'espresso', 'sifon']),
+  method: Method,
   water_blend_id: z.string().nullable(),
   coffee_id: id.nullable(),
   bag_id: id.nullable(),

@@ -18,6 +18,7 @@ test('modo avión: tras la primera visita, el Home y Brew Mode abren sin red', a
           (await caches.match('/')) &&
           (await caches.match('/brew')) &&
           (await caches.match('/hacer-cafe')) &&
+          (await caches.match('/hacer-cafe/otras')) &&
           (await caches.match('/evaluar')),
       ),
     undefined,
@@ -38,6 +39,8 @@ test('modo avión: tras la primera visita, el Home y Brew Mode abren sin red', a
 
   // Fase 3: Hacer café y las recetas guardadas en IndexedDB (`/brew?v=`) también abren sin red
   await page.goto('/hacer-cafe')
+  await expect(page.getByRole('heading', { name: '¿Qué café?' })).toBeVisible()
+  await page.goto('/hacer-cafe/otras')
   await expect(page.getByRole('heading', { name: '¿Qué café preparas?' })).toBeVisible()
   await page.goto('/brew?v=v60-base-v1')
   await expect(page.getByText('antes de 3:00', { exact: true })).toBeVisible()

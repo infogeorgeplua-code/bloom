@@ -5,7 +5,7 @@ Bloom es un copiloto de café de especialidad: una PWA para Android (Chrome), en
 Su pantalla principal es Brew Mode, que acompaña cada preparación segundo a segundo y funciona sin conexión.
 Aprende de cada taza con reglas deterministas; el LLM (fase 6+) solo extrae y redacta.
 
-**Fase actual: 5 · Backend + sincronización** (aprobada el 6 nov 2026, `docs/prompts/fase-5.md`; Supabase con cuenta opcional). Encima de la fase 5 ya se entregaron P-15a/b/c y P-16, y están en producción. **En curso: P-17 · Café primero y motor v2** (`docs/prompts/P-17.md`, spec `docs/P-17-cafe-primero-y-motor-v2.md`), por bloques A–D con revisión en el teléfono entre bloques: **bloque A (motor, datos, K-Ultra) en producción desde el 12 dic** (commit `5044305` + docs); el B no empieza sin el OK de George. La fase 2 pasó la prueba en el teléfono (George, 30 nov). Fase 1 cerrada. Siguen abiertas las pruebas en el teléfono de las fases 3, 4 y 5, de P-15b/c y de P-16. Cambiar de fase solo cuando George lo apruebe; la fase 6 (IA) no ha empezado.
+**Fase actual: 5 · Backend + sincronización** (aprobada el 6 nov 2026, `docs/prompts/fase-5.md`; Supabase con cuenta opcional). Encima de la fase 5 ya se entregaron P-15a/b/c y P-16, y están en producción. **En curso: P-17 · Café primero y motor v2** (`docs/prompts/P-17.md`, spec `docs/P-17-cafe-primero-y-motor-v2.md`), por bloques A–D con revisión en el teléfono entre bloques: **bloque A (motor, datos, K-Ultra) en producción desde el 12 dic** (commit `5044305` + docs) y revisado por George en el teléfono (13 dic; el Setup del molino queda para después). **Bloque B (Hacer café v2) en producción desde el 13 dic**; espera la revisión de George en el teléfono. La fase 2 pasó la prueba en el teléfono (George, 30 nov). Fase 1 cerrada. Siguen abiertas las pruebas en el teléfono de las fases 3, 4 y 5, de P-15b/c y de P-16. Cambiar de fase solo cuando George lo apruebe; la fase 6 (IA) no ha empezado.
 
 > **Al abrir una sesión nueva:** lee "Estado del proyecto" y "Pendientes y decisiones de George" (al final de este archivo), luego `git log --oneline -10` y `git status`. Este archivo es la memoria entre sesiones: **actualiza esas dos secciones cada vez que cierres un entregable** (fecha, commit, tests).
 
@@ -110,7 +110,7 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 - **Migraciones al Supabase real:** primero respaldo en `supabase/backups/` (gitignored) y OK explícito de George antes de aplicar. En local se prueban con `npm run test:cloud`.
 - Login con Google OAuth va **al final** del proyecto; hoy la cuenta es opcional y la app funciona sin ella.
 
-## Estado del proyecto (actualizado 12 dic 2026)
+## Estado del proyecto (actualizado 13 dic 2026)
 **En producción:** https://www.bloomcoffe.com. Vercel despliega solo desde `main` en GitHub `infogeorgeplua-code/bloom`. Supabase: proyecto `sedzxryrkljrzosadfid`, migraciones en `supabase/migrations/` (init, p15_recetas_v2, p15b_servicio y p17_motor_v2 aplicadas; la de P-17 el 12 dic, con respaldo `supabase/backups/2026-12-12-antes-de-p17-*` y OK de George). Hay proyectos duplicados en Vercel: George debe confirmar cuál tiene el dominio (probablemente `bloom-iz3x`) antes de borrar alguno.
 
 **Último commit:** "Bloom P-17 bloque A: motor v2, K-Ultra y datos del café (George, 12 dic)" (`5044305`) más su commit de docs, en `main` y en vivo.
@@ -125,6 +125,7 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 | `def9fb3`, `8fd1354` | Servir taza como principal, "Sirve en 3 tiempos", meta en la tabla, "Sin modificaciones" (1 dic) |
 | `00a5ad4` | P-16: implementos, café del autor, 5 campeones WAC (4 dic) |
 | `5044305` | P-17 bloque A: motor v2, K-Ultra, cafés con "Sin registro" y variedad, Dexie v4, migración SQL 4 (12 dic) |
+| (este commit) | P-17 bloque B: Hacer café v2 (café → perfil → configuración → receta), Switch como método, Otras recetas (13 dic) |
 
 **Qué existe hoy**
 - Home, Hacer café ("¿Qué receta preparas?": Recomendado + Otras recetas + objetivos), Ver receta, vista previa, Brew Mode, resumen y evaluación, Servir, Setup (molino, agua, termómetro, sifón, **Mi equipo**), inventario local de bolsas.
@@ -134,7 +135,8 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 - Brew Mode con pasos `post`: en el último paso con tiempo, "Listo" congela el tiempo del brew; los post se avanzan con "Listo" y el último muestra "Terminar brew". Chips de implementos por paso y "Ten a mano" en el primer paso prep.
 - Mi equipo se guarda en `meta.userGear` (solo local, no sincroniza: P-58). El termómetro tiene una sola verdad: `setup.thermometer`.
 - **P-17 bloque A (12 dic, en producción):** motor v2 en `src/lib/recipe-engine.ts` (copia exacta de `docs/recipe-engine.P-17.ts`; un test lo compara byte a byte). Molino único **1Zpresso K-Ultra** (D-39): `setup.grinder = { presetId: 'k-ultra', name, offsetZero }`; cualquier molino guardado antes se lee como K-Ultra con cero 0, sin convertir clics. Simpo usa la molienda media sugerida en K-Ultra: 73 clicks (0.7.3, provisional; George, 12 dic). Las bases V60, AeroPress y Espresso muestran el descriptor sin número (P-71). Proceso sin dato = "Sin registro" (antes "Otro"). Mi equipo: 8 configuraciones y Bookoo en `meta.brewKit` (local, P-78). Cafés: 5 tuestes (con "Ligero"), 9 procesos ("Otro" = null), `varietyId` aparte del texto. Dexie **schema v4** (`migrateToV4`): campos P-17 del brew, cafés y Setup migrados, y los cambios se encolan para subir.
-- El motor P-14.1 (objetivos) está en cuarentena en `src/features/recipes/*.legacy.ts`: solo lo usan Hacer café (pantalla vieja), Home y la ficha del café hasta el bloque B; se borra en el bloque D (P-74). Lo compartido (ebullición, `clampTempC`, `roundWater`, frescura con `freshnessRow`) vive en `src/lib/recipe-math.ts`.
+- **P-17 bloque B (13 dic, en producción):** Hacer café v2 en `src/features/make-coffee/` (`MakeCoffeeFlow.tsx`, `flow.ts`, `motor-recipe.ts`) y `src/lib/motor-db.ts`. Café (stock o "Describe tu café", "Lo de siempre") → perfil (6) → configuración (2 recomendadas + tu equipo, bloqueadas con razón) → "Tu receta" (sello, reglas, metas 4:6) → Brew Mode. "Elegir método primero" invierte el orden; un perfil bloqueado ofrece "Cambiar a V60 papel". La receta se guarda como versión `origin:'motor'`, `recipeId = motor:<café>:<config>:<perfil>`, `objective = perfil` y `params.motor` (café, configuración, perfil, reglas, sello); la BrewSession copia esos campos al terminar. Pasos: plantilla del seed escalada (V60 → kasuya-46, sifón → Blue Bottle, AeroPress → base AeroPress). **Hario Switch es método** (`switch`): parámetros del motor y un solo paso con tiempo hasta que George dé los tiempos (P-68). Las recetas de autor, campeón y el espresso viven en **Otras recetas** (`/hacer-cafe/otras`, P-82). Sugerencia de perfil por notas del tostador: no se construye (P-81). Agua: sin cambios hasta el bloque C.
+- El motor P-14.1 (objetivos) está en cuarentena en `src/features/recipes/*.legacy.ts`: ya solo lo usan `library-db` (funciones viejas) y sus tests; se borra en el bloque D (P-74). Lo compartido (ebullición, `clampTempC`, `roundWater`, frescura con `freshnessRow`) vive en `src/lib/recipe-math.ts`.
 - La fase 4 con seed: como la base V60 ya no trae clics, el e2e es **V2 → V3 revertida → V2 ⭐** (P-73); el revertir con molienda lo cubre `evaluation-db.test.ts` (K-Ultra 73 → 71).
 - Sync con Supabase: brews, evaluaciones, recetas del usuario y Setup. Las recetas seed no se suben.
 
@@ -144,16 +146,18 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 - `src/lib/recipe-equipment.ts` — lógica pura de P-16 (copia exacta de `docs/recipe-equipment.P-16.ts`; no editar a mano).
 - `src/lib/schemas/recipe-seed.ts` — Zod del seed. `src/lib/library-db.ts`, `src/lib/offline-db.ts` — Dexie (schema v4).
 - `src/features/brew-mode/brew-machine.ts` — máquina del brew (estados prep/countdown/timed/paused/post/finished). Pantallas en `src/features/brew-mode/screens/`.
-- `src/features/recipes/` — Hacer café, `RecipeGear.tsx` (implementos y café del autor), `use-recipe-gear.ts`, `grinders.ts` (K-Ultra), `engine-tables.legacy.ts` y `recipe-engine.legacy.ts` (motor P-14.1 en cuarentena). Capa de textos del seed: `src/lib/seed-copy.ts`.
+- `src/features/make-coffee/` — Hacer café v2 (P-17 bloque B). `src/lib/motor-db.ts` — versiones del motor, R0, "Lo de siempre".
+- `src/features/recipes/` — Otras recetas (`OtherRecipesScreen.tsx`), `RecipeGear.tsx` (implementos y café del autor), `use-recipe-gear.ts`, `grinders.ts` (K-Ultra), `engine-tables.legacy.ts` y `recipe-engine.legacy.ts` (motor P-14.1 en cuarentena). Capa de textos del seed: `src/lib/seed-copy.ts`.
 - `src/features/setup/` — Setup, `user-gear.ts`, `brew-kit.ts` (configuraciones y Bookoo) y `MyGearSection.tsx`. `src/features/serving/` — Servir.
 - `scripts/build-seed-v2.2.ts` y `scripts/seed-known-issues.ts` (falsos positivos conocidos, P-52).
 - Service worker: `src/app/serwist/[path]/route.ts` precachea cada `/brew-mode/<id>`.
 
-**Última verificación (P-17 bloque A, 12 dic):** `npm run check` verde (58 archivos, 501 unit, incluidos los 212 chequeos de `check.P-17.ts`); `test:cloud` 23/23 (con `migration-p17`); e2e 42/42 en una corrida completa. Antes (P-16, 4 dic): deriva 9,2 ms en 3 min.
+**Última verificación (P-17 bloque B, 13 dic):** `npm run check` verde (61 archivos, 515 unit); e2e 43/44 en la corrida completa y el que falló (un selector de la prueba) pasa al repetir `p17b` y `fase-3` con el aviso corregido. `test:cloud` no se corrió: no hay migración nueva.
+**Antes (P-17 bloque A, 12 dic):** `npm run check` verde (58 archivos, 501 unit, incluidos los 212 chequeos de `check.P-17.ts`); `test:cloud` 23/23 (con `migration-p17`); e2e 42/42 en una corrida completa. Antes (P-16, 4 dic): deriva 9,2 ms en 3 min.
 - Si `supabase start` falla con "ports are not available" en 553xx: Windows reservó ese rango (`netsh interface ipv4 show excludedportrange protocol=tcp`). El 12 dic se corrió con los puertos cambiados a 543xx solo durante la prueba y `config.toml` se restauró.
 
 ## Pendientes y decisiones de George
-**Pruebas en el teléfono (George):** fases 3, 4 y 5; P-15b/c; P-16 (Stanica en modo avión: aviso de Melodrip, chips en los dos vertidos, "Listo" en Presiona, luego Diluye y "Terminar brew"); P-17 bloque A (Setup → Molino K-Ultra y ajuste del cero; Mi equipo con 8 configuraciones y Bookoo; ficha de café con "Ligero", procesos nuevos y variedad; Simpo sin clics; tus cafés "Otro" ahora dicen "No sé"). Una fase no se cierra sin esta prueba.
+**Pruebas en el teléfono (George):** fases 3, 4 y 5; P-15b/c; P-16 (Stanica en modo avión: aviso de Melodrip, chips en los dos vertidos, "Listo" en Presiona, luego Diluye y "Terminar brew"); P-17 bloque A (Setup → Molino K-Ultra y ajuste del cero; Mi equipo con 8 configuraciones y Bookoo; ficha de café con "Ligero", procesos nuevos y variedad; Simpo sin clics; tus cafés "Otro" ahora dicen "No sé"). Bloque A revisado por George el 13 dic, salvo el Setup del molino. **P-17 bloque B** (modo avión: Describe tu café Geisha natural claro → Floral → V60 papel → 94 °C, 0.7.0, 19,4 g / 300 g; "Elegir método primero" con AeroPress papel → Floral bloqueado → "Cambiar a V60 papel"; Switch; "Lo de siempre"; Otras recetas). Una fase no se cierra sin esta prueba.
 
 **Decisiones abiertas.** Mientras George no decida, se mantiene el default indicado; no lo cambies por tu cuenta.
 | P | Tema | Default actual |
@@ -162,7 +166,9 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 | P-71 | Clics de K-Ultra para las bases V60, AeroPress y Espresso | Descriptor sin número (Simpo ya usa 73) |
 | P-80 | V60 en K-Ultra: motor 73 vs manual 7.5 | 73 en todo |
 | P-73 | La fase 4 no mueve molienda en bases seed sin clics | Solo temperatura; e2e V2 → V3 revertida → V2 ⭐ |
-| P-74 | Motor P-14.1 en cuarentena (`*.legacy.ts`) | Hasta el bloque B; se borra en el D |
+| P-74 | Motor P-14.1 en cuarentena (`*.legacy.ts`) | Ya fuera de las pantallas; se borra en el D |
+| **P-68** | Switch: tiempos de cada fase con fuente | Un solo paso que terminas tú; **falta el dato de George** |
+| P-82…P-84 | Otras recetas en `/hacer-cafe/otras`; café sin tueste; R0 solo con versión evaluada o bloqueada | Ver `bloom_decisions.md` § P-17 |
 | P-66…P-70, P-72, P-76…P-79 | Able Kone, AeroPress Go, Switch, Figma P-17, filas INF, emojis del motor, espresso sin dato K-Ultra, "tabla del fabricante", Mi equipo local, dos vocabularios de evidencia | Ver `bloom_decisions.md` § P-17 |
 | **P-43** | Versiones sin fin y ajustes que se repiten (un original + "Tu ajuste"). Propuesta con opciones (a)(b)(c) en `bloom_decisions.md` | **No implementar.** Espera el OK de George |
 | P-34 | "Adaptar" en Hacer café | No construido; espera P-14.2 |
@@ -181,6 +187,6 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 | P-10 | Fuentes del seed de campeones (grokipedia / wikipedia) | George reemplaza URL |
 | P-11, P-12, P-15, P-18, P-19, P-21, P-22 | `stock_adjustments`, Lighthouse por ruta, tema claro sin `--danger`/`--warning`, colores en sheet claro, Figma `6:2` desactualizado, tamaños sin token, `StepTimeline` | Ver `bloom_decisions.md` |
 
-**Siguiente:** revisión de George del bloque A en el teléfono; luego bloque B (pantallas de Hacer café: café → perfil → configuración → receta).
+**Siguiente:** revisión de George del bloque B en el teléfono; luego bloque C (agua: Splendor + Acqua Panna) con su plan.
 
 **Más adelante (no empezar sin OK):** fase 6 (IA: extracción de foto y resumen con URL, evals E-01/E-02), fase 7 (discurso), login con Google OAuth al final.

@@ -18,7 +18,7 @@ import { EMPTY_SETUP, type RoastLevel, type SetupRecord } from '@/lib/schemas/co
 import { RecipeParams, type Method } from '@/lib/schemas/recipe-seed'
 
 // Sifón no tiene reglas de objetivo (todo BASE, spec P-15 §5.2): se prueba aparte
-const METHODS: Exclude<Method, 'sifon'>[] = ['v60', 'aeropress', 'espresso']
+const METHODS: Exclude<Method, 'sifon' | 'switch'>[] = ['v60', 'aeropress', 'espresso']
 const TODAY = '2026-11-04'
 const KU: SetupRecord = { grinder: kUltraSetup(), brewAltitudeM: null }
 const coffee = (c: Partial<EngineCoffee> = {}): EngineCoffee => ({

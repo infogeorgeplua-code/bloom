@@ -122,7 +122,7 @@ test.describe('P-15a · recetas v2 y Brew Mode', () => {
   })
 
   test('Hacer café: el Recomendado de V60 viene preseleccionado (R0)', async ({ page }) => {
-    await page.goto('/hacer-cafe')
+    await page.goto('/hacer-cafe/otras')
     await page.getByRole('button', { name: /Sin café registrado/ }).click()
     await page.getByRole('radio', { name: 'V60' }).click()
     await page.getByRole('button', { name: 'Siguiente' }).click()

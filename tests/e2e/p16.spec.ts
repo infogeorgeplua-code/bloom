@@ -94,7 +94,7 @@ test('Stanica en modo avión: aviso de Melodrip, "Ten a mano", chips, "Listo" de
 })
 
 test('Hacer café › AeroPress: las 5 recetas de campeones en "Otras recetas" y el Recomendado no cambia', async ({ page }) => {
-  await page.goto('/hacer-cafe')
+  await page.goto('/hacer-cafe/otras')
   await page.getByRole('button', { name: /Sin café registrado/ }).click()
   await page.getByRole('radio', { name: 'AeroPress' }).click()
   await page.getByRole('button', { name: 'Siguiente' }).click()
@@ -104,7 +104,7 @@ test('Hacer café › AeroPress: las 5 recetas de campeones en "Otras recetas" y
 })
 
 test('Ver receta de Kasuya 4:6: implementos, molino K-Ultra sin convertir clics y café del autor con fuente', async ({ page }) => {
-  await page.goto('/hacer-cafe')
+  await page.goto('/hacer-cafe/otras')
   await page.getByRole('button', { name: /Sin café registrado/ }).click()
   await page.getByRole('radio', { name: 'V60' }).click()
   await page.getByRole('button', { name: 'Siguiente' }).click()

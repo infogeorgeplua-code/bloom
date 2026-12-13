@@ -156,7 +156,7 @@ test.describe('P-15b/c y ajustes de George (30 nov)', () => {
   })
 
   test('Agregar receta de autor y verla como Recomendado', async ({ page }) => {
-    await page.goto('/hacer-cafe')
+    await page.goto('/hacer-cafe/otras')
     await page.getByRole('button', { name: /Sin café registrado/ }).click()
     await page.getByRole('radio', { name: 'V60' }).click()
     await page.getByRole('button', { name: 'Siguiente' }).click()

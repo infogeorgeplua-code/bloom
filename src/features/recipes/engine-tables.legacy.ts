@@ -113,7 +113,7 @@ export interface ObjectiveRule {
 const KEEP_BASE = (note: string): ObjectiveRule => ({ variable: null, delta: 0, evidence: null, sources: [], note })
 
 /** Métodos con reglas de objetivo. Sifón: todo BASE, no hay evidencia (spec P-15 §5.2) → ruleFor */
-export type RuledMethod = Exclude<Method, 'sifon'>
+export type RuledMethod = Exclude<Method, 'sifon' | 'switch'>
 export const SIFON_RULE: ObjectiveRule = { variable: null, delta: 0, evidence: null, sources: [], note: 'Sin evidencia para sifón (spec P-15 §5.2): se parte de la receta tal cual.' }
 
 export const OBJECTIVE_RULES: Record<TechnicalObjective, Record<RuledMethod, ObjectiveRule>> = {
@@ -258,7 +258,7 @@ export function ruleFor(
   method: Method,
   enableHypotheses: boolean = ENABLE_HYPOTHESIS_RULES,
 ): ObjectiveRule {
-  if (method === 'sifon') return SIFON_RULE
+  if (method === 'sifon' || method === 'switch') return SIFON_RULE // legado: el Switch solo usa el motor v2
   const rule = OBJECTIVE_RULES[objective][method]
   if (rule.evidence === 'hipotesis' && !enableHypotheses) {
     return KEEP_BASE(`Hipótesis desactivada: ${rule.note}`)

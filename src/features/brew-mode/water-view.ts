@@ -90,7 +90,7 @@ export interface WaterOverrides {
 }
 
 /** Aplica tus mezclas y tu plan de agua sobre los del seed (sin tocar el seed). */
-export function withWaterSetup<D extends Record<Method, readonly WaterUseDefault[]>>(
+export function withWaterSetup<D extends Partial<Record<Method, readonly WaterUseDefault[]>>>(
   blends: readonly WaterBlend[],
   defaults: D,
   o: WaterOverrides | undefined,
@@ -104,7 +104,8 @@ export function withWaterSetup<D extends Record<Method, readonly WaterUseDefault
     // Solo los métodos: el seed trae además claves como _status
     METHODS.map((m) => [
       m,
-      (defaults[m] ?? []).map((d) => {
+      // El seed de agua no trae Switch: usa los usos del V60 (enjuague del papel). El agua es el bloque C de P-17
+      (defaults[m] ?? (m === 'switch' ? defaults.v60 : undefined) ?? []).map((d) => {
         const g = o?.planG?.[`${m}.${d.kind}`]
         if (g === undefined) return { ...d }
         return d.gPerCup !== undefined ? { ...d, gPerCup: g } : { ...d, g }

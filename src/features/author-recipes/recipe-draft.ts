@@ -145,7 +145,7 @@ export function draftFromVersion(v: RecipeVersion, useAsRecommended: boolean): R
   }
 }
 
-const TEMP_POINT: Record<Method, TempPoint> = { v60: 'hervidor', aeropress: 'hervidor', espresso: 'caldera', sifon: 'camara_superior' }
+const TEMP_POINT: Record<Method, TempPoint> = { v60: 'hervidor', aeropress: 'hervidor', espresso: 'caldera', sifon: 'camara_superior', switch: 'hervidor' }
 
 export interface BuildContext {
   id: string

@@ -208,7 +208,19 @@ export async function saveBrewSession(db: BloomDB, session: BrewSessionRecord): 
       .sort((a, b) => b.openedAtEpochMs - a.openedAtEpochMs)[0]
     bagId = active?.id ?? null
   }
-  await db.brewSessions.put({ ...session, coffeeId, bagId, waterBlendId })
+  // P-17 bloque B: un brew de una receta del motor v2 (o de una versión ajustada de ella) guarda
+  // con qué se calculó: café declarado, configuración, perfil, reglas y sello
+  const motor = recipe?.params.motor
+  const p17 = motor
+    ? {
+        coffeeInput: session.coffeeInput ?? motor.coffeeInput,
+        configId: session.configId ?? motor.configId,
+        profile: session.profile ?? motor.profile,
+        rules: session.rules ?? motor.rules,
+        confidence: session.confidence ?? motor.confidence,
+      }
+    : {}
+  await db.brewSessions.put({ ...session, ...p17, coffeeId, bagId, waterBlendId })
 }
 
 /** Setup de agua (spec P-15 §7): por ahora solo la base de hoy; P-15c agrega plan, termómetro y sifón */

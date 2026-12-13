@@ -72,7 +72,9 @@ describe('seed de recetas v2 (spec P-15, D-24)', () => {
     expect(recommendedRecipe('aeropress')?.id).toBe('base-aeropress@2')
     expect(recommendedRecipe('espresso')?.id).toBe('base-espresso@2')
     expect(recommendedRecipe('sifon')?.id).toBe('sifon-bluebottle@2')
-    for (const m of METHODS) expect(systemRecipe(m)).not.toBeNull()
+    // Switch (P-17): sin plantilla con fuente en el seed todavía (P-68)
+    for (const m of METHODS.filter((x) => x !== 'switch')) expect(systemRecipe(m)).not.toBeNull()
+    expect(systemRecipe('switch')).toBeNull()
     expect(systemRecipe('v60')?.id).toBe('base-v60@2') // la base V60 sigue como una receta más
     expect(systemRecipe('sifon')?.id).toBe('sifon-bluebottle@2') // sifón no tiene base del sistema
   })
