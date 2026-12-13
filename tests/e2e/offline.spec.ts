@@ -30,8 +30,7 @@ test('modo avión: tras la primera visita, el Home y Brew Mode abren sin red', a
   await expect(page.getByRole('heading', { name: '¿Qué preparamos?' })).toBeVisible()
 
   await page.goto('/brew-mode/aeropress-base-v1')
-  await expect(page.getByText('antes de 2:20', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Empezar' }).click()
+  await expect(page.getByRole('heading', { name: 'Preparando la magia' })).toBeVisible()
   await page.getByRole('button', { name: 'Listo' }).click()
   await expect(page.locator('[data-status="running"]')).toBeVisible({ timeout: 6000 })
   // Brew Mode nunca muestra "Sin conexión"
@@ -43,7 +42,7 @@ test('modo avión: tras la primera visita, el Home y Brew Mode abren sin red', a
   await page.goto('/hacer-cafe/otras')
   await expect(page.getByRole('heading', { name: '¿Qué café preparas?' })).toBeVisible()
   await page.goto('/brew?v=v60-base-v1')
-  await expect(page.getByText('antes de 3:00', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Preparando la magia' })).toBeVisible()
   await context.setOffline(false)
 })
 

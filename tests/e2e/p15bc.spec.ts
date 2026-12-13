@@ -20,7 +20,6 @@ async function advance(page: Page, seconds: number) {
 /** Simpo Brew de principio a fin hasta "Tu café está listo" */
 async function brewSimpo(page: Page) {
   await page.goto('/brew-mode/simpo-brew%401')
-  await page.getByRole('button', { name: 'Empezar' }).click()
   await page.getByRole('button', { name: 'Listo' }).click()
   await advance(page, 3)
   await advance(page, 102)
@@ -36,7 +35,6 @@ test.describe('P-15b/c y ajustes de George (30 nov)', () => {
 
   test('pausa: la ✕ abre "¿Salir del brew?"', async ({ page }) => {
     await page.goto('/brew-mode/simpo-brew%401')
-    await page.getByRole('button', { name: 'Empezar' }).click()
     await page.getByRole('button', { name: 'Listo' }).click()
     await advance(page, 3)
     await advance(page, 10)
@@ -50,19 +48,18 @@ test.describe('P-15b/c y ajustes de George (30 nov)', () => {
     await expect(paused).toBeVisible()
   })
 
-  test('vista previa sin los textos que estorban', async ({ page }) => {
+  test('primer paso sin vista previa y sin los textos que estorban', async ({ page }) => {
     await page.goto('/brew-mode/simpo-brew%401')
-    // George (1 dic): la meta cierra la tabla de pasos; arriba ya no va "Meta"
+    // George (13 dic): sin vista previa; el primer paso trae el agua total, el ratio y la tabla
+    await expect(page.getByRole('heading', { name: 'Preparando la magia' })).toBeVisible()
     await expect(page.getByText('Meta', { exact: true })).toHaveCount(0)
-    await expect(page.getByText('Tiempo total')).toBeVisible()
-    await expect(page.getByText('antes de 2:00')).toBeVisible()
-    await shot(page, '44-vista-previa')
-    await page.getByRole('button', { name: 'Empezar' }).click()
-    const table = page.locator('dl')
-    await expect(table).toContainText('490')
-    await expect(table).toContainText('de Dasani')
-    await expect(table).toContainText('de Tesalia')
+    await expect(page.getByText('490', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Ver desglose: agua a calentar' }).click()
+    await expect(page.getByText(/g de Dasani \+/)).toBeVisible()
+    await shot(page, '44-prepara-desglose')
+    const table = page.locator('dl').last()
     await expect(table).toContainText('temperatura del agua')
+    await expect(table).toContainText('ratio')
     await expect(table).toContainText('molienda media')
     await expect(page.getByRole('list', { name: 'Qué hacer' }).getByRole('listitem')).toHaveCount(4)
     await shot(page, '45-prepara-tabla')
@@ -85,13 +82,17 @@ test.describe('P-15b/c y ajustes de George (30 nov)', () => {
     await expect(page).toHaveURL(/\/servir\?s=/)
     await expect(page.getByRole('heading', { name: 'Sirve en 3 tiempos' })).toBeVisible()
     await expect(page.getByText('Huele ahora, apenas sirves.')).toBeVisible()
-    const times = page.getByRole('list', { name: 'Tiempos' }).getByRole('listitem')
+    // George (13 dic): cascada; el aroma abre la línea de tiempo y cada tiempo va compacto
+    const cascade = page.getByRole('list', { name: 'Tiempos' }).getByRole('listitem')
+    await expect(cascade).toHaveCount(4)
+    const times = cascade.filter({ hasText: /^Tiempo/ })
     await expect(times).toHaveCount(3)
     await expect(times.nth(0)).toContainText('40')
-    await expect(times.nth(0)).toContainText('Ideal para tomar: ~70 °C')
-    await expect(times.nth(0)).toContainText('jarra ~80 °C · taza ~76 °C')
+    await expect(times.nth(0)).toContainText('ideal ~70 °C')
+    await expect(page.getByText(/Estimado: jarra/)).toHaveCount(0)
+    await expect(page.getByText(/Desde que terminaste/)).toHaveCount(0)
     await expect(times.nth(1)).toContainText('70')
-    await expect(times.nth(2)).toContainText('Ideal para tomar: ~64 °C')
+    await expect(times.nth(2)).toContainText('ideal ~64 °C')
     // George (1 dic): sin porqués, "Observa" ni notas
     await expect(page.getByText(/World Brewers Cup|UC Davis|Observa:|ley de Newton|En la jarra quedan/)).toHaveCount(0)
     await expect(page.getByText(/Sirve en 0:/)).toBeVisible()
@@ -132,7 +133,6 @@ test.describe('P-15b/c y ajustes de George (30 nov)', () => {
 
   test('espresso: sin "Servir taza"', async ({ page }) => {
     await page.goto('/brew-mode/base-espresso%401')
-    await page.getByRole('button', { name: 'Empezar' }).click()
     for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Listo' }).click()
     await advance(page, 3)
     await advance(page, 40)
@@ -191,6 +191,6 @@ test.describe('P-15b/c y ajustes de George (30 nov)', () => {
     await expect(page.getByRole('heading', { name: 'Mi V60 de prueba' })).toBeVisible()
     await page.getByRole('button', { name: 'Preparar ahora' }).click()
     await expect(page).toHaveURL(/\/brew\?v=/)
-    await expect(page.getByText('antes de 2:30', { exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Preparando la magia' })).toBeVisible()
   })
 })

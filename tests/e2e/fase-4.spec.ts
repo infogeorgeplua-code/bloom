@@ -14,7 +14,6 @@ async function axe(page: Page) {
 
 /** Recorre un V60 completo y toca "Evaluar taza" */
 async function brewAndEvaluate(page: Page) {
-  await page.getByRole('button', { name: 'Empezar' }).click()
   await page.getByRole('button', { name: 'Listo' }).click()
   await page.clock.fastForward(3_000)
   await page.clock.runFor(100)
@@ -95,7 +94,6 @@ test.describe('Fase 4 · evaluación y aprendizaje (product §10.3)', () => {
 
   test('La ✕ deja la evaluación pendiente en Home; sin síntoma no se inventa ajuste (R8)', async ({ page }) => {
     await page.goto('/brew-mode/v60-base-v1')
-    await page.getByRole('button', { name: 'Empezar' }).click()
     await page.getByRole('button', { name: 'Listo' }).click()
     await page.clock.fastForward(3_000)
     await page.clock.runFor(100)

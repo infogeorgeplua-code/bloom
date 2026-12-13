@@ -12,7 +12,6 @@ async function advance(page: Page, seconds: number) {
 
 async function startTimed(page: Page, id: string, preps: number) {
   await page.goto(`/brew-mode/${id}`)
-  await page.getByRole('button', { name: 'Empezar' }).click()
   for (let i = 0; i < preps; i++) await page.getByRole('button', { name: 'Listo' }).click()
   await expect(page.getByText('Empieza en', { exact: true })).toBeVisible()
   await advance(page, 3)
@@ -27,13 +26,9 @@ test.describe('Brew Mode', () => {
   test('V60 completo: vista previa → prep → 3-2-1 → pasos → "Terminar brew" → resumen → Home', async ({ page }) => {
     // Id del seed v1: sigue abriendo la base V60 (alias, choque E)
     await page.goto('/brew-mode/v60-base-v1')
-    await expect(page.getByText('antes de 3:00', { exact: true })).toBeVisible()
-    // D-25: un solo tiempo por paso, nunca rangos
-    await expect(page.getByText('0:45 – 1:10')).toHaveCount(0)
-    await expect(page.getByRole('list', { name: 'Pasos de la receta' }).getByRole('listitem')).toHaveCount(6)
-
-    await page.getByRole('button', { name: 'Empezar' }).click()
-    await expect(page.getByRole('heading', { name: 'Prepara' })).toBeVisible()
+    // George (13 dic): sin vista previa; el brew entra directo al primer paso
+    await expect(page.getByRole('heading', { name: 'Preparando la magia' })).toBeVisible()
+    await expect(page.getByText('ratio', { exact: true })).toBeVisible()
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuetext', 'Paso 1 de 6')
     await page.getByRole('button', { name: 'Listo' }).click()
 
@@ -57,10 +52,12 @@ test.describe('Brew Mode', () => {
     // Último paso: no termina solo (D-17)
     await advance(page, 110)
     await expect(page.getByRole('heading', { name: 'Decantación' })).toBeVisible()
-    await expect(page.getByText('En la ventana objetivo')).toBeVisible()
+    // George (13 dic): el centro cuenta lo que falta para retirar el filtro
+    await expect(page.getByText('retira el filtro en', { exact: true })).toBeVisible()
     await advance(page, 60)
     await expect(page.locator('[data-status="running"]')).toBeVisible()
-    await expect(page.getByText(/sobre la meta/)).toBeVisible()
+    await expect(page.getByText('retira el filtro ya', { exact: true })).toBeVisible()
+    await expect(page.getByText(/sobre la meta/)).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Terminar brew' }).click()
     const sheet = page.getByRole('dialog', { name: 'Tu café está listo' })
@@ -91,7 +88,6 @@ test.describe('Brew Mode', () => {
   test('espresso: dos pasos prep, aviso de calibración y extracción que terminas tú', async ({ page }) => {
     await page.goto('/brew-mode/espresso-base-v1')
     await expect(page.getByText(/requiere calibración/)).toBeVisible()
-    await page.getByRole('button', { name: 'Empezar' }).click()
     await page.getByRole('button', { name: 'Listo' }).click()
     await expect(page.getByRole('heading', { name: 'Distribuye y tampea' })).toBeVisible()
     await page.getByRole('button', { name: 'Listo' }).click()
@@ -129,7 +125,6 @@ test.describe('Brew Mode', () => {
     await page.goto('/brew-mode/v60-base-v1')
     let r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 2).join(' | ')}`)).toEqual([])
-    await page.getByRole('button', { name: 'Empezar' }).click()
     await page.getByRole('button', { name: 'Listo' }).click()
     await advance(page, 3)
     // La entrada del paso es un fade (dur-slow, en tiempo real): axe mide el contraste al terminar

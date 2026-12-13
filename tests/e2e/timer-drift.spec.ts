@@ -7,7 +7,6 @@ import { expect, test } from '@playwright/test'
 test('@drift el timer no deriva más de 100 ms en 3 min reales', async ({ page }) => {
   test.setTimeout(240_000)
   await page.goto('/brew-mode/v60-base-v1')
-  await page.getByRole('button', { name: 'Empezar' }).click()
   await page.getByRole('button', { name: 'Listo' }).click()
   const brew = page.locator('[data-mode="brew"]')
   await expect(page.locator('[data-status="running"]')).toBeVisible({ timeout: 6000 })

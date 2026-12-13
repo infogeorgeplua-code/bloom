@@ -67,17 +67,20 @@ export function GearSection({
   recipe,
   gear,
   withGrinder = true,
+  itemsOnly = false,
 }: {
   recipe: RecipeLike | null
   gear: UserGear | null
   /** false en Ver receta: ahí la nota del molino va junto a la molienda (GrinderHint), no dos veces */
   withGrinder?: boolean
+  /** George (13 dic): en Otras recetas solo los implementos, sin molino ni agua del autor */
+  itemsOnly?: boolean
 }) {
   if (!recipe?.equipment || !gear) return null
   const lines = gearLines(recipe, gear, EQUIPMENT_CATALOG)
-  const grinder = withGrinder ? grinderNote(recipe, gear) : null
-  const outOfRange = withGrinder ? clicksOutOfRange(recipe, gear) : null
-  const water = recipe.equipment.water
+  const grinder = withGrinder && !itemsOnly ? grinderNote(recipe, gear) : null
+  const outOfRange = withGrinder && !itemsOnly ? clicksOutOfRange(recipe, gear) : null
+  const water = itemsOnly ? null : recipe.equipment.water
   if (!lines.length && !grinder && !water) return null
   return (
     <section className="flex flex-col gap-2" aria-labelledby="implementos">

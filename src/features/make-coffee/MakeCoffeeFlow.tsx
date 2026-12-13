@@ -10,21 +10,27 @@
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { BookOpen, ChevronDown, ChevronUp, Coffee, Package, PenLine, Repeat, ShieldCheck, SlidersHorizontal } from 'lucide-react'
+import { BookOpen, ChevronDown, ChevronUp, Coffee, FlaskConical, Package, PenLine, Repeat, ShieldCheck, SlidersHorizontal } from 'lucide-react'
 import { Banner, Button, ChipGrid, ListRow, RecipeParams, TextField, Toggle, TopBar, type ParamRow } from '@/components'
 import { FlowShell } from '@/features/shell/AppShell'
 import { CoffeeRow } from '@/features/coffees/StockScreen'
 import { daysWord, todayISO } from '@/features/coffees/coffee-form'
 import { inStock, type CoffeeSummary } from '@/features/inventory/library'
-import { createCoffee, getBrewKit, loadSummaries } from '@/lib/library-db'
+import { createCoffee, getBrewKit, loadSummaries, updateCoffee } from '@/lib/library-db'
 import { lastMotorBrew, motorStart, saveMotorVersion, starredConfigs } from '@/lib/motor-db'
 import { ensureSeed, getDb, type RecipeVersionRecord } from '@/lib/offline-db'
 import { brewHref } from '@/lib/recipes'
 import { formatDuration, formatNumber, formatRatio } from '@/lib/format'
 import { daysSinceRoast } from '@/lib/recipe-math'
-import { coffeeTitle, computeRecipe, kUltra, PROFILE_LABEL, type CoffeeInput, type Profile } from '@/lib/recipe-engine'
+import { coffeeTitle, computeRecipe, kUltra, PROFILE_LABEL, type CoffeeInput, type Family, type Profile } from '@/lib/recipe-engine'
 import { PROCESS_LABEL, PROCESS_NONE_LABEL, ROAST_LABEL, VARIETY_LABEL, type ProcessType, type RoastLevel, type VarietyId } from '@/lib/schemas/coffee'
-import type { RecipeParams as Params } from '@/lib/schemas/recipe-seed'
+import type { Method, RecipeParams as Params } from '@/lib/schemas/recipe-seed'
+import { useBrewWater } from '@/features/brew-mode/use-brew-water'
+import { markBrewReturn } from '@/features/brew-mode/brew-return'
+import { WaterTotal } from '@/features/brew-mode/screens/WaterTotal'
+import { DisclosureRow } from '@/features/recipes/DisclosureRow'
+import { GearSection } from '@/features/recipes/RecipeGear'
+import { useRecipeGear } from '@/features/recipes/use-recipe-gear'
 import {
   AGITATION_TEXT,
   CONFIDENCE_TEXT,
@@ -35,7 +41,13 @@ import {
   EVIDENCE_TEXT,
   isBlocked,
   blockedReason,
+  coffeeIsComplete,
+  coffeeName,
+  experimentalConfigs,
+  leverText,
   ownedConfigs,
+  recipeTitle,
+  recordWithDraft,
   PROFILES,
   reasonText,
   ruleText,
@@ -47,7 +59,7 @@ import {
   type DraftError,
   type FlowMode,
 } from './flow'
-import { configById, configLabel, methodOfConfig, motorParams } from './motor-recipe'
+import { configById, configLabel, familyOfConfig, methodOfConfig, motorParams, templateFor } from './motor-recipe'
 
 const NONE = 'sin_registro'
 const ROAST_OPTIONS = (Object.keys(ROAST_LABEL) as RoastLevel[]).map((v) => ({ value: v, label: ROAST_LABEL[v] }))
@@ -71,11 +83,9 @@ function Group({ title, hint, error, children }: { title: string; hint?: string;
   )
 }
 
-/** Filas de la receta: los números del motor (o de tu versión), K-Ultra en v.n.c y clicks */
+/** Filas de la receta: los números del motor (o de tu versión), K-Ultra en v.n.c y clicks. El agua va aparte, con su desglose. */
 function recipeRows(p: Params): ParamRow[] {
   const rows: ParamRow[] = [
-    { label: 'Café', value: formatNumber(p.doseG), unit: 'g' },
-    { label: 'Agua', value: formatNumber(p.waterG), unit: 'g' },
     { label: p.tempNote ? 'Temperatura · 1.ª fase' : 'Temperatura', value: formatNumber(p.tempC ?? 0), unit: '°C' },
   ]
   const phase2 = p.tempNote?.match(/(\d+(?:,\d+)?) °C/)?.[1]
@@ -84,6 +94,35 @@ function recipeRows(p: Params): ParamRow[] {
   if (p.grind.clicks) rows.push({ label: `Molienda · K-Ultra ${kUltra(p.grind.clicks)}`, value: formatNumber(p.grind.clicks), unit: 'clicks' })
   if (p.totalMaxS !== null) rows.push({ label: 'Tiempo total máximo', value: formatDuration(p.totalMaxS) })
   return rows
+}
+
+/** Agua de la receta con el desglose del hervidor (George, 13 dic). Componente aparte: usa hooks. */
+function RecipeWater({ method, params }: { method: Method; params: Params }) {
+  const { water, chooseBlend } = useBrewWater(method, params)
+  if (!water.plan) {
+    return <RecipeParams rows={[{ label: 'Agua', value: formatNumber(params.waterG), unit: 'g' }]} />
+  }
+  return (
+    <WaterTotal water={water} params={params} label="Agua" show="receta" onChooseBlend={chooseBlend} />
+  )
+}
+
+/** Implementos de la plantilla del método (George, 13 dic: abajo de la receta, sin textos del molino) */
+function RecipeGearList({ family }: { family: Family | null }) {
+  const template = useMemo(() => (family ? templateFor(family) : null), [family])
+  const { recipe, gear } = useRecipeGear(template)
+  return <GearSection recipe={recipe} gear={gear} itemsOnly />
+}
+
+/** Lo que el flujo recuerda al salir a Brew Mode y volver (George, 13 dic: atrás no pierde el proceso) */
+const FLOW_KEY = 'bloom.hacer-cafe'
+interface FlowSnapshot {
+  mode: FlowMode
+  coffeeId: string | null
+  draft: CoffeeDraft
+  profile: Profile | null
+  configId: string | null
+  skipDescribe: boolean
 }
 
 export function MakeCoffeeFlow() {
@@ -107,8 +146,9 @@ export function MakeCoffeeFlow() {
   const [useR0, setUseR0] = useState(true)
   const [showRules, setShowRules] = useState(false)
   const [starting, setStarting] = useState(false)
+  const [skipDescribe, setSkipDescribe] = useState(false)
 
-  const steps = stepsFor(mode)
+  const steps = stepsFor(mode, skipDescribe)
   const step = steps[idx]!
 
   useEffect(() => {
@@ -119,11 +159,25 @@ export function MakeCoffeeFlow() {
       setList(summaries)
       setOwned(ownedConfigs(kit.configs).map((c) => c.id))
       setLast(lastBrew)
-      // Desde la ficha del café o Home: el café ya elegido, directo a revisarlo
+      // Vuelves de Brew Mode (o del atrás): el flujo sigue donde lo dejaste
+      const paso = (window.history.state as { paso?: number } | null)?.paso
+      const saved = paso !== undefined ? readSnapshot() : null
+      if (saved && paso !== undefined) {
+        setMode(saved.mode)
+        setCoffeeId(saved.coffeeId)
+        setDraft(saved.draft)
+        setProfile(saved.profile)
+        setConfigId(saved.configId)
+        setSkipDescribe(saved.skipDescribe)
+        setIdx(paso)
+        return
+      }
+      // Desde la ficha del café o Home: el café ya elegido; si su ficha está completa, directo al perfil
       const pre = summaries.find((s) => s.coffee.id === preselected)
       if (pre) {
         setCoffeeId(pre.coffee.id)
         setDraft(draftFromRecord(pre.coffee))
+        setSkipDescribe(coffeeIsComplete(pre.coffee))
         window.history.replaceState({ paso: 1 }, '')
         setIdx(1)
       }
@@ -142,6 +196,17 @@ export function MakeCoffeeFlow() {
     return () => window.removeEventListener('popstate', onPop)
   }, [])
   const back = () => (idx > 0 ? window.history.back() : router.push('/'))
+
+  // Se guarda en cada cambio: al volver de Brew Mode se restaura (sessionStorage: no es el brew)
+  useEffect(() => {
+    if (!list) return
+    const snap: FlowSnapshot = { mode, coffeeId, draft, profile, configId, skipDescribe }
+    try {
+      sessionStorage.setItem(FLOW_KEY, JSON.stringify(snap))
+    } catch {
+      // Sin sessionStorage (modo privado): el flujo sigue, solo no se recuerda
+    }
+  }, [list, mode, coffeeId, draft, profile, configId, skipDescribe])
 
   const selected = list?.find((s) => s.coffee.id === coffeeId) ?? null
   const parsed = draftToInput(draft, coffeeId ? 'stock' : 'sin_registrar', today)
@@ -192,23 +257,28 @@ export function MakeCoffeeFlow() {
   const contextLine = (...parts: (string | null | undefined)[]) => <p className="t-label text-fg-3">{parts.filter(Boolean).join(' · ')}</p>
 
   const chooseCoffee = (s: CoffeeSummary | null) => {
+    // George (13 dic): un café del stock con ficha completa no vuelve a pasar por "Tu café"
+    const skip = Boolean(s && coffeeIsComplete(s.coffee))
     setCoffeeId(s?.coffee.id ?? null)
     setDraft(s ? draftFromRecord(s.coffee) : EMPTY_DRAFT)
     setDraftErrors([])
     setSaveToStock(false)
-    next()
+    setSkipDescribe(skip)
+    goTo(stepsFor(mode, skip).indexOf('cafe') + 1)
   }
 
   const repeatLast = () => {
     if (!last) return
     const stock = list.find((s) => s.coffee.id === last.coffeeId) ?? null
+    const skip = Boolean(stock && coffeeIsComplete(stock.coffee))
     setMode('cafe')
     setCoffeeId(stock?.coffee.id ?? null)
     setDraft(stock ? draftFromRecord(stock.coffee) : draftFromInput(last.coffeeInput))
+    setSkipDescribe(skip)
     setProfile(last.profile)
     const usable = owned.includes(last.configId) && !isBlocked(last.profile, last.configId)
     setConfigId(usable ? last.configId : null)
-    goTo(usable ? 4 : 3)
+    goTo(stepsFor('cafe', skip).indexOf(usable ? 'receta' : 'config'))
   }
 
   const switchMode = (m: FlowMode) => {
@@ -285,6 +355,15 @@ export function MakeCoffeeFlow() {
         setDraftErrors(parsed.errors)
         return
       }
+      // George (13 dic): lo que completas de un café del stock queda en su ficha; no se vuelve a pedir
+      if (selected) {
+        const merged = recordWithDraft(selected.coffee, draft)
+        if (merged) {
+          const db = getDb()
+          await updateCoffee(db, selected.coffee.id, merged)
+          setList(await loadSummaries(db, Date.now()))
+        }
+      }
       if (saveToStock && canSave) {
         const stockInput = stockInputFromDraft(draft)
         if (stockInput) {
@@ -315,12 +394,8 @@ export function MakeCoffeeFlow() {
           ) : mode === 'metodo' && configId ? (
             contextLine(configLabel(configId))
           ) : null}
-          <h1 className="t-title-lg text-fg">{selected ? 'Tu café para esta taza' : 'Describe tu café'}</h1>
-          <p className="t-body text-fg-2">
-            {selected
-              ? 'Viene de tu ficha. Lo que cambies aquí vale solo para esta taza.'
-              : 'Solo el tueste es obligatorio. Lo que no sabes no se adivina: esa regla no se aplica.'}
-          </p>
+          <h1 className="t-title-lg text-fg">{selected ? 'Tu café' : 'Describe tu café'}</h1>
+          {selected ? null : <p className="t-body text-fg-2">Solo el tueste es obligatorio. Lo que no sabes no se adivina: esa regla no se aplica.</p>}
         </div>
 
         <Group title="Tueste" hint="Fija la temperatura de partida." error={draftErrors.includes('roast') ? 'Elige el tueste para calcular la receta.' : null}>
@@ -477,12 +552,18 @@ export function MakeCoffeeFlow() {
     }
 
     const lastUsed = last?.configId ?? null
-    const { top, rest } = profile ? splitConfigs(profile, owned, { starred, lastUsed }) : { top: [], rest: [] }
+    const { top } = profile ? splitConfigs(profile, owned, { starred, lastUsed }) : { top: [] }
+    // George (13 dic): solo las recomendadas; lo demás que se puede preparar es "Sugerencia experimental"
+    const experimental = profile ? experimentalConfigs(profile, owned, top) : []
     return (
       <FlowShell header={header}>
         <div className="flex flex-col gap-2">
-          {contextLine(title, profile ? PROFILE_LABEL[profile] : null)}
-          <h1 className="t-title-lg text-fg">¿Con qué lo preparas?</h1>
+          {input && profile ? (
+            <p className="t-body text-fg-2">
+              {coffeeName(input)} · Perfil {PROFILE_LABEL[profile].toLowerCase()}
+            </p>
+          ) : null}
+          <h1 className="t-title-lg text-fg">Métodos recomendados</h1>
         </div>
         {empty}
         {top.length ? (
@@ -503,25 +584,21 @@ export function MakeCoffeeFlow() {
             </div>
           </section>
         ) : null}
-        {rest.length ? (
-          <section className="flex flex-col gap-1" aria-labelledby="tu-equipo">
-            <h2 id="tu-equipo" className="t-label text-fg-3">
-              Todo tu equipo
+        {experimental.length && profile ? (
+          <section className="flex flex-col gap-1" aria-labelledby="experimental">
+            <h2 id="experimental" className="t-label text-fg-3">
+              Sugerencia experimental
             </h2>
             <ul className="m-0 flex list-none flex-col p-0">
-              {rest.map((r) =>
-                r.blockedReason ? (
-                  // Bloqueada (D-38): no se puede preparar con este perfil; la razón a la vista
-                  <li key={r.configId} className="flex min-h-16 flex-col justify-center gap-0.5 border-b border-line py-2">
-                    <span className="t-body text-fg-3">{configLabel(r.configId)}</span>
-                    <span className="t-caption text-fg-3">{r.blockedReason}</span>
-                  </li>
-                ) : (
-                  <li key={r.configId}>
-                    <ListRow thumb={<Coffee size={24} strokeWidth={1.5} aria-hidden="true" />} title={configLabel(r.configId)} onClick={() => pickConfig(r.configId)} />
-                  </li>
-                ),
-              )}
+              {experimental.map((x) => (
+                <li key={x.configId} className="flex flex-col">
+                  <ListRow thumb={<FlaskConical size={24} strokeWidth={1.5} aria-hidden="true" />} title={configLabel(x.configId)} onClick={() => pickConfig(x.configId)} />
+                  <p className="t-caption pt-1 pb-3 text-fg-2">
+                    No es de las recomendadas para {PROFILE_LABEL[profile].toLowerCase()}: tu cata manda.
+                    {x.bestFor.length ? ` Con este método rinde mejor en ${x.bestFor.map((p) => PROFILE_LABEL[p].toLowerCase()).join(' o ')}.` : null}
+                  </p>
+                </li>
+              ))}
             </ul>
           </section>
         ) : null}
@@ -541,13 +618,15 @@ export function MakeCoffeeFlow() {
   const params = usingR0 && r0 ? r0.params : fresh
   const rules = usingR0 && r0 ? (r0.params.motor?.rules ?? []) : output.rules
   const confidence = usingR0 && r0 ? (r0.params.motor?.confidence ?? output.confidence) : output.confidence
-  const pours = params.steps.filter((s) => s.type === 'pour' && s.targetG !== null).map((s) => s.targetG!)
+  const pourSteps = params.steps.filter((s) => s.type === 'pour' && s.targetG !== null)
+  const pours = pourSteps.map((s) => s.targetG!)
   const short = selected?.stock && selected.stock.grams < params.doseG
   const method = methodOfConfig(configId)
 
   const start = async () => {
     setStarting(true)
     const id = usingR0 && r0 ? r0.id : await saveMotorVersion(getDb(), { coffeeId, coffeeInput: input, profile, output })
+    markBrewReturn(id)
     router.push(brewHref(id))
   }
 
@@ -562,7 +641,7 @@ export function MakeCoffeeFlow() {
     >
       <div className="flex flex-col gap-2">
         {contextLine(configLabel(configId), PROFILE_LABEL[profile])}
-        <h1 className="t-title-lg text-fg">{output.title}</h1>
+        <h1 className="t-title-lg text-fg">{recipeTitle(input, profile)}</h1>
         <p className="t-body flex items-center gap-2 font-medium text-fg">
           <ShieldCheck size={18} strokeWidth={1.5} aria-hidden="true" />
           {CONFIDENCE_TEXT[confidence.level].label}
@@ -587,25 +666,28 @@ export function MakeCoffeeFlow() {
 
       {short ? <Banner tone="danger">No alcanza para esta receta: quedan {formatNumber(selected!.stock!.grams)} g.</Banner> : null}
 
-      <RecipeParams rows={recipeRows(params)} />
-
-      {pours.length > 1 ? (
-        <p className="t-body text-fg-2">
-          Metas en la báscula:{' '}
-          {pours.map((g, i) => (
-            <span key={i}>
-              {i ? ' → ' : ''}
-              <span className="num text-fg">{formatNumber(g)}</span>
-            </span>
-          ))}{' '}
-          g
-        </p>
-      ) : null}
+      <div className="flex flex-col divide-y divide-line">
+        <RecipeParams rows={[{ label: 'Café', value: formatNumber(params.doseG), unit: 'g' }]} />
+        {method ? <RecipeWater method={method} params={params} /> : null}
+        <RecipeParams rows={recipeRows(params)} />
+        {/* George (13 dic): los vertidos con sus tiempos, siempre cerrados */}
+        {pours.length > 1 ? (
+          <DisclosureRow sequence label="Vertidos" value={pours.map((g) => formatNumber(g)).join(' → ')} unit="g">
+            <RecipeParams
+              rows={pourSteps.map((s) => ({
+                label: `${s.name} · desde ${formatDuration(s.startS ?? 0)}`,
+                value: formatNumber(s.targetG!),
+                unit: 'g',
+              }))}
+            />
+          </DisclosureRow>
+        ) : null}
+      </div>
       {method === 'switch' ? <p className="t-body text-fg-2">{params.steps.find((s) => s.type !== 'prep')?.technique}</p> : null}
 
       {usingR0 ? null : (
         <section className="flex flex-col gap-1">
-          <p className="t-body text-fg">{output.lever.text}</p>
+          <p className="t-body text-fg">{leverText(output.lever, pours)}</p>
           <p className="t-caption text-fg-3">Agitación: {AGITATION_TEXT[output.agitation]}</p>
         </section>
       )}
@@ -635,6 +717,8 @@ export function MakeCoffeeFlow() {
         </section>
       ) : null}
 
+      <RecipeGearList family={familyOfConfig(configId)} />
+
       {method ? (
         <section className="flex flex-col gap-1">
           <div>
@@ -652,4 +736,13 @@ export function MakeCoffeeFlow() {
       ) : null}
     </FlowShell>
   )
+}
+
+function readSnapshot(): FlowSnapshot | null {
+  try {
+    const raw = sessionStorage.getItem(FLOW_KEY)
+    return raw ? (JSON.parse(raw) as FlowSnapshot) : null
+  } catch {
+    return null
+  }
 }

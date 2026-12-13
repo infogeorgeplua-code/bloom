@@ -1,15 +1,20 @@
 import { ListChecks } from 'lucide-react'
-import { Button, RecipeParams, TopBar } from '@/components'
+import { Banner, Button, RecipeParams, TopBar } from '@/components'
 import { StepProgress } from './StepProgress'
-import { formatNumber } from '@/lib/format'
+import { formatNumber, formatRatio } from '@/lib/format'
+import { configById } from '@/features/make-coffee/motor-recipe'
+import { WaterTotal } from './WaterTotal'
 import type { RecipeVersion } from '@/lib/schemas/recipe-seed'
 import { STEP_ICON } from '../icons'
 import { tempValue } from '../step-view'
 import { fillTemplate, templateVars, type BrewWater } from '../water-view'
 import { postSteps, prepSteps } from '../brew-machine'
 import { formatDuration } from '@/lib/format'
-import { PrepGearLine, StepGearChips } from '@/features/recipes/RecipeGear'
+import { GearHeadline, PrepGearLine, StepGearChips } from '@/features/recipes/RecipeGear'
 import type { RecipeLike, UserGear } from '@/lib/recipe-equipment'
+
+/** Subtítulo del primer paso en recetas del motor (George, 13 dic): "Filtro: de papel" */
+const FILTER_TEXT: Record<string, string> = { papel: 'de papel', able_kone: 'Able Kone (metálico)', metal_aeropress: 'disco metálico', tela: 'de tela' }
 
 const POINT_LABEL = { hervidor: 'temperatura del agua', camara_superior: 'temperatura en la cámara superior', esfera_inferior: 'temperatura en la esfera', caldera: 'temperatura de la caldera' } as const
 
@@ -29,9 +34,12 @@ export function PrepStep({
   onFinish,
   gearRecipe = null,
   gear = null,
+  onChooseBlend,
 }: {
   recipe: RecipeVersion
   water: BrewWater
+  /** "Base de hoy" dentro del desglose del agua */
+  onChooseBlend?: (id: string) => void
   prepIndex: number
   onClose: () => void
   onDone: () => void
@@ -53,6 +61,8 @@ export function PrepStep({
   const isLastPrep = index === preps.length - 1
   const stepNumber = p.steps.indexOf(step) + 1
   const first = !post && index === 0
+  const motorConfig = p.motor ? configById(p.motor.configId) : null
+  const filterLine = first && motorConfig ? `Filtro: ${FILTER_TEXT[motorConfig.config.filter] ?? motorConfig.config.filter}` : null
 
   return (
     <div className="flex min-h-dvh flex-col gap-3 px-5 pt-2 pb-6">
@@ -63,7 +73,8 @@ export function PrepStep({
           const Icon = step.icon === 'list-checks' ? ListChecks : STEP_ICON[step.icon]
           return <Icon size={28} strokeWidth={1.5} aria-hidden="true" />
         })()}
-        {step.name}
+        {/* George (13 dic): el primer paso se llama así en todas las recetas */}
+        {first ? 'Preparando la magia' : step.name}
       </h1>
       {post && brewElapsedMs !== null ? (
         <p className="t-caption text-fg-2">
@@ -71,27 +82,35 @@ export function PrepStep({
         </p>
       ) : null}
       {/* P-16: lo que usa la receta, desde el primer paso */}
-      {first ? <PrepGearLine recipe={gearRecipe} /> : null}
+      {first && filterLine ? <p className="t-body text-fg">{filterLine}</p> : null}
+      {/* Sin vista previa (George, 13 dic): el aviso de implementos (D-27) pasa al primer paso */}
+      {first && !filterLine ? <GearHeadline recipe={gearRecipe} /> : null}
+      {/* Avisos de la receta ("requiere calibración"), antes en la vista previa */}
+      {first
+        ? p.warnings.map((w) => (
+            <Banner key={w} tone="warning">
+              {w}
+            </Banner>
+          ))
+        : null}
+      {first && !filterLine ? <PrepGearLine recipe={gearRecipe} /> : null}
       {/* George (1 dic): el primer paso, todo en tabla: agua, temperatura, café y molienda */}
       {first ? (
-        <RecipeParams
-          className="[&>div]:border-b [&>div]:border-line"
-          rows={[
-            ...(water.plan ? [{ label: 'agua a calentar', value: formatNumber(water.plan.kettleTotalG), unit: 'g' }] : []),
-            ...(water.split
-              ? [
-                  { label: `de ${water.split.baseLabel}`, value: formatNumber(water.split.baseG), unit: 'g' },
-                  { label: 'de Tesalia', value: formatNumber(water.split.tesaliaG), unit: 'g' },
-                ]
-              : []),
-            ...(water.plan?.separateG ? [{ label: 'aparte, agua tibia', value: formatNumber(water.plan.separateG), unit: 'g' }] : []),
-            ...(p.tempC !== null || p.tempRangeC ? [{ label: POINT_LABEL[p.tempPoint], value: tempValue(p), unit: '°C' }] : []),
-            { label: 'de café', value: formatNumber(p.doseG), unit: 'g' },
-            ...(p.grind.clicks
-              ? [{ label: `molienda ${p.grind.descriptor}`, value: formatNumber(p.grind.clicks), unit: 'clicks' }]
-              : []),
-          ]}
-        />
+        // George (13 dic): el agua conserva su desglose (ya no hay vista previa) y se suma el ratio
+        <div className="flex flex-col divide-y divide-line border-b border-line">
+          <WaterTotal water={water} params={p} onChooseBlend={onChooseBlend} />
+          <RecipeParams
+            className="[&>div]:border-b [&>div]:border-line [&>div:last-child]:border-b-0"
+            rows={[
+              ...(p.tempC !== null || p.tempRangeC ? [{ label: POINT_LABEL[p.tempPoint], value: tempValue(p), unit: '°C' }] : []),
+              { label: 'de café', value: formatNumber(p.doseG), unit: 'g' },
+              { label: 'ratio', value: formatRatio(p.waterG, p.doseG) },
+              ...(p.grind.clicks
+                ? [{ label: `molienda ${p.grind.descriptor}`, value: formatNumber(p.grind.clicks), unit: 'clicks' }]
+                : []),
+            ]}
+          />
+        </div>
       ) : null}
       {/* Plantillas de agua (spec P-15 §4.3); una acción por fila (George, 30 nov y 1 dic) */}
       <ul className="m-0 flex list-none flex-col p-0" aria-label="Qué hacer">
@@ -102,10 +121,6 @@ export function PrepStep({
         ))}
       </ul>
       <StepGearChips recipe={gearRecipe} gear={gear} stepId={step.id} className="justify-start" />
-      {first && p.grind.clicks ? (
-        // S-15: los clicks son un punto de partida hasta que exista Setup (fase 3)
-        <p className="t-caption text-fg-3">Clicks: punto de partida; ajusta a tu molino.</p>
-      ) : null}
       <div className="flex-1" />
       {isLastPrep && !post ? (
         <p className="t-caption text-center text-fg-2">Al tocar Listo empieza una cuenta de 3 segundos.</p>

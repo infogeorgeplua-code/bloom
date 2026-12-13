@@ -60,6 +60,7 @@ export function TimedStep({
           durationMs={view.ring.durationMs}
           mode={view.ring.mode}
           primary={view.ring.primary}
+          caption={view.ring.caption}
           status={view.status}
           paused={paused}
         />

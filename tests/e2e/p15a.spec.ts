@@ -35,32 +35,19 @@ test.describe('P-15a · recetas v2 y Brew Mode', () => {
     await context.setOffline(true)
 
     await page.goto('/brew-mode/simpo-brew%401')
-    // Vista previa: una sola meta, agua total y "Base de hoy"
-    await expect(page.getByText('antes de 2:00', { exact: true })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Agua total a calentar' })).toBeVisible()
+    // George (13 dic): sin vista previa. El primer paso trae el agua total con su desglose cerrado,
+    // y dentro del desglose la "Base de hoy" y el reparto de la mezcla
+    await expect(page.getByRole('heading', { name: 'Preparando la magia', exact: true })).toBeVisible()
     await expect(page.getByText('490', { exact: true })).toBeVisible()
+    await expect(page.getByText('Enjuague del filtro y precalentado')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Ver desglose: agua a calentar' }).click()
+    await expect(page.getByText('Enjuague del filtro y precalentado')).toBeVisible()
     await expect(page.getByText(/436\s*g de Dasani \+ 54\s*g de\s*Tesalia/)).toBeVisible()
     await page.getByRole('tab', { name: 'Splendor' }).click()
     await expect(page.getByText(/475\s*g de Splendor \+ 15\s*g de\s*Tesalia/)).toBeVisible()
-    await page.getByRole('button', { name: 'Ver desglose' }).click()
-    await expect(page.getByText('Enjuague del filtro y precalentado')).toBeVisible()
-    // D-25: un solo tiempo por paso ("0:45"), nunca la ventana
-    const steps = page.getByRole('list', { name: 'Pasos de la receta' })
-    await expect(steps.getByText('0:45', { exact: true })).toBeVisible()
-    await expect(steps.getByText('1:05', { exact: true })).toBeVisible()
-    await expect(page.getByText('0:45 – 1:05')).toHaveCount(0)
-    await shot(page, '30-simpo-vista-previa')
+    await shot(page, '30-simpo-agua-desglose')
     await axe(page)
-
-    // Prep con la plantilla de agua resuelta
-    await page.getByRole('button', { name: 'Empezar' }).click()
-    // George (30 nov): en V60 la preparación es un solo paso
-    await expect(page.getByRole('heading', { name: 'Prepara', exact: true })).toBeVisible()
-    // George (1 dic): los números del paso van en tabla, con la base elegida
-    const table = page.locator('dl')
-    await expect(table.locator('div', { hasText: 'de Splendor' })).toContainText('475')
-    await expect(table.locator('div', { hasText: 'de Tesalia' })).toContainText('15')
-    await expect(table.locator('div', { hasText: 'agua a calentar' })).toContainText('490')
+    const table = page.locator('dl').last()
     // P-17 (George, 12 dic): los 15 clicks eran del molino anterior; molienda media sugerida en K-Ultra: 73
     await expect(table.locator('div', { hasText: 'molienda media' })).toContainText('73')
     await expect(page.getByRole('progressbar', { name: 'Progreso de la receta' })).toHaveAttribute('aria-valuemax', '6')
@@ -83,7 +70,7 @@ test.describe('P-15a · recetas v2 y Brew Mode', () => {
     await expect(page.getByRole('heading', { name: 'Vertido final' })).toBeVisible()
     await advance(page, 16)
     await expect(page.getByRole('heading', { name: 'Decantación' })).toBeVisible()
-    await expect(page.getByText('En la ventana objetivo')).toBeVisible()
+    await expect(page.getByText('retira el filtro en', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Terminar brew' }).click()
     await expect(page.getByRole('dialog', { name: 'Tu café está listo' })).toBeVisible()
     await expect(page.getByText(/Sin conexión/)).toHaveCount(0)
@@ -93,8 +80,8 @@ test.describe('P-15a · recetas v2 y Brew Mode', () => {
   test('sifón Blue Bottle: "Agita 10 veces" en el centro del anillo', async ({ page }) => {
     await page.goto('/brew-mode/sifon-bluebottle%401')
     await expect(page.getByText(/400\s*$/).first()).toBeVisible()
+    await page.getByRole('button', { name: 'Ver desglose: agua a calentar' }).click()
     await expect(page.getByText(/200\s*g aparte/)).toBeVisible()
-    await page.getByRole('button', { name: 'Empezar' }).click()
     for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Listo' }).click()
     await expect(page.getByText('Primer paso: agrega el café')).toBeVisible()
     await advance(page, 3)
@@ -109,8 +96,6 @@ test.describe('P-15a · recetas v2 y Brew Mode', () => {
 
   test('sifón Hario: META — y el último paso sin "En la ventana objetivo"', async ({ page }) => {
     await page.goto('/brew-mode/sifon-hario%401')
-    await expect(page.getByText('La fuente no publica un tiempo total: tu primera taza es la calibración.')).toBeVisible()
-    await page.getByRole('button', { name: 'Empezar' }).click()
     for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Listo' }).click()
     await advance(page, 3)
     await advance(page, 120)

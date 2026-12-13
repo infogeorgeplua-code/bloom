@@ -22,7 +22,7 @@ import { loadTemplates } from '@/lib/author-db'
 import { formatDuration, formatNumber, formatRatio } from '@/lib/format'
 import { tempValue } from '@/features/brew-mode/step-view'
 import { Method as MethodSchema, METHODS, type Method, type RecipeParams as Params, type RecipeVersion } from '@/lib/schemas/recipe-seed'
-import { AuthorCoffeeSection, GearHeadline, GearSection, GrinderHint } from './RecipeGear'
+import { AuthorCoffeeSection, GearHeadline, GearSection } from './RecipeGear'
 import { useRecipeGear } from './use-recipe-gear'
 
 type Step = 1 | 2 | 3 | 4
@@ -327,11 +327,9 @@ export function OtherRecipesScreen() {
       <GearHeadline recipe={chosenGear} />
 
       <RecipeParams rows={paramRows(params)} />
-      <GrinderHint recipe={chosenGear} gear={gear} />
 
-      {pick.kind === 'history' ? <p className="t-body-lg text-fg">Partes de tu mejor versión de esta receta con este café.</p> : null}
-
-      <GearSection recipe={chosenGear} gear={gear} withGrinder={false} />
+      {/* George (13 dic): solo los implementos; sin nota del molino, aviso de rango ni agua del autor */}
+      <GearSection recipe={chosenGear} gear={gear} itemsOnly />
       <AuthorCoffeeSection recipe={chosenGear} />
     </FlowShell>
   )

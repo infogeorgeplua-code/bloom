@@ -4,20 +4,20 @@
  * Pantalla completa del Brew Mode (DS §4.3). Orquesta: carga o retoma el brew, el botón atrás
  * de Android como ✕, y las hojas de salir y de resumen. La lógica vive en brew-machine.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Banner, BottomSheet, BrewSummarySheet, Button } from '@/components'
 import { formatDuration, formatNumber } from '@/lib/format'
 import { getDb } from '@/lib/offline-db'
 import type { RecipeVersion } from '@/lib/schemas/recipe-seed'
-import { COUNTDOWN_MS, currentElapsed, postSteps, restore } from './brew-machine'
+import { COUNTDOWN_MS, currentElapsed, postSteps, prepSteps, restore } from './brew-machine'
 import { useBrewStore } from './brew-store'
 import { firstStepText, tempValue, timedView } from './step-view'
-import { brewWater, withWaterSetup, type WaterOverrides } from './water-view'
-import { currentSeedId, SEED } from '@/lib/recipes'
+import { currentSeedId } from '@/lib/recipes'
+import { useBrewWater } from './use-brew-water'
+import { takeBrewReturn } from './brew-return'
 import { applySeedCopy } from '@/lib/seed-copy'
 import { canServe } from '@/features/serving/serving-view'
-import { getSetup, getWaterSetup, saveBaseBlend } from '@/lib/library-db'
 import { useBrewRuntime } from './useBrewRuntime'
 import { Countdown } from './screens/Countdown'
 import { Paused } from './screens/Paused'
@@ -38,28 +38,13 @@ export function BrewMode({ recipe: raw }: { recipe: RecipeVersion }) {
   const state = useBrewStore((s) => s.state)
   const now = useBrewStore((s) => s.nowEpochMs)
   const dispatch = useBrewStore((s) => s.dispatch)
-  // "Base de hoy" (spec P-15 §4.3): se recuerda entre brews
-  const [baseBlendId, setBaseBlendId] = useState<string | null>(null)
-  // Tus mezclas y tu plan de agua (Setup → Agua, P-15c); sin dato, el seed
-  const [waterOverrides, setWaterOverrides] = useState<WaterOverrides | undefined>(undefined)
-  useEffect(() => {
-    void getWaterSetup(getDb()).then((w) => setBaseBlendId(w.baseBlendId))
-    void getSetup(getDb()).then((s) => setWaterOverrides(s.water))
-  }, [])
-  const mine = withWaterSetup(SEED.waterBlends, SEED.waterPlanDefaults, waterOverrides)
-  const water = brewWater({
-    method: recipe.method,
-    params: recipe.params,
-    blends: mine.blends,
-    sources: SEED.waterSources,
-    defaults: mine.defaults,
-    preferredBlendId: baseBlendId,
-    cups: SEED.servingDefaults.personas,
-  })
-  const chooseBlend = (id: string) => {
-    setBaseBlendId(id)
-    void saveBaseBlend(getDb(), id)
-  }
+  // Agua total, tu plan y la "Base de hoy" (spec P-15 §4.3, P-15c)
+  const { water, chooseBlend } = useBrewWater(recipe.method, recipe.params)
+  // George (13 dic): sin vista previa; el brew entra directo al primer paso. La vista previa
+  // queda solo si cancelas la cuenta de una receta sin pasos de preparación.
+  const autoStarted = useRef(false)
+  // Al salir hacia la receta, el atrás del navegador no vuelve a abrir la hoja de salir
+  const leaving = useRef(false)
 
   // Cargar o retomar (SDD §3.4)
   useEffect(() => {
@@ -88,6 +73,12 @@ export function BrewMode({ recipe: raw }: { recipe: RecipeVersion }) {
     }
   }, [recipe, clock])
 
+  useEffect(() => {
+    if (!ready || state.status !== 'preview' || autoStarted.current) return
+    autoStarted.current = true
+    dispatch({ type: 'START', nowEpochMs: clock.nowEpochMs() })
+  }, [ready, state.status, dispatch, clock])
+
   const active = ['prep', 'countdown', 'running', 'paused', 'post'].includes(state.status)
 
   // Botón atrás de Android = ✕ con confirmación (DS §4.3)
@@ -95,6 +86,7 @@ export function BrewMode({ recipe: raw }: { recipe: RecipeVersion }) {
     if (!active) return
     window.history.pushState({ brew: true }, '')
     const onPop = () => {
+      if (leaving.current) return
       setExitOpen(true)
       window.history.pushState({ brew: true }, '')
     }
@@ -114,7 +106,10 @@ export function BrewMode({ recipe: raw }: { recipe: RecipeVersion }) {
   switch (state.status) {
     case 'idle':
     case 'preview':
-      screen = (
+      // Con pasos de preparación, el brew arranca solo (efecto de arriba): pantalla vacía un instante
+      screen = prepSteps(p).length > 0 ? (
+        <div className="min-h-dvh bg-bg" aria-busy="true" />
+      ) : (
         <Preview
           recipe={recipe}
           gearRecipe={gearRecipe}
@@ -132,6 +127,7 @@ export function BrewMode({ recipe: raw }: { recipe: RecipeVersion }) {
           recipe={recipe}
           water={water}
           prepIndex={state.prepIndex}
+          onChooseBlend={chooseBlend}
           gearRecipe={gearRecipe}
           gear={gear}
           onClose={() => setExitOpen(true)}
@@ -225,9 +221,15 @@ export function BrewMode({ recipe: raw }: { recipe: RecipeVersion }) {
           size="lg"
           fullWidth
           onClick={() => {
+            // George (13 dic): si aún no empieza el tiempo y vienes de "Tu receta", vuelves a ella
+            const toRecipe = state.status === 'prep' && takeBrewReturn(recipe.id)
             dispatch({ type: 'ABANDON' })
             setExitOpen(false)
-            goHome()
+            if (toRecipe) {
+              leaving.current = true
+              // La entrada del brew y la que agrega el atrás de Android = ✕
+              window.history.go(-2)
+            } else goHome()
           }}
         >
           Salir

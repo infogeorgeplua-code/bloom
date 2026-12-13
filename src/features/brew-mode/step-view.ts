@@ -12,7 +12,7 @@ export interface TimedView {
   /** Índice en `params.steps` (base 0) */
   index: number
   isLast: boolean
-  ring: { elapsedMs: number; durationMs: number; mode: 'grams' | 'time' | 'action'; primary: string }
+  ring: { elapsedMs: number; durationMs: number; mode: 'grams' | 'time' | 'action'; primary: string; caption?: string }
   /** null: sin línea bajo el anillo (último paso sin tiempo total publicado) */
   status: RingStatus | null
   /** "Primer vertido → 140 g de agua"; null en el último paso */
@@ -52,6 +52,27 @@ export function timedView(params: RecipeParams, elapsed: number, method: Method)
           primary: step.targetG ? String(step.targetG) : formatDuration(elapsed / 1000),
         }
 
+  // George (13 dic): en el último paso sin meta de gramos (la decantación), el centro cuenta lo que
+  // falta para retirar el filtro hasta el tiempo máximo; sin la línea "sobre la meta".
+  if (isLast && params.totalMaxS !== null && ring.mode === 'time') {
+    const leftMs = Math.max(0, params.totalMaxS * 1000 - elapsed)
+    const drip = method === 'v60' || method === 'switch'
+    return {
+      step,
+      index: a.index,
+      isLast,
+      ring: {
+        elapsedMs: Math.min(elapsed, params.totalMaxS * 1000),
+        durationMs: params.totalMaxS * 1000,
+        mode: 'time',
+        primary: formatDuration(Math.ceil(leftMs / 1000)),
+        caption: leftMs > 0 ? (drip ? 'retira el filtro en' : 'termina en') : drip ? 'retira el filtro ya' : 'es la hora',
+      },
+      status: null,
+      after: afterText(params, a.index, method),
+    }
+  }
+
   let status: RingStatus | null
   if (isLast) {
     if (params.totalMinS === null || params.totalMaxS === null) {
@@ -62,8 +83,8 @@ export function timedView(params: RecipeParams, elapsed: number, method: Method)
       const max = params.totalMaxS * 1000
       if (elapsed < min) status = { kind: 'remaining', seconds: Math.ceil((min - elapsed) / 1000) }
       else if (elapsed <= max) status = { kind: 'inWindow' }
-      // TODO(ds-pendiente): P-05 — copy del tiempo sobre la meta
-      else status = { kind: 'over', text: `+${formatDuration((elapsed - max) / 1000)} sobre la meta` }
+      // George (13 dic): sin "+0:17 sobre la meta"; el reloj de arriba ya dice el total
+      else status = null
     }
   } else {
     const until = msUntilChange(params, elapsed) ?? 0

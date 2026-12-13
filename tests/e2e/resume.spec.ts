@@ -3,7 +3,6 @@ import { expect, test } from '@playwright/test'
 test('retomar tras cerrar la app: el Home ofrece "Retomar brew en m:ss" y vuelve al paso', async ({ context }) => {
   const page = await context.newPage()
   await page.goto('/brew-mode/v60-base-v1')
-  await page.getByRole('button', { name: 'Empezar' }).click()
   await page.getByRole('button', { name: 'Listo' }).click()
   await expect(page.locator('[data-status="running"]')).toBeVisible({ timeout: 6000 })
   // Espera a que el latido de 1 s persista el estado en IndexedDB
@@ -26,7 +25,6 @@ test('retomar tras cerrar la app: el Home ofrece "Retomar brew en m:ss" y vuelve
 test('un brew en pausa se retoma congelado', async ({ context }) => {
   const page = await context.newPage()
   await page.goto('/brew-mode/v60-base-v1')
-  await page.getByRole('button', { name: 'Empezar' }).click()
   await page.getByRole('button', { name: 'Listo' }).click()
   await expect(page.locator('[data-status="running"]')).toBeVisible({ timeout: 6000 })
   await page.getByRole('button', { name: 'Pausar' }).click()

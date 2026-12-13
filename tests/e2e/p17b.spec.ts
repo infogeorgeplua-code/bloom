@@ -45,13 +45,16 @@ async function describeGeisha(page: Page) {
 
 /** Ejemplo A: 94 °C, 0.7.0, 19,4 g / 300 g, 4:6 brillante 70/120/180/240/300 */
 async function expectExampleA(page: Page) {
-  await expect(page.getByRole('heading', { name: 'Geisha · Natural · tueste claro' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Geisha con perfil floral o frutal' })).toBeVisible()
   await expect(page.getByText('V60 · papel · Floral o frutal')).toBeVisible()
   await expect(page.locator('dd', { hasText: '94' })).toBeVisible()
   await expect(page.locator('dd', { hasText: '19,4' })).toBeVisible()
-  await expect(page.locator('dd', { hasText: '300' })).toBeVisible()
+  // George (13 dic): el agua de la receta, con el desglose del hervidor detrás de la flecha
+  await expect(page.locator('p.t-num-md', { hasText: '300' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Ver desglose: Agua' })).toBeVisible()
   await expect(page.getByText('Molienda · K-Ultra 0.7.0')).toBeVisible()
-  await expect(page.getByText(/Metas en la báscula: 70 → 120 → 180 → 240 → 300/)).toBeVisible()
+  // George (13 dic): los vertidos en una fila con desglose cerrado (tiempos adentro)
+  await expect(page.getByText(/^70 → 120 → 180 → 240 → 300\s*g$/)).toBeVisible()
   await expect(page.getByText('Base media', { exact: true })).toBeVisible()
 }
 
@@ -80,12 +83,15 @@ test.describe('P-17 bloque B · Hacer café v2 en modo avión', () => {
     await axe(page)
     await page.getByRole('button', { name: 'Siguiente' }).click()
 
-    await expect(page.getByRole('heading', { name: '¿Con qué lo preparas?' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Métodos recomendados' })).toBeVisible()
+    await expect(page.getByText('Geisha · Perfil floral o frutal')).toBeVisible()
     const recommended = page.getByRole('region', { name: 'Recomendadas' }).getByRole('button')
     await expect(recommended).toHaveText([/V60 · papel/, /V60 cerámico · papel/])
-    // Las bloqueadas salen con su razón, sin botón (D-38)
-    await expect(page.getByText(/Floral o frutal no tiene palanca con AeroPress · papel/)).toBeVisible()
+    // George (13 dic): las bloqueadas ya no se listan; lo demás preparable es sugerencia experimental
+    await expect(page.getByText(/no tiene palanca con AeroPress · papel/)).toHaveCount(0)
     await expect(page.getByRole('button', { name: /^AeroPress · papel/ })).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Sugerencia experimental' }).getByRole('button')).toHaveText([/V60 · Able Kone/])
+    await expect(page.getByText(/Con este método rinde mejor en equilibrio y redondez o cuerpo/)).toBeVisible()
     await shot(page, '63-configuracion')
     await axe(page)
     await recommended.first().click()
@@ -97,11 +103,37 @@ test.describe('P-17 bloque B · Hacer café v2 en modo avión', () => {
     await shot(page, '64-tu-receta')
     await axe(page)
 
-    // Brew Mode con la plantilla kasuya-46 escalada y los números del motor
+    // Vertidos con sus tiempos, cerrados hasta tocar la flecha; agua total con su desglose
+    await page.getByRole('button', { name: 'Ver desglose: Vertidos' }).click()
+    await expect(page.getByText('Bloom · desde 0:00')).toBeVisible()
+    await page.getByRole('button', { name: 'Ver desglose: Agua' }).click()
+    await expect(page.getByText('Extracción (la receta)')).toBeVisible()
+    await expect(page.getByText('Total', { exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Implementos' })).toBeVisible()
+    await shot(page, '64b-tu-receta-desglose')
+    await axe(page)
+
+    // Atrás no pierde el proceso (George, 13 dic)
+    await page.getByRole('button', { name: 'Volver' }).click()
+    await expect(page.getByRole('heading', { name: 'Métodos recomendados' })).toBeVisible()
+    await recommended.first().click()
+    await expectExampleA(page)
+
+    // Brew Mode con la plantilla kasuya-46 escalada y los números del motor, sin vista previa
     await page.getByRole('button', { name: 'Preparar', exact: true }).click()
     await expect(page).toHaveURL(/\/brew\?v=/)
-    await expect(page.getByRole('heading', { name: 'Geisha · Natural · tueste claro' })).toBeVisible()
-    await page.getByRole('button', { name: 'Empezar' }).click()
+    await expect(page.getByRole('heading', { name: 'Preparando la magia' })).toBeVisible()
+    await expect(page.getByText('Filtro: de papel')).toBeVisible()
+    await expect(page.getByText('1:15,5', { exact: true })).toBeVisible()
+    await expect(page.getByText(/punto de partida/)).toHaveCount(0)
+    await shot(page, '66-prepara')
+
+    // Salir antes de empezar el tiempo: vuelves a tu receta, no al inicio
+    await page.getByRole('button', { name: 'Cerrar' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Salir' }).click()
+    await expectExampleA(page)
+    await page.getByRole('button', { name: 'Preparar', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Preparando la magia' })).toBeVisible()
     await expect(page.getByText('Muele 19,4 g a 0.7.0 (70 clicks) en tu K-Ultra.')).toBeVisible()
     await expect(page.getByText('Agua a 94 °C.')).toBeVisible()
     await page.getByRole('button', { name: 'Listo' }).click()

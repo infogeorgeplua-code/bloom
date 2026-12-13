@@ -120,8 +120,16 @@ describe('Brew Mode con la spec P-15 (§5.3, D-25)', () => {
     expect(nominalEndS(ha)).toBe(70)
   })
 
-  it('con totales publicados, el último paso sigue mostrando la ventana objetivo', () => {
-    expect(timedView(seedRecipe('simpo-brew@1')!.params, 110_000, 'v60').status).toEqual({ kind: 'inWindow' })
+  it('con tiempo máximo publicado, el último paso cuenta lo que falta para retirar el filtro (George, 13 dic)', () => {
+    const p = seedRecipe('simpo-brew@1')!.params
+    const max = p.totalMaxS!
+    const v = timedView(p, (max - 20) * 1000, 'v60')
+    expect(v.status).toBeNull()
+    expect(v.ring).toMatchObject({ mode: 'time', primary: '0:20', caption: 'retira el filtro en', durationMs: max * 1000 })
+    // Pasado el máximo: 0:00 y "retira el filtro ya", sin "sobre la meta"
+    const over = timedView(p, (max + 17) * 1000, 'v60')
+    expect(over.ring).toMatchObject({ primary: '0:00', caption: 'retira el filtro ya' })
+    expect(over.status).toBeNull()
   })
 })
 

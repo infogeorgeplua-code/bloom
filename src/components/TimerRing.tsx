@@ -21,6 +21,8 @@ export interface TimerRingProps {
   mode: 'grams' | 'time' | 'action'
   /** Dato central ya formateado: "45" o "2:47" */
   primary: string
+  /** Rótulo sobre el número en modo time; por defecto "tiempo total" (George, 13 dic: "retira el filtro en") */
+  caption?: string
   status?: RingStatus | null
   /** Congela visualmente el anillo (el progreso no avanza porque el padre no actualiza elapsedMs) */
   paused?: boolean
@@ -63,6 +65,7 @@ export function TimerRing({
   durationMs,
   mode,
   primary,
+  caption,
   status = null,
   paused = false,
   diameter = 'min(78vw, 300px)',
@@ -97,7 +100,7 @@ export function TimerRing({
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-          {mode === 'action' ? null : <span className="t-caption text-fg-3">{mode === 'grams' ? 'Vierte agua hasta' : 'tiempo total'}</span>}
+          {mode === 'action' ? null : <span className="t-caption text-fg-3">{mode === 'grams' ? 'Vierte agua hasta' : (caption ?? 'tiempo total')}</span>}
           {mode === 'action' ? (
             <span className="t-title-lg max-w-[80%] text-fg">{primary}</span>
           ) : mode === 'grams' ? (

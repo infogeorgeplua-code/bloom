@@ -36,18 +36,12 @@ test('Stanica en modo avión: aviso de Melodrip, "Ten a mano", chips, "Listo" de
   await page.clock.install({ time: new Date('2026-12-04T08:00:00') })
   await page.goto(STANICA)
 
-  // Vista previa: el aviso desde el inicio (D-27) y la dilución bajo el agua total (P-60)
-  await expect(page.getByRole('heading', { name: 'WAC 2024 · George Stanica' })).toBeVisible()
+  // George (13 dic): sin vista previa. El aviso (D-27) va en el primer paso; la dilución (P-60), en el desglose del agua
+  await expect(page.getByRole('heading', { name: 'Preparando la magia' })).toBeVisible()
   await expect(page.getByText('Esta receta usa Melodrip.')).toBeVisible()
+  await page.getByRole('button', { name: 'Ver desglose: agua a calentar' }).click()
   await expect(page.getByText(/^Al final, dilución:/)).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Implementos' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Café del autor' })).toBeVisible()
-  await expect(page.getByText(/El autor la preparó con: Etiopía · Guji/)).toBeVisible()
-  await expect(page.getByRole('list', { name: 'Pasos de la receta' }).getByRole('listitem')).toHaveCount(9)
-  await axe(page)
-  await shot(page, '46-p16-stanica-vista-previa')
 
-  await page.getByRole('button', { name: 'Empezar' }).click()
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuetext', 'Paso 1 de 9')
   await expect(page.getByText('Ten a mano: Melodrip · Filtro Aesir.')).toBeVisible()
   await axe(page)
@@ -113,7 +107,8 @@ test('Ver receta de Kasuya 4:6: implementos, molino K-Ultra sin convertir clics 
   await page.getByRole('button', { name: 'Ver receta' }).click()
 
   await expect(page.getByRole('heading', { name: 'Implementos' })).toBeVisible()
-  await expect(page.getByText(/Ajusta a tu 1Zpresso K-Ultra\. Referencia del autor: Gruesa/).first()).toBeVisible()
+  // George (13 dic): en Otras recetas solo los implementos; la nota del molino del autor ya no aparece
+  await expect(page.getByText(/Referencia del autor: Gruesa/)).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Café del autor' })).toBeVisible()
   await expect(page.getByText(/El autor la preparó con: Panamá/)).toBeVisible()
   await expect(page.getByRole('list', { name: 'Fuentes' }).getByRole('link').first()).toHaveAttribute('href', /^https:\/\//)
@@ -123,7 +118,7 @@ test('Ver receta de Kasuya 4:6: implementos, molino K-Ultra sin convertir clics 
 
 test('Simpo Brew: sin datos de café del autor, la sección no aparece (D-28)', async ({ page }) => {
   await page.goto('/brew-mode/simpo-brew%401')
-  await expect(page.getByRole('heading', { name: 'Implementos' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Preparando la magia' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Café del autor' })).toHaveCount(0)
   await expect(page.getByText(/^Esta receta usa/)).toHaveCount(0)
 })
@@ -145,7 +140,5 @@ test('Mi equipo: marcar que no tienes Melodrip cambia el aviso sin bloquear la r
   await expect(page.getByRole('switch', { name: 'Tengo termómetro' })).toBeChecked()
 
   await page.goto(STANICA)
-  await expect(page.getByText('La receta original lo usa. Puedes prepararla sin él, pero ya no es la receta original.')).toBeVisible()
-  await page.getByRole('button', { name: 'Empezar' }).click()
-  await expect(page.getByRole('heading', { name: 'Prepara' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Preparando la magia' })).toBeVisible()
 })

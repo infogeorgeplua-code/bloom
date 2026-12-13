@@ -5,6 +5,8 @@
 import {
   CONFIGS,
   checkProfile,
+  coffeeTitle,
+  PROFILE_LABEL,
   recommendConfigs,
   type Agitation,
   type AppliedRule,
@@ -12,6 +14,7 @@ import {
   type Confidence,
   type ConfigRec,
   type Evidence,
+  type Lever,
   type Process,
   type Profile,
   type Roast,
@@ -19,15 +22,40 @@ import {
 } from '@/lib/recipe-engine'
 import { daysSinceRoast } from '@/lib/recipe-math'
 import { formatNumber } from '@/lib/format'
-import type { CoffeeInput as CoffeeFormInput, CoffeeRecord } from '@/lib/schemas/coffee'
+import { VARIETY_LABEL, type CoffeeInput as CoffeeFormInput, type CoffeeRecord } from '@/lib/schemas/coffee'
 import { configById } from './motor-recipe'
 
 /** Flujo principal: café primero. Secundario (D-38): método primero */
 export type FlowMode = 'cafe' | 'metodo'
 export type FlowStep = 'cafe' | 'describir' | 'perfil' | 'config' | 'receta'
 
-export function stepsFor(mode: FlowMode): FlowStep[] {
-  return mode === 'cafe' ? ['cafe', 'describir', 'perfil', 'config', 'receta'] : ['config', 'cafe', 'describir', 'perfil', 'receta']
+/**
+ * Pasos del flujo. George (13 dic): la ficha de un café del stock con tueste ya se guardó una vez,
+ * así que "Tu café" no se vuelve a mostrar (`skipDescribe`).
+ */
+export function stepsFor(mode: FlowMode, skipDescribe = false): FlowStep[] {
+  const all: FlowStep[] = mode === 'cafe' ? ['cafe', 'describir', 'perfil', 'config', 'receta'] : ['config', 'cafe', 'describir', 'perfil', 'receta']
+  return skipDescribe ? all.filter((s) => s !== 'describir') : all
+}
+
+/** Un café del stock con tueste ya tiene lo que pide el motor: no se vuelve a revisar */
+export const coffeeIsComplete = (c: CoffeeRecord): boolean => c.roastLevel !== null
+
+/** Lo que completas en "Tu café" se guarda en la ficha (George, 13 dic): sale una sola vez */
+export function recordWithDraft(c: CoffeeRecord, d: CoffeeDraft): CoffeeFormInput | null {
+  const altitude = parseAltitude(d.altitude)
+  if (altitude === 'error') return null
+  return {
+    name: c.name,
+    roaster: c.roaster,
+    originCountry: c.originCountry,
+    variety: c.variety,
+    varietyId: d.variety,
+    process: d.process,
+    roastLevel: d.roast,
+    roastDateISO: d.roastDateISO || null,
+    altitudeM: altitude,
+  }
 }
 
 /** Orden de la rejilla de perfiles (§4) */
@@ -147,7 +175,47 @@ export function splitConfigs(
   return { top, rest }
 }
 
+/**
+ * "Sugerencia experimental" (George, 13 dic): lo que tienes, no bloqueado y fuera de las dos
+ * recomendadas. `bestFor`: los perfiles en los que esa configuración sí sale recomendada.
+ */
+export function experimentalConfigs(
+  profile: Profile,
+  owned: string[],
+  top: ConfigRec[],
+): { configId: string; bestFor: Profile[] }[] {
+  return owned
+    .filter((id) => !top.some((r) => r.configId === id) && !isBlocked(profile, id))
+    .map((id) => ({
+      configId: id,
+      bestFor: PROFILES.filter((p) => p !== profile && recommendConfigs(p, owned).slice(0, 2).some((r) => r.configId === id)),
+    }))
+}
+
 // ── Textos ───────────────────────────────────────────────────────────────────────────
+
+/** "El Aguacate · Sidra": nombre y variedad (si el nombre no la dice ya); sin nombre, el título del motor */
+export function coffeeName(c: CoffeeInput): string {
+  const variety = c.variety ? VARIETY_LABEL[c.variety] : null
+  if (!c.name) return coffeeTitle(c)
+  return variety && !c.name.toLowerCase().includes(variety.toLowerCase()) ? `${c.name} · ${variety}` : c.name
+}
+
+/** Título de "Tu receta" (George, 13 dic): "El Aguacate · Sidra con perfil floral o frutal" */
+export const recipeTitle = (c: CoffeeInput, profile: Profile): string => `${coffeeName(c)} con perfil ${PROFILE_LABEL[profile].toLowerCase()}`
+
+/**
+ * La palanca del perfil en palabras claras (George, 13 dic). En el 4:6 los gramos salen de los
+ * vertidos de la receta; la fuente (Kasuya) se mantiene. El resto, el texto del motor.
+ */
+export function leverText(lever: Lever, pours: number[]): string {
+  if (lever.kind !== 'reparto_46' || pours.length < 2) return lever.text
+  const first = pours[0]!
+  const second = pours[1]! - pours[0]!
+  const more = lever.split === 'brillante'
+  return `El 1.er vertido (${formatNumber(first)} g) es ${more ? 'mayor' : 'menor'} que el 2.º (${formatNumber(second)} g): así reparte Kasuya el 4:6 para una taza más ${more ? 'brillante' : 'dulce'}.`
+}
+
 
 export const EVIDENCE_TEXT: Record<Evidence, string> = {
   SCA: 'SCA',
