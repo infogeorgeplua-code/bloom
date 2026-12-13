@@ -56,11 +56,28 @@ const heroParams = (p: RecipeParams): HeroParam[] => [
 
 const versionSubtitle = (v: RecipeVersion) => `${METHOD_LABEL[v.method]} · Receta V${v.number}`
 
+/** El brew que decidiste no evaluar (George, 13 dic): su aviso no vuelve a salir */
+const SKIP_EVAL_KEY = 'bloom.no-evaluar'
+
 export function HomeScreen() {
   const router = useRouter()
   const [data, setData] = useState<HomeData | null>(null)
+  const [skippedEval, setSkippedEval] = useState<string | null>(null)
+  const skipEvaluation = (sessionId: string) => {
+    setSkippedEval(sessionId)
+    try {
+      localStorage.setItem(SKIP_EVAL_KEY, sessionId)
+    } catch {
+      // Sin almacenamiento: se oculta solo en esta visita
+    }
+  }
 
   const load = useCallback(async () => {
+    try {
+      setSkippedEval(localStorage.getItem(SKIP_EVAL_KEY))
+    } catch {
+      // Sin almacenamiento: el aviso sigue
+    }
     const db = getDb()
     const now = Date.now()
     await ensureSeed(db, now)
@@ -191,16 +208,20 @@ export function HomeScreen() {
           ) : null
         ) : null}
 
-        {pending && !resume ? (
-          <Banner
-            tone="neutral"
-            action={
-              <Button variant="tertiary" size="md" onClick={() => router.push(`/evaluar?s=${encodeURIComponent(pending.sessionId)}`)}>
-                Evaluar
-              </Button>
-            }
-          >
-            Tu último {METHOD_LABEL[pending.method]} está sin evaluar.
+        {pending && !resume && skippedEval !== pending.sessionId ? (
+          <Banner tone="neutral">
+            <span className="flex flex-col items-start gap-1">
+              <span>Tu último {METHOD_LABEL[pending.method]} está sin evaluar.</span>
+              <span className="-ml-6 flex flex-wrap">
+                <Button variant="tertiary" size="md" onClick={() => router.push(`/evaluar?s=${encodeURIComponent(pending.sessionId)}`)}>
+                  Evaluar
+                </Button>
+                {/* George (13 dic): si no quieres evaluarla, la cierras y no vuelve a salir */}
+                <Button variant="tertiary" size="md" onClick={() => skipEvaluation(pending.sessionId)}>
+                  No evaluar
+                </Button>
+              </span>
+            </span>
           </Banner>
         ) : null}
 

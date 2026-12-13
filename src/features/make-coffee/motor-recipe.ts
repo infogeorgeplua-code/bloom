@@ -36,7 +36,23 @@ export const TEMPLATE_RECIPE_ID: Record<Family, string | null> = {
 }
 
 export const configById = (id: string): { id: string; config: BrewConfig; label: string } | null => CONFIGS.find((c) => c.id === id) ?? null
-export const configLabel = (id: string): string => configById(id)?.label ?? id
+/** George (13 dic): el V60 de Hario y el Hario Switch se distinguen por su nombre */
+const CONFIG_NAME: Record<string, string> = {
+  'v60-papel': 'Hario V60 · papel',
+  'v60-able': 'Hario V60 · Able Kone',
+  'v60c-papel': 'Hario V60 cerámico · papel',
+  'switch-papel': 'Hario Switch · papel',
+}
+export const configLabel = (id: string): string => CONFIG_NAME[id] ?? configById(id)?.label ?? id
+
+/** "Filtro: de papel para tu Hario V60" (George, 13 dic: según el método) */
+const FILTER_NAME: Record<string, string> = { papel: 'de papel', able_kone: 'metálico Able Kone', metal_aeropress: 'disco metálico', tela: 'de tela' }
+const BREWER_NAME: Record<string, string> = { v60: 'Hario V60', v60_ceramica: 'Hario V60 cerámico', switch: 'Hario Switch', aeropress: 'AeroPress', aeropress_go: 'AeroPress Go', sifon: 'sifón' }
+export function filterLine(id: string): string | null {
+  const c = configById(id)
+  if (!c) return null
+  return `Filtro: ${FILTER_NAME[c.config.filter] ?? c.config.filter} para tu ${BREWER_NAME[c.config.brewer] ?? c.config.brewer}`
+}
 export const familyOfConfig = (id: string): Family | null => {
   const c = configById(id)
   return c ? FAMILY_OF[c.config.brewer] : null

@@ -66,14 +66,13 @@ test.describe('Fase 3 · café nuevo → Hacer café → Brew → stock', () => 
     await expect(page.getByRole('region', { name: 'Recomendadas' }).getByRole('button')).toHaveText([/Switch · papel/, /V60 · papel/])
     await shot(page, '13c-configuracion')
     await axe(page)
-    await page.getByRole('button', { name: /^V60 · papel/ }).click()
+    await page.getByRole('button', { name: /^Hario V60 · papel/ }).click()
     await expect(page.getByRole('heading', { name: 'El Paraíso Sidra con perfil dulzor' })).toBeVisible()
     // Motor v2: claro + anaeróbico + altura 1.950 m + 15 días → 92,5 °C, 0.6.9 (69 clicks), 20 g / 300 g, 4:6 dulce
     await expect(page.locator('dd', { hasText: '92,5' })).toBeVisible()
     await expect(page.getByText('Molienda · K-Ultra 0.6.9')).toBeVisible()
     await expect(page.locator('dd', { hasText: '69' })).toBeVisible()
     await expect(page.getByText(/^50 → 120 → 180 → 240 → 300\s*g$/)).toBeVisible()
-    await expect(page.getByText('Experimental', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Reglas aplicadas' }).click()
     await expect(page.getByText(/^Anaeróbico · /)).toBeVisible()
     await shot(page, '14-receta')
@@ -82,8 +81,8 @@ test.describe('Fase 3 · café nuevo → Hacer café → Brew → stock', () => 
     // Brew Mode (receta guardada en IndexedDB)
     await page.getByRole('button', { name: 'Preparar', exact: true }).click()
     await expect(page).toHaveURL(/\/brew\?v=/)
-    await expect(page.getByRole('heading', { name: 'Preparando la magia' })).toBeVisible()
-    await expect(page.getByText('Filtro: de papel')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Preparemos tu café' })).toBeVisible()
+    await expect(page.getByText('Filtro: de papel para tu Hario V60')).toBeVisible()
     await expect(page.getByText('Muele 20 g a 0.6.9 (69 clicks) en tu K-Ultra.')).toBeVisible()
     await page.getByRole('button', { name: 'Listo' }).click()
     await page.clock.fastForward(3_000)
@@ -102,13 +101,20 @@ test.describe('Fase 3 · café nuevo → Hacer café → Brew → stock', () => 
     await expect(page.getByRole('button', { name: /El Paraíso Sidra.*230/ })).toBeVisible()
     await shot(page, '01-home')
     await axe(page)
+    // George (13 dic): el aviso de evaluar se puede cerrar sin evaluar, y no vuelve
+    await expect(page.getByText(/está sin evaluar/)).toBeVisible()
+    await page.getByRole('button', { name: 'No evaluar' }).click()
+    await expect(page.getByText(/está sin evaluar/)).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByRole('heading', { name: '¿Qué preparamos?' })).toBeVisible()
+    await expect(page.getByText(/está sin evaluar/)).toHaveCount(0)
 
     // "Lo de siempre": repite café, perfil y configuración de la última taza
     await page.goto('/hacer-cafe')
     await expect(page.getByRole('heading', { name: '¿Qué café?' })).toBeVisible()
     await page.getByRole('button', { name: /Lo de siempre/ }).click()
     await expect(page.getByRole('heading', { name: 'El Paraíso Sidra con perfil dulzor' })).toBeVisible()
-    await expect(page.getByText('V60 · papel · Dulzor')).toBeVisible()
+    await expect(page.getByText('Hario V60 · papel · Dulzor')).toBeVisible()
 
     // Stock y Setup
     await page.goto('/stock')

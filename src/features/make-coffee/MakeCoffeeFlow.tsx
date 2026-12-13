@@ -10,7 +10,7 @@
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { BookOpen, ChevronDown, ChevronUp, Coffee, FlaskConical, Package, PenLine, Repeat, ShieldCheck, SlidersHorizontal } from 'lucide-react'
+import { BookOpen, ChevronDown, ChevronUp, Coffee, FlaskConical, Package, PenLine, Plus, Repeat, SlidersHorizontal } from 'lucide-react'
 import { Banner, Button, ChipGrid, ListRow, RecipeParams, TextField, Toggle, TopBar, type ParamRow } from '@/components'
 import { FlowShell } from '@/features/shell/AppShell'
 import { CoffeeRow } from '@/features/coffees/StockScreen'
@@ -33,15 +33,14 @@ import { GearSection } from '@/features/recipes/RecipeGear'
 import { useRecipeGear } from '@/features/recipes/use-recipe-gear'
 import {
   AGITATION_TEXT,
-  CONFIDENCE_TEXT,
   draftFromInput,
   draftFromRecord,
   draftToInput,
   EMPTY_DRAFT,
-  EVIDENCE_TEXT,
   isBlocked,
   blockedReason,
   coffeeIsComplete,
+  configReason,
   coffeeName,
   experimentalConfigs,
   leverText,
@@ -320,14 +319,10 @@ export function MakeCoffeeFlow() {
             </div>
           </section>
         ) : null}
-        <div>
-          <ListRow
-            thumb={<PenLine size={24} strokeWidth={1.5} aria-hidden="true" />}
-            title="Describe tu café"
-            subtitle="Sin registrar: tueste, proceso, variedad"
-            onClick={() => chooseCoffee(null)}
-          />
-        </div>
+        {/* George (13 dic): describir un café es agregar uno nuevo; un botón, no una fila más del stock */}
+        <Button variant="secondary" size="lg" fullWidth icon={Plus} onClick={() => chooseCoffee(null)}>
+          Agregar café nuevo
+        </Button>
         <div className="flex flex-col items-start gap-1">
           {mode === 'cafe' ? (
             <Button variant="tertiary" size="md" icon={SlidersHorizontal} onClick={() => switchMode('metodo')}>
@@ -577,7 +572,7 @@ export function MakeCoffeeFlow() {
                   key={r.configId}
                   thumb={<Coffee size={24} strokeWidth={1.5} aria-hidden="true" />}
                   title={configLabel(r.configId)}
-                  subtitle={[reasonText(r.reason), r.ev ? `Fuente: ${EVIDENCE_TEXT[r.ev]}` : null].filter(Boolean).join(' · ')}
+                  subtitle={profile ? configReason(profile, r.configId, input, reasonText(r.reason)) : reasonText(r.reason)}
                   onClick={() => pickConfig(r.configId)}
                 />
               ))}
@@ -617,7 +612,6 @@ export function MakeCoffeeFlow() {
   const usingR0 = Boolean(r0 && useR0)
   const params = usingR0 && r0 ? r0.params : fresh
   const rules = usingR0 && r0 ? (r0.params.motor?.rules ?? []) : output.rules
-  const confidence = usingR0 && r0 ? (r0.params.motor?.confidence ?? output.confidence) : output.confidence
   const pourSteps = params.steps.filter((s) => s.type === 'pour' && s.targetG !== null)
   const pours = pourSteps.map((s) => s.targetG!)
   const short = selected?.stock && selected.stock.grams < params.doseG
@@ -642,11 +636,6 @@ export function MakeCoffeeFlow() {
       <div className="flex flex-col gap-2">
         {contextLine(configLabel(configId), PROFILE_LABEL[profile])}
         <h1 className="t-title-lg text-fg">{recipeTitle(input, profile)}</h1>
-        <p className="t-body flex items-center gap-2 font-medium text-fg">
-          <ShieldCheck size={18} strokeWidth={1.5} aria-hidden="true" />
-          {CONFIDENCE_TEXT[confidence.level].label}
-        </p>
-        <p className="t-caption text-fg-2">{CONFIDENCE_TEXT[confidence.level].detail}</p>
       </div>
 
       {r0 ? (

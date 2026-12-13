@@ -30,7 +30,7 @@ async function goOffline(page: Page, context: BrowserContext) {
 
 /** Describe tu café: Geisha natural, tueste claro, tostado hace 9 días (spec P-17 §6.3, ejemplo A) */
 async function describeGeisha(page: Page) {
-  await page.getByRole('button', { name: /Describe tu café/ }).click()
+  await page.getByRole('button', { name: 'Agregar café nuevo' }).click()
   await expect(page.getByRole('heading', { name: 'Describe tu café' })).toBeVisible()
   // El tueste es obligatorio
   await page.getByRole('button', { name: 'Siguiente' }).click()
@@ -46,7 +46,7 @@ async function describeGeisha(page: Page) {
 /** Ejemplo A: 94 °C, 0.7.0, 19,4 g / 300 g, 4:6 brillante 70/120/180/240/300 */
 async function expectExampleA(page: Page) {
   await expect(page.getByRole('heading', { name: 'Geisha con perfil floral o frutal' })).toBeVisible()
-  await expect(page.getByText('V60 · papel · Floral o frutal')).toBeVisible()
+  await expect(page.getByText('Hario V60 · papel · Floral o frutal')).toBeVisible()
   await expect(page.locator('dd', { hasText: '94' })).toBeVisible()
   await expect(page.locator('dd', { hasText: '19,4' })).toBeVisible()
   // George (13 dic): el agua de la receta, con el desglose del hervidor detrás de la flecha
@@ -55,7 +55,6 @@ async function expectExampleA(page: Page) {
   await expect(page.getByText('Molienda · K-Ultra 0.7.0')).toBeVisible()
   // George (13 dic): los vertidos en una fila con desglose cerrado (tiempos adentro)
   await expect(page.getByText(/^70 → 120 → 180 → 240 → 300\s*g$/)).toBeVisible()
-  await expect(page.getByText('Base media', { exact: true })).toBeVisible()
 }
 
 test.describe('P-17 bloque B · Hacer café v2 en modo avión', () => {
@@ -122,8 +121,8 @@ test.describe('P-17 bloque B · Hacer café v2 en modo avión', () => {
     // Brew Mode con la plantilla kasuya-46 escalada y los números del motor, sin vista previa
     await page.getByRole('button', { name: 'Preparar', exact: true }).click()
     await expect(page).toHaveURL(/\/brew\?v=/)
-    await expect(page.getByRole('heading', { name: 'Preparando la magia' })).toBeVisible()
-    await expect(page.getByText('Filtro: de papel')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Preparemos tu café' })).toBeVisible()
+    await expect(page.getByText('Filtro: de papel para tu Hario V60')).toBeVisible()
     await expect(page.getByText('1:15,5', { exact: true })).toBeVisible()
     await expect(page.getByText(/punto de partida/)).toHaveCount(0)
     await shot(page, '66-prepara')
@@ -133,7 +132,7 @@ test.describe('P-17 bloque B · Hacer café v2 en modo avión', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Salir' }).click()
     await expectExampleA(page)
     await page.getByRole('button', { name: 'Preparar', exact: true }).click()
-    await expect(page.getByRole('heading', { name: 'Preparando la magia' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Preparemos tu café' })).toBeVisible()
     await expect(page.getByText('Muele 19,4 g a 0.7.0 (70 clicks) en tu K-Ultra.')).toBeVisible()
     await expect(page.getByText('Agua a 94 °C.')).toBeVisible()
     await page.getByRole('button', { name: 'Listo' }).click()
@@ -158,10 +157,10 @@ test.describe('P-17 bloque B · Hacer café v2 en modo avión', () => {
     await expect(page.getByRole('heading', { name: '¿Qué perfil buscas?' })).toBeVisible()
     await expect(page.getByRole('radio', { name: 'Floral o frutal' })).toBeDisabled()
     await expect(page.getByRole('radio', { name: 'Cuerpo' })).toBeDisabled()
-    await expect(page.getByText(/Floral o frutal no tiene palanca con AeroPress · papel.*Para este perfil: V60 papel o V60 cerámico papel/)).toBeVisible()
+    await expect(page.getByText(/Floral o frutal no tiene palanca con AeroPress · papel.*Para este perfil: Hario V60 papel o Hario V60 cerámico papel/)).toBeVisible()
     await shot(page, '65-perfil-bloqueado')
     await axe(page)
-    await page.getByRole('button', { name: 'Cambiar a V60 papel' }).click()
+    await page.getByRole('button', { name: 'Cambiar a Hario V60 papel' }).click()
 
     await expectExampleA(page)
     await context.setOffline(false)

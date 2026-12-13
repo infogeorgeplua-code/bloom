@@ -154,7 +154,7 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 - `scripts/build-seed-v2.2.ts` y `scripts/seed-known-issues.ts` (falsos positivos conocidos, P-52).
 - Service worker: `src/app/serwist/[path]/route.ts` precachea cada `/brew-mode/<id>`.
 
-**Última verificación (ajustes P-85, 13 dic):** `npm run check` verde (61 archivos, 518 unit); e2e 44/44 en una corrida completa. `test:cloud` no se corrió: no hay migración nueva.
+**Última verificación (ajustes P-85 y P-86, 13 dic):** `npm run check` verde (519 unit); e2e 42/44 en la corrida completa y los 2 que fallaron (selectores de la prueba) pasan al repetir `fase-3` y `fase-4`. Sin migración nueva.
 **Antes (P-17 bloque B, 13 dic):** `npm run check` verde (515 unit); e2e 44/44 (43 en la corrida completa + `p17b` al repetir).
 **Antes (P-17 bloque A, 12 dic):** `npm run check` verde (58 archivos, 501 unit, incluidos los 212 chequeos de `check.P-17.ts`); `test:cloud` 23/23 (con `migration-p17`); e2e 42/42 en una corrida completa. Antes (P-16, 4 dic): deriva 9,2 ms en 3 min.
 - Si `supabase start` falla con "ports are not available" en 553xx: Windows reservó ese rango (`netsh interface ipv4 show excludedportrange protocol=tcp`). El 12 dic se corrió con los puertos cambiados a 543xx solo durante la prueba y `config.toml` se restauró.

@@ -6,6 +6,7 @@ import {
   CONFIGS,
   checkProfile,
   coffeeTitle,
+  computeRecipe,
   PROFILE_LABEL,
   recommendConfigs,
   type Agitation,
@@ -190,6 +191,23 @@ export function experimentalConfigs(
       configId: id,
       bestFor: PROFILES.filter((p) => p !== profile && recommendConfigs(p, owned).slice(0, 2).some((r) => r.configId === id)),
     }))
+    // George (13 dic): una sola sugerencia, la que más se ajusta (la que sí sale recomendada en algún perfil)
+    .sort((a, b) => b.bestFor.length - a.bestFor.length)
+    .slice(0, 1)
+}
+
+/**
+ * Por qué se recomienda cada configuración (George, 13 dic): la palanca propia de ese método,
+ * no la frase común del perfil, que repetía "Switch híbrido" en el V60.
+ */
+export function configReason(profile: Profile, configId: string, input: CoffeeInput | null, fallback: string): string {
+  const c = configById(configId)
+  if (!c || !input || isBlocked(profile, configId)) return fallback
+  const lever = computeRecipe(input, c.config, profile).lever
+  if (lever.kind === 'reparto_46') return `4:6 con el 1.er vertido ${lever.split === 'dulce' ? 'menor' : 'mayor'} · Kasuya`
+  if (lever.kind === 'switch_fase2') return `2.ª fase a ${formatNumber(lever.tempC)} °C · Kasuya`
+  if (lever.kind === 'ratio') return lever.pct > 0 ? 'Un poco más de agua por gramo' : 'Menos agua por gramo, más concentrada'
+  return fallback
 }
 
 // ── Textos ───────────────────────────────────────────────────────────────────────────

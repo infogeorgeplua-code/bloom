@@ -51,7 +51,7 @@ test.describe('P-15b/c y ajustes de George (30 nov)', () => {
   test('primer paso sin vista previa y sin los textos que estorban', async ({ page }) => {
     await page.goto('/brew-mode/simpo-brew%401')
     // George (13 dic): sin vista previa; el primer paso trae el agua total, el ratio y la tabla
-    await expect(page.getByRole('heading', { name: 'Preparando la magia' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Preparemos tu café' })).toBeVisible()
     await expect(page.getByText('Meta', { exact: true })).toHaveCount(0)
     await expect(page.getByText('490', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Ver desglose: agua a calentar' }).click()
@@ -191,6 +191,6 @@ test.describe('P-15b/c y ajustes de George (30 nov)', () => {
     await expect(page.getByRole('heading', { name: 'Mi V60 de prueba' })).toBeVisible()
     await page.getByRole('button', { name: 'Preparar ahora' }).click()
     await expect(page).toHaveURL(/\/brew\?v=/)
-    await expect(page.getByRole('heading', { name: 'Preparando la magia' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Preparemos tu café' })).toBeVisible()
   })
 })

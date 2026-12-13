@@ -37,7 +37,7 @@ test('Stanica en modo avión: aviso de Melodrip, "Ten a mano", chips, "Listo" de
   await page.goto(STANICA)
 
   // George (13 dic): sin vista previa. El aviso (D-27) va en el primer paso; la dilución (P-60), en el desglose del agua
-  await expect(page.getByRole('heading', { name: 'Preparando la magia' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Preparemos tu café' })).toBeVisible()
   await expect(page.getByText('Esta receta usa Melodrip.')).toBeVisible()
   await page.getByRole('button', { name: 'Ver desglose: agua a calentar' }).click()
   await expect(page.getByText(/^Al final, dilución:/)).toBeVisible()
@@ -118,7 +118,7 @@ test('Ver receta de Kasuya 4:6: implementos, molino K-Ultra sin convertir clics 
 
 test('Simpo Brew: sin datos de café del autor, la sección no aparece (D-28)', async ({ page }) => {
   await page.goto('/brew-mode/simpo-brew%401')
-  await expect(page.getByRole('heading', { name: 'Preparando la magia' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Preparemos tu café' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Café del autor' })).toHaveCount(0)
   await expect(page.getByText(/^Esta receta usa/)).toHaveCount(0)
 })
@@ -140,5 +140,5 @@ test('Mi equipo: marcar que no tienes Melodrip cambia el aviso sin bloquear la r
   await expect(page.getByRole('switch', { name: 'Tengo termómetro' })).toBeChecked()
 
   await page.goto(STANICA)
-  await expect(page.getByRole('heading', { name: 'Preparando la magia' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Preparemos tu café' })).toBeVisible()
 })

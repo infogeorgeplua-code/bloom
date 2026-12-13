@@ -103,7 +103,7 @@ test.describe('Fase 4 · evaluación y aprendizaje (product §10.3)', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click()
 
     await expect(page.getByText('Tu último V60 está sin evaluar.')).toBeVisible()
-    await page.getByRole('button', { name: 'Evaluar' }).click()
+    await page.getByRole('button', { name: 'Evaluar', exact: true }).click()
     await page.getByRole('radio', { name: 'Le falta algo' }).click()
     await page.getByRole('button', { name: 'Agregar nota' }).click()
     await page.getByLabel('Nota').fill('Agua del grifo')

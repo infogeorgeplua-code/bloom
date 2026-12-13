@@ -2,7 +2,7 @@ import { ListChecks } from 'lucide-react'
 import { Banner, Button, RecipeParams, TopBar } from '@/components'
 import { StepProgress } from './StepProgress'
 import { formatNumber, formatRatio } from '@/lib/format'
-import { configById } from '@/features/make-coffee/motor-recipe'
+import { filterLine as motorFilterLine } from '@/features/make-coffee/motor-recipe'
 import { WaterTotal } from './WaterTotal'
 import type { RecipeVersion } from '@/lib/schemas/recipe-seed'
 import { STEP_ICON } from '../icons'
@@ -13,8 +13,6 @@ import { formatDuration } from '@/lib/format'
 import { GearHeadline, PrepGearLine, StepGearChips } from '@/features/recipes/RecipeGear'
 import type { RecipeLike, UserGear } from '@/lib/recipe-equipment'
 
-/** Subtítulo del primer paso en recetas del motor (George, 13 dic): "Filtro: de papel" */
-const FILTER_TEXT: Record<string, string> = { papel: 'de papel', able_kone: 'Able Kone (metálico)', metal_aeropress: 'disco metálico', tela: 'de tela' }
 
 const POINT_LABEL = { hervidor: 'temperatura del agua', camara_superior: 'temperatura en la cámara superior', esfera_inferior: 'temperatura en la esfera', caldera: 'temperatura de la caldera' } as const
 
@@ -61,8 +59,7 @@ export function PrepStep({
   const isLastPrep = index === preps.length - 1
   const stepNumber = p.steps.indexOf(step) + 1
   const first = !post && index === 0
-  const motorConfig = p.motor ? configById(p.motor.configId) : null
-  const filterLine = first && motorConfig ? `Filtro: ${FILTER_TEXT[motorConfig.config.filter] ?? motorConfig.config.filter}` : null
+  const filterLine = first && p.motor ? motorFilterLine(p.motor.configId) : null
 
   return (
     <div className="flex min-h-dvh flex-col gap-3 px-5 pt-2 pb-6">
@@ -74,7 +71,7 @@ export function PrepStep({
           return <Icon size={28} strokeWidth={1.5} aria-hidden="true" />
         })()}
         {/* George (13 dic): el primer paso se llama así en todas las recetas */}
-        {first ? 'Preparando la magia' : step.name}
+        {first ? 'Preparemos tu café' : step.name}
       </h1>
       {post && brewElapsedMs !== null ? (
         <p className="t-caption text-fg-2">

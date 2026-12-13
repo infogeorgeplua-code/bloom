@@ -37,7 +37,7 @@ test.describe('P-15a · recetas v2 y Brew Mode', () => {
     await page.goto('/brew-mode/simpo-brew%401')
     // George (13 dic): sin vista previa. El primer paso trae el agua total con su desglose cerrado,
     // y dentro del desglose la "Base de hoy" y el reparto de la mezcla
-    await expect(page.getByRole('heading', { name: 'Preparando la magia', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Preparemos tu café', exact: true })).toBeVisible()
     await expect(page.getByText('490', { exact: true })).toBeVisible()
     await expect(page.getByText('Enjuague del filtro y precalentado')).toHaveCount(0)
     await page.getByRole('button', { name: 'Ver desglose: agua a calentar' }).click()

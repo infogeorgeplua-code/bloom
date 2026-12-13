@@ -27,7 +27,7 @@ test.describe('Brew Mode', () => {
     // Id del seed v1: sigue abriendo la base V60 (alias, choque E)
     await page.goto('/brew-mode/v60-base-v1')
     // George (13 dic): sin vista previa; el brew entra directo al primer paso
-    await expect(page.getByRole('heading', { name: 'Preparando la magia' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Preparemos tu café' })).toBeVisible()
     await expect(page.getByText('ratio', { exact: true })).toBeVisible()
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuetext', 'Paso 1 de 6')
     await page.getByRole('button', { name: 'Listo' }).click()

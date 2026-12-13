@@ -88,3 +88,17 @@ describe('P-17 bloque B · flujo de Hacer café', () => {
     expect(ruleText({ id: 'frescura', label: 'Frescura: 9 días', dTempC: 0, dClicks: 0, ev: 'CAMP' })).toBe('Frescura: 9 días · sin cambio · Campeón')
   })
 })
+
+describe('George (13 dic): cada configuración recomendada con su propia razón', () => {
+  it('Dulzor: el Switch dice su 2.ª fase y el V60 su 4:6, no la misma frase', async () => {
+    const { configReason } = await import('@/features/make-coffee/flow')
+    const { configLabel, filterLine } = await import('@/features/make-coffee/motor-recipe')
+    const input = { source: 'stock' as const, name: 'El Aguacate', roast: 'medio' as const, process: null, variety: null, altitudeM: null, daysSinceRoast: null, tags: [] }
+    expect(configReason('dulzor', 'switch-papel', input, 'x')).toBe('2.ª fase a 70 °C · Kasuya')
+    expect(configReason('dulzor', 'v60-papel', input, 'x')).toBe('4:6 con el 1.er vertido menor · Kasuya')
+    expect(configLabel('switch-papel')).toBe('Hario Switch · papel')
+    expect(configLabel('v60-papel')).toBe('Hario V60 · papel')
+    expect(filterLine('ap-metal')).toBe('Filtro: disco metálico para tu AeroPress')
+    expect(filterLine('switch-papel')).toBe('Filtro: de papel para tu Hario Switch')
+  })
+})

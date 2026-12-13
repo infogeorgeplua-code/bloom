@@ -58,7 +58,8 @@ export function DisclosureRow({
         />
       </div>
       {open ? (
-        <div id={id} className="pb-3">
+        // George (13 dic): el desglose abierto lleva un fondo apenas distinto para leerlo como un bloque
+        <div id={id} className="mb-3 rounded-field bg-surface-2 px-3 py-1">
           {children}
         </div>
       ) : null}
