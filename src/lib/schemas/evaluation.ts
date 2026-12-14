@@ -1,6 +1,10 @@
 import { z } from 'zod'
 
-/** Síntomas post-brew (product §10.1). Máximo 2 se usan para el ajuste. */
+/**
+ * Entrada del motor de ajuste (R1–R8). Los 9 chips de product §10.1 siguen aquí para leer los brews y
+ * versiones de antes; desde P-18 la evaluación entrega el diagnóstico de diagnoseTasting (D-45):
+ * subextraido, sobreextraido, falta_fuerza, sobra_fuerza. Máximo 2 se usan para el ajuste.
+ */
 export const Symptom = z.enum([
   'muy_acido',
   'muy_amargo',
@@ -11,6 +15,10 @@ export const Symptom = z.enum([
   'muy_intenso',
   'falta_dulzor',
   'falta_cuerpo',
+  'subextraido',
+  'sobreextraido',
+  'falta_fuerza',
+  'sobra_fuerza',
 ])
 export type Symptom = z.infer<typeof Symptom>
 

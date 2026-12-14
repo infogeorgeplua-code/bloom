@@ -27,6 +27,13 @@ export const DIAGNOSIS: Record<Symptom, [Candidate, Candidate]> = {
   muy_intenso: [{ variable: 'waterG', delta: 10 }, { variable: 'grindClicks', delta: 1 }],
   falta_dulzor: [{ variable: 'tempC', delta: 1 }, { variable: 'grindClicks', delta: -1 }],
   falta_cuerpo: [{ variable: 'agitation', mode: 'agitate_pour2' }, { variable: 'grindClicks', delta: 1 }],
+  // P-18 (D-45): diagnóstico de diagnoseTasting. Mismo orden que su brújula (changeFor): la molienda
+  // primero para la extracción (1 paso del K-Ultra = 3 clics) y el agua para la fuerza; la otra candidata
+  // es la que ya usaba la fase 4 para el síntoma equivalente.
+  subextraido: [{ variable: 'grindClicks', delta: -1 }, { variable: 'tempC', delta: 1 }],
+  sobreextraido: [{ variable: 'grindClicks', delta: 1 }, { variable: 'tempC', delta: -1 }],
+  falta_fuerza: [{ variable: 'waterG', delta: -10 }, { variable: 'grindClicks', delta: -1 }],
+  sobra_fuerza: [{ variable: 'waterG', delta: 10 }, { variable: 'grindClicks', delta: 1 }],
 }
 
 export const SYMPTOMS = Object.keys(DIAGNOSIS) as Symptom[]
@@ -41,6 +48,10 @@ export const SYMPTOM_LABEL: Record<Symptom, string> = {
   muy_intenso: 'Muy intenso',
   falta_dulzor: 'Falta dulzor',
   falta_cuerpo: 'Falta cuerpo',
+  subextraido: 'Le faltó extracción',
+  sobreextraido: 'Le sobró extracción',
+  falta_fuerza: 'Le falta fuerza',
+  sobra_fuerza: 'Le sobra fuerza',
 }
 
 /** Máximo de síntomas que se usan por nivel (DS §4.4) */

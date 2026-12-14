@@ -16,6 +16,9 @@ import type { Method, RecipeVersion } from '@/lib/schemas/recipe-seed'
 import { getSetup } from './library-db'
 import { K_ULTRA_GRIND_STEP } from '@/features/recipes/grinders'
 import { ensureSeed, type BloomDB, type BrewSessionRecord, type RecipeVersionRecord } from './offline-db'
+import { REVIEW_MODEL_VERSION } from './brew-review'
+import type { Moment, Symptom as EngineSymptom } from './recipe-engine'
+import type { BrewReview } from './schemas/brew-review'
 
 const uuid = () => crypto.randomUUID()
 
@@ -169,7 +172,8 @@ export async function nextVersionFor(db: BloomDB, versionId: string): Promise<Re
 /** El brew más reciente, si está sin evaluar y es de las últimas 24 h ("Más tarde" lo deja pendiente) */
 export async function pendingEvaluation(db: BloomDB, nowEpochMs: number): Promise<BrewSessionRecord | null> {
   const last = await db.brewSessions.orderBy('finishedAtEpochMs').last()
-  if (!last || last.outcome !== 'completed' || last.rating !== null) return null
+  // P-18: una cata a medias (review sin completar) también queda pendiente: "Cata pendiente" la retoma
+  if (!last || last.outcome !== 'completed' || last.rating !== null || last.review?.stage === 'completa') return null
   return nowEpochMs - last.finishedAtEpochMs <= 24 * 3_600_000 ? last : null
 }
 
@@ -216,4 +220,44 @@ export async function loadRecipeHistory(db: BloomDB, coffeeId: string): Promise<
       }
     })
     .filter((r) => r.versions.some((v) => v.brews > 0))
+}
+
+// ───────────────────────────── P-18 · Brew Review ─────────────────────────────
+
+/** Abre (o retoma) la evaluación de un brew. Copia perfil, tueste y proceso para no depender de la ficha. */
+export async function startReview(db: BloomDB, sessionId: string, nowEpochMs = Date.now()): Promise<BrewReview | null> {
+  const s = await db.brewSessions.get(sessionId)
+  if (!s) return null
+  if (s.review) return s.review
+  const review: BrewReview = {
+    modelVersion: REVIEW_MODEL_VERSION,
+    captureMoment: 'caliente',
+    profile: s.profile ?? null,
+    roast: s.coffeeInput?.roast ?? null,
+    process: s.coffeeInput?.process ?? null,
+    attrs: {},
+    flavorFamilies: [],
+    quality: {},
+    stage: 'perfil',
+    startedAt: nowEpochMs,
+  }
+  await db.brewSessions.update(sessionId, { review })
+  return review
+}
+
+/** Autoguardado: cada respuesta se escribe al momento (cerrar la app no pierde nada) */
+export async function saveReview(db: BloomDB, sessionId: string, review: BrewReview): Promise<void> {
+  await db.brewSessions.update(sessionId, { review })
+}
+
+/** Síntomas de un momento de la cata (D-36), con la temperatura medida o estimada (~) */
+export async function saveMoment(
+  db: BloomDB,
+  sessionId: string,
+  moment: Moment,
+  entry: { symptoms: EngineSymptom[]; tempC: number | null; tempEstimated: boolean },
+): Promise<void> {
+  const s = await db.brewSessions.get(sessionId)
+  if (!s) return
+  await db.brewSessions.update(sessionId, { tasting: { ...(s.tasting ?? {}), [moment]: entry } })
 }

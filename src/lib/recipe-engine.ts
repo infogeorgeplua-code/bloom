@@ -449,7 +449,7 @@ export type Moment = 'caliente' | 'tibio' | 'al_enfriarse'
 export type Symptom =
   | 'acido_punzante' | 'salado' | 'aguado' | 'final_corto'
   | 'amargo' | 'astringente' | 'seco' | 'plano'
-  | 'debil_pero_rico' | 'demasiado_intenso'
+  | 'debil_pero_rico' | 'demasiado_intenso' | 'sabor_extrano'
   | 'me_gusta'
 
 export const MOMENTS: Record<Moment, { targetC: Range; label: string }> = {

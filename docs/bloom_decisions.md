@@ -1,5 +1,5 @@
 # Bloom — Log de decisiones (ADR)
-> v1.4 · 12 dic 2026 (D-30…D-39 de la spec P-17) · v1.3 · 4 dic 2026 (D-26…D-29 de la spec P-16) · v1.2 · 29 nov 2026 (D-18…D-25 de la spec P-15) · Fuente de verdad cuando dos documentos se contradicen.
+> v1.5 · 14 dic 2026 (D-40…D-48 de la spec P-18) · v1.4 · 12 dic 2026 (D-30…D-39 de la spec P-17) · v1.3 · 4 dic 2026 (D-26…D-29 de la spec P-16) · v1.2 · 29 nov 2026 (D-18…D-25 de la spec P-15) · Fuente de verdad cuando dos documentos se contradicen.
 > Orden de precedencia: **este log → bloom_tech_architecture.md v2.1 → bloom-design-system.md v1.2 (+ Figma `7:12` en lo visual) → bloom_product.md v0.5**.
 > Cada decisión: contexto · decisión · por qué · consecuencias. Si Claude Code encuentra una contradicción nueva, la agrega aquí como `PENDIENTE` y no la resuelve solo.
 
@@ -48,6 +48,15 @@
 | D-37 | Agua | Splendor 65 % + Acqua Panna 35 % por defecto; Tesalia sale de los selectores | ✅ George (P-17) · bloque C |
 | D-38 | Método primero y bloqueo sin palanca | Flujo secundario "Elegir método primero"; perfil sin palanca se bloquea | ✅ George (P-17) · bloque B |
 | D-39 | Equipo final | Molino único 1Zpresso K-Ultra (el anterior sale de la app), 8 configuraciones, Melodrip y Bookoo | ✅ George (P-17) · bloque A |
+| D-40 | Brew Review | Tres pasos sobre la cata existente: perfil descriptivo, calidad y síntomas, validación frente al perfil | ✅ George (P-18, 14 dic) |
+| D-41 | Escala | 5 niveles y 8 atributos de intensidad en el orden de la hoja WBrC; claridad y amargor son de Bloom; retrogusto = duración | ✅ George (P-18, 14 dic) |
+| D-42 | Perfil buscado | Rango ponderado por atributo y perfil, oculto hasta evaluar, rotulado "~ Hipótesis de Bloom"; ajuste por tueste y proceso | ✅ George (P-18, 14 dic) |
+| D-43 | Cumplimiento y calidad | Separados; estados 90/75/60; porcentaje truncado; < 60 % del peso = incompleta | ✅ George (P-18, 14 dic) |
+| D-44 | Un solo vocabulario de síntomas | El de P-17 + sabor_extrano; los chips de product §10.1 se migran | ✅ George (P-18, 14 dic) |
+| D-45 | Cambios de receta | Solo diagnoseTasting + R1–R8; desviaciones de perfil y defectos se guardan sin cambiar la receta | ✅ George (P-18, 14 dic) |
+| D-46 | Modo profesional | Fuera de V1 | ✅ George (P-18, 14 dic) |
+| D-47 | Nota 1–5 | Se mantiene y es el "General"; al final, ya frío | ✅ George (P-18, 14 dic) |
+| D-48 | Calidad percibida | 6 dimensiones SCA-104 / WBrC, número con ≥ 4 de 6 | ✅ George (P-18, 14 dic) |
 
 ---
 
@@ -475,6 +484,21 @@ P-65…P-71 son los PENDIENTES de la spec P-17 §11 (allá P-35…P-41; renumera
 | P-84 | **R0 de una V1 sin evaluar.** §6.4 dice "versión ⭐ o la mejor calificada": una V1 que no evaluaste no cuenta y el motor la recalcula con los datos de hoy (versión siguiente). En "Tu receta" puedes alternar entre tu versión y la calculada hoy | Por defecto |
 | P-85 | **Revisión de George del bloque B en el teléfono (13 dic)** | (1) Otras recetas: solo Implementos; sin nota del molino del autor, aviso de rango ni agua del autor. (2) "Tu café" sale una sola vez: lo que completas se guarda en la ficha y un café con tueste salta ese paso (antes era "solo para esta taza", §3 A). (3) Configuración: "Métodos recomendados", solo las 2 recomendadas; las bloqueadas no se listan y lo demás preparable es "Sugerencia experimental" con el perfil donde rinde mejor. (4) Tu receta: título "café · variedad con perfil …", agua con desglose del hervidor, vertidos con sus tiempos (cerrados), palanca del 4:6 en palabras e Implementos; atrás y "Salir" antes de empezar el tiempo vuelven a la receta. (5) Brew Mode sin vista previa: el aviso de implementos y el desglose del agua (con "Base de hoy") pasan a "Preparando la magia", que suma el ratio y quita la nota de clicks. (6) Último paso con tiempo máximo: el anillo cuenta lo que falta para retirar el filtro; sin "+m:ss sobre la meta" (cierra P-05 en el Brew Mode). (7) Servir: "Servicio" y ✕ en una fila, sin "Desde que terminaste" ni la temperatura estimada; cascada en línea de tiempo | Hecho (George, 13 dic) |
 | P-86 | **Segunda ronda de George (13 dic)** | Una sola sugerencia experimental; "Filtro: … para tu <método>"; nombres "Hario V60" y "Hario Switch" y la razón propia de cada recomendada (antes todas repetían la frase del perfil); sin sello de confianza en Tu receta; "No evaluar" en el aviso del Home; "Agregar café nuevo" como botón; desglose abierto con fondo; "Preparemos tu café" | Hecho (George, 13 dic) |
+| P-87 | Validar rangos y pesos por perfil con tazas reales (≥ 10 evaluaciones). Era el P-42 de la spec P-18: renumerado porque P-42…P-49 ya existían | Todo se rotula "~ Hipótesis de Bloom" |
+| P-88 | Figma: escala de 5, chips con ayuda, radar con bandas y tabla, tarjeta de resultado, "Cata pendiente", detalle de defectos (era P-43 de la spec) | Componentes del DS + `TODO(ds-pendiente): P-88` |
+| P-89 | `plano`: product §10.2 dice subextraído; bloom-motor §6 y P-17 dicen sobreextraído (era P-44) | Se usa P-17 (sobreextraído) |
+| P-90 | Medir el tiempo real de la evaluación, hipótesis ≤ 2:30 (era P-45) | `review.durationMs` local |
+| P-91 | Léxico notas del tostador → familias (era P-46) | No se construye |
+| P-92 | Opinión del invitado frente a la del barista (era P-47) | No se construye |
+| P-93 | Leer la norma SCA-104 completa (era P-48) | Se cita el formulario |
+| P-94 | Uniformidad entre tazas repetidas (era P-49) | No se construye |
+| P-95 | `review` y `legacySymptoms` no existen en Supabase: hace falta la migración SQL 5 (columna jsonb), con respaldo y OK de George | Solo local; el pull conserva el review local |
+| P-96 | Los brews de antes tenían una sola evaluación sin momento: sus chips mapeados se anotan en "caliente" | Así en la migración Dexie v5; `symptoms` no se toca |
+| P-97 | El propósito del bloom en el seed dice "mejora el dulzor" (promesa que P-18 prohíbe); también el ejemplo en /ds | Sin cambiar: el seed es texto de George. check-copy no revisa el JSON del seed y exime /ds |
+| P-98 | P-18 §5.1 pide el sello de la receta en el resultado, pero George lo quitó de Tu receta (P-86) | No se muestra |
+| P-99 | El bloque D de P-17 no existía: R1–R8 leía los 9 chips. Puente: diagnoseTasting → clave de diagnóstico (subextraido, sobreextraido, falta_fuerza, sobra_fuerza) → R1–R8 con su tabla (molienda 1 paso = 3 clics, o temperatura sin clics). La nota decide la regla (R4 medio paso con "Quedó bien", R5 con 1–2, R3 con 4) | Implementado así |
+| P-100 | D-37 ("si cambió el agua no propongas otro cambio") no aplica aún: el agua llega en el bloque C | Sin regla |
+| P-101 | Lighthouse a11y ≥ 95 en las 3 pantallas: lhci solo corre sobre /ds | axe WCAG 2 AA en el e2e de las 3 pantallas, sin hallazgos |
 | P-79 | **Dos vocabularios de evidencia.** El motor v2 usa SCA/CAMP/FAB/TUYO/TOST/COM/INF; agua y servicio siguen con mecanica/medida/heuristica/hipotesis (`recipe-math.ts`) | Conviven hasta el bloque C (agua) | Abierto |
 
 ### P-43 · propuesta: una receta original y un solo ajuste tuyo (abierto, 1 dic 2026)

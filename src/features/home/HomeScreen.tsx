@@ -37,7 +37,7 @@ interface HomeData {
   coffees: CoffeeSummary[]
   resume: { recipe: RecipeVersion; result: RestoreResult } | null
   /** Último brew sin evaluar ("Más tarde", DS §4.3.e) */
-  pending: { sessionId: string; method: RecipeVersion['method'] } | null
+  pending: { sessionId: string; method: RecipeVersion['method']; started: boolean } | null
 }
 
 function dateLabel(now: number): string {
@@ -132,7 +132,7 @@ export function HomeScreen() {
     setData({
       dateText: dateLabel(now),
       hero,
-      pending: p ? { sessionId: p.id, method: p.method } : null,
+      pending: p ? { sessionId: p.id, method: p.method, started: Boolean(p.review) } : null,
       stats: monthlyStats(sessions.filter((s) => s.finishedAtEpochMs >= startOfMonth(now)), now),
       coffees,
       resume,
@@ -211,10 +211,17 @@ export function HomeScreen() {
         {pending && !resume && skippedEval !== pending.sessionId ? (
           <Banner tone="neutral">
             <span className="flex flex-col items-start gap-1">
-              <span>Tu último {METHOD_LABEL[pending.method]} está sin evaluar.</span>
+              {/* P-18: una cata empezada se retoma donde quedó ("Cata pendiente") */}
+              {pending.started ? (
+                <span>
+                  <span className="font-medium text-fg">Cata pendiente.</span> Tu último {METHOD_LABEL[pending.method]} está sin terminar de evaluar.
+                </span>
+              ) : (
+                <span>Tu último {METHOD_LABEL[pending.method]} está sin evaluar.</span>
+              )}
               <span className="-ml-6 flex flex-wrap">
                 <Button variant="tertiary" size="md" onClick={() => router.push(`/evaluar?s=${encodeURIComponent(pending.sessionId)}`)}>
-                  Evaluar
+                  {pending.started ? 'Retomar' : 'Evaluar'}
                 </Button>
                 {/* George (13 dic): si no quieres evaluarla, la cierras y no vuelve a salir */}
                 <Button variant="tertiary" size="md" onClick={() => skipEvaluation(pending.sessionId)}>

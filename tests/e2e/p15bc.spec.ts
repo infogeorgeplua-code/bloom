@@ -116,19 +116,22 @@ test.describe('P-15b/c y ajustes de George (30 nov)', () => {
     await expect(page).toHaveURL(/\/evaluar\?s=/)
   })
 
-  test('"Quedó bien" → "Sin modificaciones" guarda sin ajuste (George, 1 dic)', async ({ page }) => {
+  // P-18 (D-44): "Me gusta así" reemplaza a "Sin modificaciones" y es excluyente con los demás síntomas
+  test('"Me gusta así" es excluyente y no propone cambios', async ({ page }) => {
     const sheet = await brewSimpo(page)
     await sheet.getByRole('button', { name: 'Evaluar taza' }).click()
-    await page.getByRole('radio', { name: 'Quedó bien' }).click()
-    await expect(page.getByRole('heading', { name: '¿Qué le faltó?' })).toBeVisible()
-    await page.getByRole('button', { name: 'Muy ácido' }).click()
-    await page.getByRole('button', { name: 'Sin modificaciones' }).click()
-    await expect(page.getByRole('button', { name: 'Sin modificaciones' })).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.getByRole('button', { name: 'Muy ácido' })).toHaveAttribute('aria-pressed', 'false')
-    await shot(page, '43-sin-modificaciones')
+    await page.getByRole('button', { name: 'Siguiente' }).click()
+    const chips = page.getByRole('group', { name: 'Síntomas' })
+    await chips.getByRole('button', { name: 'Ácido punzante' }).click()
+    await chips.getByRole('button', { name: 'Me gusta así' }).click()
+    await expect(chips.getByRole('button', { name: 'Me gusta así' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(chips.getByRole('button', { name: 'Ácido punzante' })).toHaveAttribute('aria-pressed', 'false')
+    await shot(page, '43-me-gusta-asi')
     await axe(page)
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
-    await expect(page).toHaveURL(/\/$/)
+    await page.getByRole('button', { name: 'Ver resultado' }).click()
+    await page.getByRole('button', { name: 'Terminar ahora' }).click()
+    await page.getByRole('radio', { name: 'Quedó bien' }).click()
+    await expect(page.getByText('Sin cambio propuesto.')).toBeVisible()
   })
 
   test('espresso: sin "Servir taza"', async ({ page }) => {

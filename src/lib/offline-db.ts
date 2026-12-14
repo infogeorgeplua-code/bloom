@@ -7,6 +7,8 @@ import { migrateSetupValue, varietyIdFromText } from '@/lib/schemas/coffee'
 import { normalizeGrinder } from '@/features/recipes/grinders'
 import type { RecipeOrigin } from '@/lib/schemas/recipe-seed'
 import type { BrewP17Fields } from '@/lib/schemas/brew-p17'
+import type { BrewReview } from './schemas/brew-review'
+import { migrateLegacySymptoms } from '@/features/evaluation/review-flow'
 
 /** Brew en curso (SDD §3.4). Solo anclas: el tiempo se deriva, nunca se acumula. */
 export interface ActiveBrewRecord {
@@ -55,6 +57,10 @@ export interface BrewSessionRecord {
   rules?: BrewP17Fields['rules']
   confidence?: BrewP17Fields['confidence']
   tasting?: BrewP17Fields['tasting']
+  /** P-18: evaluación de la taza (perfil, calidad, etapa, snapshot). Solo local por ahora (P-95). */
+  review?: BrewReview | null
+  /** P-18: chips de product §10.1 sin equivalente en el vocabulario único (texto, D-44) */
+  legacySymptoms?: string[]
 }
 
 /** Fuentes y mezclas de agua (spec P-15 §4): id con prefijo 'src:' o 'blend:' */
@@ -112,6 +118,11 @@ export class BloomDB extends Dexie {
     this.version(4)
       .stores({ brewSessions: 'id, versionId, finishedAtEpochMs, syncState, coffeeId, bagId, configId' })
       .upgrade(async (tx) => migrateToV4(tx))
+    // v5 (P-18): evaluación de la taza (review) y chips viejos pasados al vocabulario único.
+    // Índice en la etapa para encontrar la cata pendiente sin recorrer todos los brews.
+    this.version(5)
+      .stores({ brewSessions: 'id, versionId, finishedAtEpochMs, syncState, coffeeId, bagId, configId, review.stage' })
+      .upgrade(async (tx) => migrateToV5(tx))
   }
 }
 
@@ -190,6 +201,21 @@ export async function migrateToV4(tx: import('dexie').Transaction): Promise<void
   if (gear?.value && typeof gear.value === 'object') await meta.put({ key: 'userGear', value: { ...gear.value, grinder: USER_GEAR_DEFAULTS.grinder } })
   const ops = [...changed.map((id) => ({ table: 'coffees', id })), ...(setup ? [{ table: 'profiles', id: 'me' }] : [])]
   if (ops.length) await tx.table('syncQueue').bulkAdd(ops.map((op) => ({ op, createdAtEpochMs: Date.now(), attempts: 0 })))
+}
+
+/**
+ * Migración v4 → v5 (P-18 §6, no borra datos): los chips de product §10.1 de cada brew pasan al
+ * vocabulario único con LEGACY_SYMPTOM_MAP; lo que no tiene equivalente va a legacySymptoms como texto.
+ * `symptoms` no se toca: es la entrada del motor de ajuste (R1–R8) y debe seguir igual.
+ * Los mapeados se anotan en el momento "caliente": la evaluación de antes era una sola, al terminar (P-96).
+ */
+export async function migrateToV5(tx: import('dexie').Transaction): Promise<void> {
+  await tx.table<BrewSessionRecord, string>('brewSessions').toCollection().modify((b) => {
+    if (b.review === undefined) b.review = null
+    const { mapped, legacy } = migrateLegacySymptoms(b.symptoms ?? [])
+    if (legacy.length) b.legacySymptoms = legacy
+    if (mapped.length && !b.tasting) b.tasting = { caliente: { symptoms: mapped, tempC: null, tempEstimated: true } }
+  })
 }
 
 let instance: BloomDB | null = null

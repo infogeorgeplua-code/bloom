@@ -280,7 +280,14 @@ export async function pullAll(db: BloomDB, fetchTable: FetchTable): Promise<numb
       await db.bags.bulkPut(b)
       await db.stockAdjustments.bulkPut(a)
       await db.recipes.bulkPut(v)
-      await db.brewSessions.bulkPut(s)
+      // P-18: la evaluación (review) y los chips viejos aún no existen en Supabase (P-95): se conservan los locales
+      const local = await db.brewSessions.bulkGet(s.map((x) => x.id))
+      await db.brewSessions.bulkPut(
+        s.map((x, i) => {
+          const l = local[i]
+          return l ? { ...x, review: l.review ?? null, ...(l.legacySymptoms ? { legacySymptoms: l.legacySymptoms } : {}) } : x
+        }),
+      )
     })
     count = c.length + b.length + a.length + v.length + s.length
   })

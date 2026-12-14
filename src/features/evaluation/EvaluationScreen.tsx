@@ -1,472 +1,716 @@
 'use client'
 
 /**
- * Evaluación "¿Qué tal esta receta?" (DS §4.4, product §10): calificación → detalle → ajuste
- * propuesto. El motor de ajuste (brew-adjust) decide; esta pantalla solo pinta y guarda.
- * Funciona sin conexión: todo vive en IndexedDB. El botón atrás de Android vuelve un paso.
+ * "Evaluar receta" (P-18 · Brew Review, D-40): tres pasos sobre la cata en 3 momentos (D-36).
+ *   Paso 1 · ¿Qué percibes? — 8 atributos de intensidad + familias de sabor (descriptivo, sin juicio).
+ *   Paso 2 · ¿Cómo quedó? — calidad de las 6 dimensiones de la SCA-104 / WBrC + síntomas del momento.
+ *   Paso 3 · ¿Conseguiste lo que buscabas? — scoreReview frente al perfil elegido (D-42, D-43).
+ * Después: tibio y al enfriarse (solo síntomas), la nota 1–5 al final (D-47) y "Para la próxima taza",
+ * que sale solo de diagnoseTasting + R1–R8 (D-45). Todo se autoguarda en IndexedDB y funciona sin red.
+ * TODO(ds-pendiente): P-88 — sin frames de Figma para estas pantallas: compuestas con componentes del DS.
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { MessageSquarePlus, Plus, Star } from 'lucide-react'
-import { Banner, BottomSheet, Button, Chip, ChipGrid, RATING_LABEL, RatingScale, RecipeParams, TextField, TopBar } from '@/components'
+import { Check, ChevronUp, Info } from 'lucide-react'
+import { Button, Chip, ChipGrid, RatingScale, SegmentedControl, TextField, TopBar } from '@/components'
 import { FlowShell } from '@/features/shell/AppShell'
 import { todayISO } from '@/features/coffees/coffee-form'
+import {
+  ATTRS,
+  ATTR_ANCHORS,
+  ATTR_HINT,
+  ATTR_LABEL,
+  ATTR_QUESTION,
+  DEFECT_HELP,
+  DEFECT_LABEL,
+  DEFECT_NOTE,
+  DEFECT_ORDER,
+  FLAVOR_FAMILIES,
+  LEVEL_LABEL,
+  MAX_FLAVOR_FAMILIES,
+  MIN_QUALITY_ITEMS,
+  QUALITY_INTRO,
+  QUALITY_LABEL,
+  QUALITY_LEVEL_LABEL,
+  QUALITY_ORDER,
+  STATUS_LABEL,
+  SYMPTOM_HELP,
+  SYMPTOM_LABEL,
+  SYMPTOM_ORDER,
+  qualityScore,
+  readout,
+  type Answer,
+  type AttrResult,
+  type FlavorFamily,
+} from '@/lib/brew-review'
+import { MOMENTS, PROFILE_LABEL, type Moment, type Symptom } from '@/lib/recipe-engine'
 import { getRecipeVersion, getSetup } from '@/lib/library-db'
-import { acceptProposal, evaluateBrew, lockVersion, revertVersion, unlockVersion, type EvaluationResult } from '@/lib/evaluation-db'
-import { getDb } from '@/lib/offline-db'
-import type { RatingLevel, Symptom } from '@/lib/schemas/evaluation'
+import { evaluateBrew, saveMoment, saveReview, startReview, type EvaluationResult } from '@/lib/evaluation-db'
+import { getDb, type BrewSessionRecord } from '@/lib/offline-db'
+import { SEED } from '@/lib/recipes'
+import { formatNumber } from '@/lib/format'
+import type { BrewReview } from '@/lib/schemas/brew-review'
+import type { RatingLevel } from '@/lib/schemas/evaluation'
 import type { RecipeVersion } from '@/lib/schemas/recipe-seed'
-import { MAX_SYMPTOMS, SYMPTOMS, SYMPTOM_LABEL } from './adjust-tables'
-import { reasonFor } from './brew-adjust'
-import { basedOnText, diffRows, reportedText, symptomList } from './evaluation-copy'
+import { ambientC, estimateBeverageG } from '@/lib/water-and-serving'
+import { ReviewRadar } from './ReviewRadar'
+import { LevelScale } from './LevelScale'
+import { Outcome } from './EvaluationOutcome'
+import {
+  MOMENT_ORDER,
+  engineSymptoms,
+  estimateCupTempC,
+  scoreOf,
+  snapshotOf,
+  toggleFamily,
+  toggleSymptom,
+} from './review-flow'
 
-type Phase = 'rate' | 'detail' | 'result'
+type Phase = 'perfil' | 'calidad' | 'resultado' | 'momento' | 'nota' | 'outcome'
 
-/** Chip "Sin modificaciones" de "Quedó bien": guarda la taza sin síntomas ni ajuste */
-const NO_CHANGE = 'sin_modificaciones'
+const SERVE = SEED.servingDefaults as typeof SEED.servingDefaults & { serveStartC?: number; cupDropC?: number }
+const MOMENT_TITLE: Record<Moment, string> = {
+  caliente: '¿Cómo sabe en este momento?',
+  tibio: '¿Cómo sabe ahora que está tibio?',
+  al_enfriarse: '¿Cómo sabe ahora que se enfrió?',
+}
+const VERDICT_TEXT: Record<AttrResult['verdict'], string> = {
+  en_rango: 'En rango',
+  superior: 'Superior',
+  inferior: 'Inferior',
+  sin_dato: 'Sin dato',
+  sin_expectativa: 'No puntúa',
+}
+const rangeText = (r: readonly [number, number] | null) => (r === null ? '—' : r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`)
 
-const DETAIL_TITLE: Record<1 | 2 | 3 | 4, string> = {
-  1: '¿Qué notaste?',
-  2: '¿Qué notaste?',
-  3: '¿Qué le faltó?',
-  4: '¿Algún detalle?',
+interface Loaded {
+  session: BrewSessionRecord
+  recipe: RecipeVersion
+  thermometer: boolean
+  hasGrinder: boolean
+}
+
+/** Momentos que quedan después del de la captura (D-36) */
+const laterMoments = (capture: Moment) => MOMENT_ORDER.slice(MOMENT_ORDER.indexOf(capture) + 1)
+
+function resumePhase(review: BrewReview, tasting: BrewSessionRecord['tasting']): { phase: Phase; moment: Moment | null } {
+  if (review.stage === 'perfil') return { phase: 'perfil', moment: null }
+  if (review.stage === 'calidad') return { phase: 'calidad', moment: null }
+  if (review.stage === 'nota') return { phase: 'nota', moment: null }
+  const pending = laterMoments(review.captureMoment).filter((m) => !tasting?.[m])
+  // Sin ningún momento posterior todavía: vuelve al resultado, que es donde quedaste
+  if (pending.length === laterMoments(review.captureMoment).length) return { phase: 'resultado', moment: null }
+  return pending.length ? { phase: 'momento', moment: pending[0]! } : { phase: 'nota', moment: null }
 }
 
 export function EvaluationScreen() {
   const router = useRouter()
   const sessionId = useSearchParams().get('s') ?? ''
-  const [loaded, setLoaded] = useState<{ recipe: RecipeVersion | null; alreadyRated: boolean } | null>(null)
-  const [phase, setPhase] = useState<Phase>('rate')
-  const [rating, setRating] = useState<RatingLevel | null>(null)
+  const [loaded, setLoaded] = useState<Loaded | null | 'missing'>(null)
+  const [review, setReview] = useState<BrewReview | null>(null)
+  const [phase, setPhase] = useState<Phase>('perfil')
+  const [moment, setMoment] = useState<Moment | null>(null)
   const [symptoms, setSymptoms] = useState<Symptom[]>([])
-  const [noChange, setNoChange] = useState(false)
-  const [showDetail, setShowDetail] = useState(false)
-  const [showNote, setShowNote] = useState(false)
-  const [note, setNote] = useState('')
+  const [tempText, setTempText] = useState('')
+  const [rating, setRating] = useState<RatingLevel | null>(null)
   const [result, setResult] = useState<EvaluationResult | null>(null)
-  const [lockOpen, setLockOpen] = useState(false)
+  const [diagMoments, setDiagMoments] = useState<ReturnType<typeof engineSymptoms>['result'] | null>(null)
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState<string | null>(null)
-  const [hasGrinder, setHasGrinder] = useState(true)
+  const [now, setNow] = useState(() => Date.now())
+  const [tasting, setTasting] = useState<BrewSessionRecord['tasting']>(null)
 
   useEffect(() => {
     void (async () => {
       const db = getDb()
       const s = await db.brewSessions.get(sessionId)
-      const [recipe, setup] = await Promise.all([s ? getRecipeVersion(db, s.versionId) : null, getSetup(db)])
-      setHasGrinder(Boolean(setup.grinder))
-      setLoaded({ recipe: s ? recipe : null, alreadyRated: Boolean(s && s.rating !== null) })
+      if (!s) return setLoaded('missing')
+      const [recipe, setup] = await Promise.all([getRecipeVersion(db, s.versionId), getSetup(db)])
+      if (!recipe) return setLoaded('missing')
+      const r = s.rating === null ? await startReview(db, sessionId) : s.review ?? null
+      setLoaded({ session: s, recipe, thermometer: Boolean(setup.thermometer), hasGrinder: Boolean(setup.grinder) })
+      setReview(r)
+      setTasting(s.tasting ?? null)
+      if (r) {
+        const at = resumePhase(r, s.tasting)
+        setPhase(at.phase)
+        setMoment(at.moment)
+        if (at.phase === 'calidad') setSymptoms(s.tasting?.[r.captureMoment]?.symptoms ?? [])
+      }
     })()
   }, [sessionId])
 
-  // Android atrás: detalle → calificación; desde el resultado (ya guardado) → Home
-  const goDetail = useCallback(() => {
-    window.history.pushState({ eval: 'detail' }, '')
-    setPhase('detail')
-  }, [])
+  // La temperatura estimada cambia mientras catas
   useEffect(() => {
-    const onPop = () => {
-      if (phase === 'detail') setPhase('rate')
-      else if (phase === 'result') router.push('/')
-    }
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
-  }, [phase, router])
+    const t = window.setInterval(() => setNow(Date.now()), 15_000)
+    return () => window.clearInterval(t)
+  }, [])
 
-  const home = () => router.push('/')
+  const home = useCallback(() => router.push('/'), [router])
 
-  const save = async (r: RatingLevel, syms: Symptom[]) => {
-    setBusy(true)
-    const res = await evaluateBrew(getDb(), { sessionId, rating: r, symptoms: syms, notes: note.trim() || null, todayISO: todayISO() })
-    setBusy(false)
-    return res
-  }
+  const update = useCallback(
+    (next: BrewReview) => {
+      setReview(next)
+      void saveReview(getDb(), sessionId, next)
+    },
+    [sessionId],
+  )
 
-  const onRate = async (r: RatingLevel) => {
-    setRating(r)
-    setNoChange(false)
-    if (r !== 5) {
-      const max = MAX_SYMPTOMS[r]
-      setSymptoms((s) => s.slice(-max))
-      return goDetail()
-    }
-    const res = await save(5, [])
-    setResult(res)
-    if (res?.outcome.kind === 'lock_proposal') setLockOpen(true)
-    else {
-      setMessage(res?.current.status === 'locked' ? 'Guardado. Tu receta sigue bloqueada.' : 'Guardado.')
-      setPhase('result')
-    }
-  }
+  const estimated = useMemo(() => {
+    if (!loaded || loaded === 'missing') return null
+    const p = loaded.recipe.params
+    return estimateCupTempC({
+      minutes: (now - loaded.session.finishedAtEpochMs) / 60_000,
+      beverageG: estimateBeverageG(p.waterG, p.doseG),
+      ambientC: ambientC('salinas', new Date(now).getMonth()),
+      startC: SERVE.serveStartC ?? 82,
+      cupDropC: SERVE.cupDropC ?? 4,
+    })
+  }, [loaded, now])
 
-  const showAdjust = async () => {
-    if (!rating || rating === 5) return
-    const res = await save(rating, symptoms)
-    setResult(res)
-    setMessage(null)
-    setPhase('result')
-  }
-
-  const saveWithoutAdjust = async () => {
-    if (!rating) return
-    await save(rating, symptoms)
-    home()
-  }
-
-  if (!loaded) return <main className="min-h-dvh" aria-busy="true" />
-  if (!loaded.recipe || (loaded.alreadyRated && !result)) {
+  if (loaded === null) return <main className="min-h-dvh" aria-busy="true" />
+  if (loaded === 'missing' || (!review && !result)) {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-6 px-5 text-center">
-        <p className="t-title text-fg">{loaded.recipe ? 'Ya evaluaste esta taza' : 'No encontramos esta taza'}</p>
+        <p className="t-title text-fg">{loaded === 'missing' ? 'No encontramos esta taza' : 'Ya evaluaste esta taza'}</p>
         <Button onClick={home}>Ir al inicio</Button>
       </main>
     )
   }
 
-  const recipe = loaded.recipe
-  const header = <TopBar onClose={home} meta={`${recipe.name} · V${recipe.number}`} />
+  const { recipe, session } = loaded
+  const meta = `${recipe.name} · V${recipe.number}`
 
-  // 1 · Calificación
-  if (phase === 'rate') {
+  if (phase === 'outcome' && result) {
     return (
-      <FlowShell header={header}>
-        <h1 className="t-display text-fg">¿Qué tal esta receta?</h1>
-        <RatingScale value={rating} onChange={(r) => void onRate(r)} />
-        <LockSheet
-          open={lockOpen}
-          busy={busy}
-          onLock={async () => {
-            setBusy(true)
-            await lockVersion(getDb(), recipe.id)
-            setBusy(false)
-            setLockOpen(false)
-            setMessage('Receta bloqueada. Será tu punto de partida y Bloom no la ajustará sola.')
-            setPhase('result')
-          }}
-          onSkip={() => {
-            setLockOpen(false)
-            setMessage('Guardado.')
-            setPhase('result')
-          }}
-        />
-      </FlowShell>
-    )
-  }
-
-  // 2 · Detalle según el nivel
-  if (phase === 'detail' && rating && rating < 5) {
-    const level = rating as 1 | 2 | 3 | 4
-    const max = MAX_SYMPTOMS[level]
-    // George (1 dic): en "Quedó bien" también se puede decir que no le cambiarías nada
-    const offerNoChange = level === 3
-    const chips = (
-      <ChipGrid
-        aria-label="Síntomas"
-        multiple
-        columns={3}
-        options={[
-          ...(offerNoChange ? [{ value: NO_CHANGE, label: 'Sin modificaciones' }] : []),
-          ...SYMPTOMS.map((s) => ({ value: s, label: SYMPTOM_LABEL[s] })),
-        ]}
-        value={noChange ? [NO_CHANGE] : symptoms}
-        onChange={(v) => {
-          const picked = v.filter((x) => !(noChange && x === NO_CHANGE))
-          if (picked.at(-1) === NO_CHANGE) {
-            setNoChange(true)
-            setSymptoms([])
-            return
-          }
-          setNoChange(false)
-          setSymptoms((picked.filter((x) => x !== NO_CHANGE) as Symptom[]).slice(-max))
-        }}
+      <Outcome
+        result={result}
+        recipe={recipe}
+        tasting={diagMoments}
+        hasGrinder={loaded.hasGrinder}
+        onHome={home}
+        onSetup={() => router.push('/setup')}
       />
     )
-    return (
-      <FlowShell
-        header={header}
-        footer={
-          level === 4 || noChange ? (
-            <Button size="lg" fullWidth loading={busy} onClick={() => void (noChange ? saveWithoutAdjust() : showAdjust())}>
-              Guardar
-            </Button>
-          ) : offerNoChange ? (
-            <Button size="lg" fullWidth loading={busy} disabled={!symptoms.length} onClick={() => void showAdjust()}>
-              Ver ajuste
-            </Button>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <Button size="lg" fullWidth loading={busy} disabled={!symptoms.length} onClick={() => void showAdjust()}>
-                Ver ajuste
-              </Button>
-              <Button variant="tertiary" size="md" fullWidth disabled={busy} onClick={() => void saveWithoutAdjust()}>
-                Guardar sin ajuste
-              </Button>
-            </div>
-          )
-        }
-      >
-        <div className="flex flex-col gap-2">
-          <p className="t-label text-fg-3">{RATING_LABEL[level]}</p>
-          <h1 className="t-title-lg text-fg">{DETAIL_TITLE[level]}</h1>
-          <p className="t-caption text-fg-3">
-            {level === 3 ? 'Elige uno' : level === 4 ? 'Opcional' : `Elige hasta ${max}: con eso te propongo un ajuste`}
-          </p>
-        </div>
-        {level === 4 && !showDetail ? (
-          <div>
-            <Chip icon={Plus} onClick={() => setShowDetail(true)}>
-              Agregar detalle
-            </Chip>
-          </div>
-        ) : (
-          chips
-        )}
-        {showNote ? (
-          <TextField multiline label="Nota" value={note} onChange={(e) => setNote(e.target.value)} maxLength={280} />
-        ) : (
-          <div>
-            <Chip icon={MessageSquarePlus} onClick={() => setShowNote(true)}>
-              Agregar nota
-            </Chip>
-          </div>
-        )}
-      </FlowShell>
-    )
+  }
+  if (!review) return null
+
+  const momentTemp = () => {
+    const typed = Number(tempText.replace(',', '.'))
+    if (loaded.thermometer && tempText.trim() && Number.isFinite(typed)) return { tempC: typed, tempEstimated: false }
+    return { tempC: estimated, tempEstimated: true }
   }
 
-  // 3 · Resultado
-  const done = (
-    <Button size="lg" fullWidth onClick={home}>
-      Listo
-    </Button>
+  const saveSymptomsFor = async (m: Moment) => {
+    await saveMoment(getDb(), sessionId, m, { symptoms, ...momentTemp() })
+    setTasting((t) => ({ ...(t ?? {}), [m]: { symptoms, ...momentTemp() } }))
+    setTempText('')
+  }
+
+  const temperatureBlock = (m: Moment) => (
+    <div className="flex flex-col gap-2">
+      <p className="t-body text-fg-2">
+        {MOMENTS[m].label} · ideal <span className="num">{MOMENTS[m].targetC[0]}–{MOMENTS[m].targetC[1]}</span> °C
+        {estimated !== null ? (
+          <>
+            {' · ahora '}
+            <span className="num">~{estimated}</span> °C
+          </>
+        ) : null}
+      </p>
+      {estimated !== null && estimated > MOMENTS[m].targetC[1] && m !== 'caliente' ? (
+        <p className="t-caption text-fg-3">Aún está más caliente que eso: si puedes, espera un poco.</p>
+      ) : null}
+      {loaded.thermometer ? (
+        <TextField numeric label="Temperatura medida (°C), opcional" value={tempText} onChange={(e) => setTempText(e.target.value)} />
+      ) : (
+        <p className="t-caption text-fg-3">~ Estimada con el enfriamiento de la taza desde que terminaste.</p>
+      )}
+    </div>
   )
-  const o = result?.outcome
 
-  if (message || !o) {
-    return (
-      <FlowShell header={header} footer={done}>
-        <h1 className="t-title-lg flex items-center gap-2 text-fg">
-          {message?.startsWith('Receta bloqueada') ? (
-            <Star size={24} strokeWidth={1.5} className="fill-accent text-accent" aria-label="Receta bloqueada" />
-          ) : null}
-          {message ?? 'Guardado.'}
-        </h1>
-      </FlowShell>
-    )
-  }
+  const stepBar = (current: number, onBack: () => void) => <TopBar variant="flow" current={current} total={3} onBack={onBack} />
 
-  if (o.kind === 'unlock_suggestion') {
+  // ── Paso 1 · ¿Qué percibes en tu café? ──
+  if (phase === 'perfil') {
     return (
       <FlowShell
-        header={header}
+        header={stepBar(1, home)}
         footer={
           <div className="flex flex-col gap-2">
             <Button
               size="lg"
               fullWidth
-              onClick={async () => {
-                await unlockVersion(getDb(), o.versionId)
-                home()
+              onClick={() => {
+                update({ ...review, stage: 'calidad' })
+                setSymptoms(tasting?.[review.captureMoment]?.symptoms ?? [])
+                setPhase('calidad')
+                window.scrollTo(0, 0)
               }}
             >
-              Desbloquear receta
+              Siguiente
             </Button>
-            <Button variant="secondary" size="lg" fullWidth onClick={home}>
-              Mantener bloqueada
+            <Button variant="tertiary" size="md" fullWidth onClick={home}>
+              Más tarde
             </Button>
           </div>
         }
       >
-        <h1 className="t-title-lg text-fg">¿Desbloqueamos la receta?</h1>
-        <p className="t-body-lg text-fg">Tu receta bloqueada salió floja dos veces seguidas.</p>
-        {o.daysSinceRoast !== null ? (
-          <p className="t-body text-fg-2">
-            El café lleva <span className="num">{o.daysSinceRoast}</span> {o.daysSinceRoast === 1 ? 'día' : 'días'} desde el tueste: puede
-            estar perdiendo frescura. Desbloqueada, Bloom vuelve a ajustarla con tus catas.
+        <div className="flex flex-col gap-2">
+          <p className="t-label text-fg-3">{meta}</p>
+          <h1 className="t-title-lg text-fg">¿Qué percibes en tu café?</h1>
+          <p className="t-body text-fg-2">Cuánto hay de cada cosa, no si es bueno. Todo es opcional.</p>
+        </div>
+        <section aria-label="Momento de la cata" className="flex flex-col gap-2">
+          <SegmentedControl
+            aria-label="Momento de la cata"
+            options={MOMENT_ORDER.map((m) => ({ value: m, label: MOMENTS[m].label }))}
+            value={review.captureMoment}
+            onChange={(v) => update({ ...review, captureMoment: v as Moment })}
+          />
+          <p className="t-caption text-fg-3">
+            Ideal <span className="num">{MOMENTS[review.captureMoment].targetC[0]}–{MOMENTS[review.captureMoment].targetC[1]}</span> °C
+            {estimated !== null ? (
+              <>
+                {' · ahora '}
+                <span className="num">~{estimated}</span> °C
+              </>
+            ) : null}
           </p>
-        ) : (
-          <p className="t-body text-fg-2">Desbloqueada, Bloom vuelve a ajustarla con tus catas.</p>
-        )}
+        </section>
+        <ol className="flex flex-col">
+          {ATTRS.map((a) => (
+            <li key={a} className="flex flex-col gap-3 border-b border-line py-5 first:pt-0">
+              <div className="flex flex-col gap-1">
+                <p className="t-label text-fg-3">{ATTR_LABEL[a]}</p>
+                <p className="t-body-lg text-fg">{ATTR_QUESTION[a]}</p>
+                {ATTR_HINT[a] ? <p className="t-caption text-fg-3">{ATTR_HINT[a]}</p> : null}
+              </div>
+              <LevelScale
+                label={ATTR_LABEL[a]}
+                value={review.attrs[a]}
+                onChange={(v) => {
+                  const attrs = { ...review.attrs }
+                  if (v === undefined) delete attrs[a]
+                  else attrs[a] = v as Answer
+                  update({ ...review, attrs })
+                }}
+                levelLabel={LEVEL_LABEL}
+                anchors={ATTR_ANCHORS[a]}
+                unknowns
+              />
+            </li>
+          ))}
+        </ol>
+        <section aria-labelledby="sabores" className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1">
+            <h2 id="sabores" className="t-label text-fg-3">
+              Sabores que reconoces
+            </h2>
+            <p className="t-caption text-fg-3">Opcional · hasta {MAX_FLAVOR_FAMILIES}</p>
+          </div>
+          <ChipGrid
+            aria-label="Sabores que reconoces"
+            multiple
+            columns={2}
+            options={(Object.keys(FLAVOR_FAMILIES) as FlavorFamily[]).map((f) => ({ value: f, label: FLAVOR_FAMILIES[f].label }))}
+            value={review.flavorFamilies}
+            onChange={(v) => {
+              const added = v.find((x) => !review.flavorFamilies.includes(x as FlavorFamily)) as FlavorFamily | undefined
+              const removed = review.flavorFamilies.find((x) => !v.includes(x))
+              const target = added ?? removed
+              if (target) update({ ...review, flavorFamilies: toggleFamily(review.flavorFamilies, target) })
+            }}
+          />
+          {review.flavorFamilies.map((f) => (
+            <p key={f} className="t-caption text-fg-3">
+              {FLAVOR_FAMILIES[f].label}: {FLAVOR_FAMILIES[f].examples}
+            </p>
+          ))}
+        </section>
       </FlowShell>
     )
   }
 
-  if ((o.kind === 'propose' || o.kind === 'revert') && o.changes.length && o.meta) {
-    const base = o.base
-    const meta = o.meta
-    const textChanges = o.changes.filter((c) => c.variable === 'agitation')
+  // ── Paso 2 · ¿Cómo quedó tu café? ──
+  if (phase === 'calidad') {
+    const q = qualityScore(review.quality)
     return (
       <FlowShell
-        header={header}
+        header={stepBar(2, () => setPhase('perfil'))}
+        footer={
+          <Button
+            size="lg"
+            fullWidth
+            loading={busy}
+            onClick={async () => {
+              setBusy(true)
+              await saveSymptomsFor(review.captureMoment)
+              const t = Date.now()
+              update({ ...review, stage: 'momentos', durationMs: review.durationMs ?? t - review.startedAt })
+              setBusy(false)
+              setPhase('resultado')
+              window.scrollTo(0, 0)
+            }}
+          >
+            Ver resultado
+          </Button>
+        }
+      >
+        <div className="flex flex-col gap-2">
+          <p className="t-label text-fg-3">{meta}</p>
+          <h1 className="t-title-lg text-fg">¿Cómo quedó tu café?</h1>
+          <p className="t-body text-fg-2">{QUALITY_INTRO}</p>
+        </div>
+        <ol className="flex flex-col">
+          {QUALITY_ORDER.map((k) => (
+            <li key={k} className="flex flex-col gap-3 border-b border-line py-5 first:pt-0">
+              <div className="flex flex-col gap-1">
+                <p className="t-label text-fg-3">{QUALITY_LABEL[k].label}</p>
+                <p className="t-body-lg text-fg">{QUALITY_LABEL[k].question}</p>
+              </div>
+              <LevelScale
+                label={QUALITY_LABEL[k].label}
+                value={review.quality[k] ?? undefined}
+                onChange={(v) => {
+                  const quality = { ...review.quality }
+                  if (typeof v === 'number') quality[k] = v
+                  else delete quality[k]
+                  update({ ...review, quality })
+                }}
+                levelLabel={QUALITY_LEVEL_LABEL}
+              />
+            </li>
+          ))}
+        </ol>
+        <p className="t-caption text-fg-3">
+          {q.score !== null ? (
+            <>
+              Calidad percibida: <span className="num">{formatNumber(q.score)}</span> / 5
+            </>
+          ) : (
+            `Responde al menos ${MIN_QUALITY_ITEMS} de 6 para ver un promedio.`
+          )}
+        </p>
+        <SymptomsSection
+          title={MOMENT_TITLE[review.captureMoment]}
+          value={symptoms}
+          onChange={setSymptoms}
+          defect={review.defect}
+          onDefect={(d) => update({ ...review, defect: d })}
+        />
+        {temperatureBlock(review.captureMoment)}
+      </FlowShell>
+    )
+  }
+
+  // ── Paso 3 · ¿Conseguiste lo que buscabas? ──
+  if (phase === 'resultado') {
+    const score = scoreOf(review)
+    const q = qualityScore(review.quality)
+    const next = laterMoments(review.captureMoment).find((m) => !tasting?.[m]) ?? null
+    return (
+      <FlowShell
+        header={stepBar(3, () => setPhase('calidad'))}
+        footer={
+          <div className="flex flex-col gap-2">
+            {next ? (
+              <Button
+                size="lg"
+                fullWidth
+                onClick={() => {
+                  setSymptoms([])
+                  setMoment(next)
+                  setPhase('momento')
+                  window.scrollTo(0, 0)
+                }}
+              >
+                {`Seguir catando: ${MOMENTS[next].label.toLowerCase()}`}
+              </Button>
+            ) : null}
+            <Button
+              variant={next ? 'tertiary' : 'primary'}
+              size={next ? 'md' : 'lg'}
+              fullWidth
+              onClick={() => {
+                update({ ...review, stage: 'nota' })
+                setPhase('nota')
+                window.scrollTo(0, 0)
+              }}
+            >
+              {next ? 'Terminar ahora' : 'Calificar la receta'}
+            </Button>
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-2">
+          <p className="t-label text-fg-3">{review.profile ? `Perfil ${PROFILE_LABEL[review.profile].toLowerCase()}` : meta}</p>
+          <h1 className="t-title-lg text-fg">{score ? STATUS_LABEL[score.status] : 'Tu perfil quedó registrado'}</h1>
+          {score && score.status !== 'incompleta' ? (
+            <p className="t-body text-fg-2">
+              <span className="num">{score.inRange}</span> de <span className="num">{score.answered}</span> atributos en su rango
+              <span className="text-fg-3">
+                {' · '}
+                <span className="num">{score.pctShown}</span> %
+              </span>
+            </p>
+          ) : null}
+          {!score ? <p className="t-body text-fg-2">Esta receta no tiene un perfil elegido: no hay con qué comparar tu taza.</p> : null}
+        </div>
+
+        {score ? (
+          <>
+            <div className="flex flex-col gap-2">
+              {readout(score).map((l) => (
+                <p key={l} className="t-body-lg text-fg">
+                  {l}
+                </p>
+              ))}
+            </div>
+            {score.status === 'incompleta' ? (
+              <div>
+                <Button variant="secondary" size="md" onClick={() => setPhase('perfil')}>
+                  Completar respuestas
+                </Button>
+              </div>
+            ) : (
+              <>
+                <ReviewRadar attrs={score.attrs} />
+                <ResultTable attrs={score.attrs} />
+              </>
+            )}
+            <p className="t-caption text-fg-3">
+              ~ Hipótesis de Bloom: los rangos que busca cada perfil son una propuesta de diseño, no una norma de la SCA ni del WBrC. Se
+              validan con tus tazas.
+            </p>
+            {score.attrs.flatMap((a) => a.adjustedBy).length ? (
+              <ul className="flex flex-col gap-1">
+                {[...new Set(score.attrs.flatMap((a) => a.adjustedBy))].map((n) => (
+                  <li key={n} className="t-caption text-fg-2">
+                    {n}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </>
+        ) : null}
+
+        <section aria-labelledby="calidad" className="flex flex-col gap-1 border-t border-line pt-4">
+          <h2 id="calidad" className="t-label text-fg-3">
+            Calidad percibida
+          </h2>
+          {q.score !== null ? (
+            <p className="t-title text-fg">
+              <span className="num">{formatNumber(q.score)}</span>
+              <span className="t-body text-fg-3"> / 5</span>
+            </p>
+          ) : (
+            <p className="t-body text-fg-2">
+              Evaluación parcial: <span className="num">{q.n}</span> de 6 respondidas
+            </p>
+          )}
+          <p className="t-caption text-fg-3">Aparte del perfil: una taza puede cumplirlo y no gustarte.</p>
+        </section>
+
+        {review.flavorFamilies.length || review.defect ? (
+          <section className="flex flex-col gap-1">
+            {review.flavorFamilies.length ? (
+              <p className="t-body text-fg-2">Sabores: {review.flavorFamilies.map((f) => FLAVOR_FAMILIES[f].label.toLowerCase()).join(', ')}</p>
+            ) : null}
+            {review.defect ? <p className="t-body text-fg-2">Anotado: sabor {DEFECT_LABEL[review.defect].toLowerCase()} (no cambia la receta).</p> : null}
+          </section>
+        ) : null}
+      </FlowShell>
+    )
+  }
+
+  // ── Tibio y al enfriarse: solo síntomas ──
+  if (phase === 'momento' && moment) {
+    const after = laterMoments(moment).find((m) => !tasting?.[m]) ?? null
+    const go = (m: Moment | null) => {
+      setSymptoms([])
+      if (m) {
+        setMoment(m)
+      } else {
+        update({ ...review, stage: 'nota' })
+        setPhase('nota')
+      }
+      window.scrollTo(0, 0)
+    }
+    return (
+      <FlowShell
+        header={<TopBar onBack={() => setPhase('resultado')} meta="Cata" />}
         footer={
           <div className="flex flex-col gap-2">
             <Button
               size="lg"
               fullWidth
               loading={busy}
+              disabled={!symptoms.length}
               onClick={async () => {
                 setBusy(true)
-                await acceptProposal(getDb(), {
-                  base,
-                  changes: o.changes,
-                  meta,
-                  revertVersionId: o.kind === 'revert' ? o.revertedVersionId : undefined,
-                })
-                home()
+                await saveSymptomsFor(moment)
+                setBusy(false)
+                go(after)
               }}
             >
-              {`Usar V${result?.nextNumber ?? base.number + 1} la próxima vez`}
+              Guardar
             </Button>
-            {o.kind === 'revert' ? (
-              <>
-                <Button
-                  variant="secondary"
-                  size="lg"
-                  fullWidth
-                  disabled={busy}
-                  onClick={async () => {
-                    await revertVersion(getDb(), o.revertedVersionId)
-                    home()
-                  }}
-                >
-                  {`Volver a V${base.number}`}
-                </Button>
-                <Button variant="tertiary" size="md" fullWidth disabled={busy} onClick={home}>
-                  {`Seguir con V${recipe.number}`}
-                </Button>
-              </>
-            ) : (
-              <Button variant="secondary" size="lg" fullWidth disabled={busy} onClick={home}>
-                {`Mantener V${base.number}`}
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="tertiary" size="md" fullWidth onClick={() => go(after)}>
+                Saltar
               </Button>
-            )}
+              <Button variant="tertiary" size="md" fullWidth onClick={() => go(null)}>
+                Terminar ahora
+              </Button>
+            </div>
           </div>
         }
       >
-        <p className="t-label text-fg-3">Para la próxima taza</p>
-        {o.kind === 'revert' ? (
-          <Banner tone="neutral">
-            V{recipe.number} salió peor que V{base.number}. Te propongo volver a V{base.number} y probar otra cosa.
-          </Banner>
-        ) : null}
-        <p className="t-body text-fg-2">Reportaste: {reportedText(rating ?? 3, symptoms)}</p>
-        {diffRows(o.changes).length ? (
-          <RecipeParams variant="diff" rows={diffRows(o.changes).map((r) => ({ label: r.label, before: r.before, value: r.value, unit: r.unit }))} />
-        ) : null}
-        {textChanges.map((c) => (
-          <p key={c.stepId} className="t-body text-fg">
-            Técnica: {String(c.after)}
-          </p>
-        ))}
         <div className="flex flex-col gap-2">
-          {o.changes.map((c) => (
-            <p key={c.variable} className="t-body-lg text-fg">
-              {reasonFor(c)}
-            </p>
-          ))}
+          <p className="t-label text-fg-3">{MOMENTS[moment].label}</p>
+          <h1 className="t-title-lg text-fg">{MOMENT_TITLE[moment]}</h1>
         </div>
-        {o.kind === 'propose' && symptoms.length > o.changes.length ? (
-          <p className="t-caption text-fg-3">Un cambio por taza: así la próxima te dice si funcionó.</p>
-        ) : null}
-        <p className="t-caption text-fg-3">{basedOnText(result?.evaluatedCount ?? 1)}</p>
+        {temperatureBlock(moment)}
+        <SymptomsSection title="Elige lo que notes" value={symptoms} onChange={setSymptoms} defect={review.defect} onDefect={(d) => update({ ...review, defect: d })} />
+        <p className="t-caption text-fg-3">Puedes salir y volver: la cata queda pendiente en el inicio.</p>
       </FlowShell>
     )
   }
 
-  // R6 sin otra variable que probar: volver también se aprueba
-  if (o.kind === 'revert') {
-    const revertedId = o.revertedVersionId
-    return (
-      <FlowShell
-        header={header}
-        footer={
-          <div className="flex flex-col gap-2">
-            <Button
-              size="lg"
-              fullWidth
-              onClick={async () => {
-                await revertVersion(getDb(), revertedId)
-                home()
-              }}
-            >
-              {`Volver a V${o.base.number}`}
-            </Button>
-            <Button variant="tertiary" size="md" fullWidth onClick={home}>
-              {`Seguir con V${recipe.number}`}
-            </Button>
-          </div>
-        }
-      >
-        <h1 className="t-title-lg text-fg">Guardado.</h1>
-        <Banner tone="neutral">
-          V{recipe.number} salió peor que V{o.base.number}.
-        </Banner>
-        <p className="t-body text-fg-2">Ya probamos las dos variables de la tabla para este síntoma. Te propongo volver a V{o.base.number}.</p>
-      </FlowShell>
-    )
+  // ── Nota 1–5: el "General" de la SCA y del WBrC (D-47) ──
+  const rate = async (r: RatingLevel) => {
+    setRating(r)
+    setBusy(true)
+    const db = getDb()
+    const fresh = await db.brewSessions.get(sessionId)
+    const diag = engineSymptoms(session.method, fresh?.tasting)
+    setDiagMoments(diag.result)
+    const res = await evaluateBrew(db, { sessionId, rating: r, symptoms: diag.keys, notes: null, todayISO: todayISO() })
+    const t = Date.now()
+    const done: BrewReview = { ...review, stage: 'completa', completedAt: t }
+    update({ ...done, snapshot: snapshotOf(done) })
+    setResult(res)
+    setBusy(false)
+    setPhase('outcome')
+    window.scrollTo(0, 0)
   }
-
-  // Sin propuesta: R8, pista (R3), revertida sin otra variable o sin opción con tu equipo
-  let body: React.ReactNode
-  if (o.kind === 'keep' && o.hint) {
-    body = (
-      <p className="t-body text-fg-2">
-        Anoté {symptomList([o.hint])} como pista: si se repite en tu próxima taza de esta receta, te propongo un cambio.
-      </p>
-    )
-  } else if (o.kind === 'no_option') {
-    body = (
-      <>
-        <p className="t-body text-fg-2">
-          Para {symptomList(o.symptoms)} no hay un ajuste posible dentro de los límites de esta receta
-          {hasGrinder ? '.' : ' sin un molino configurado.'}
-        </p>
-        {!hasGrinder ? (
-          <Banner
-            tone="neutral"
-            action={
-              <Button variant="tertiary" size="md" onClick={() => router.push('/setup')}>
-                Configurar
-              </Button>
-            }
-          >
-            Con tu molino en Setup, Bloom también puede ajustar la molienda.
-          </Banner>
-        ) : null}
-      </>
-    )
-  } else if (o.kind === 'no_symptom') {
-    body = <p className="t-body text-fg-2">La próxima vez te pregunto de nuevo.</p>
-  }
-
   return (
-    <FlowShell header={header} footer={done}>
-      <h1 className="t-title-lg text-fg">Guardado.</h1>
-      {body}
+    <FlowShell header={<TopBar onClose={home} meta={meta} />}>
+      <div className="flex flex-col gap-2">
+        <h1 className="t-display text-fg">¿Qué tal esta receta?</h1>
+        <p className="t-body text-fg-2">Piensa en toda la taza, hasta que se enfrió.</p>
+      </div>
+      <RatingScale value={rating} onChange={(r) => void rate(r)} />
+      {busy ? <p className="t-caption text-fg-3">Guardando…</p> : null}
     </FlowShell>
   )
 }
 
-function LockSheet({ open, busy, onLock, onSkip }: { open: boolean; busy: boolean; onLock: () => void; onSkip: () => void }) {
+/** Tabla equivalente al radar: Esperado · Obtenido · Resultado (nunca solo por color) */
+function ResultTable({ attrs }: { attrs: AttrResult[] }) {
   return (
-    <BottomSheet
-      open={open}
-      onOpenChange={(o) => !o && onSkip()}
-      variant="inverse"
-      title={
-        <span className="flex items-center gap-2">
-          <Star size={24} strokeWidth={1.5} className="fill-accent text-accent" aria-hidden="true" />
-          ¿Bloqueamos esta receta?
-        </span>
-      }
-      description="Será tu punto de partida y Bloom no la ajustará sola."
-    >
-      <Button size="lg" fullWidth loading={busy} onClick={onLock}>
-        Bloquear receta
-      </Button>
-      <Button variant="tertiary" size="lg" fullWidth onClick={onSkip}>
-        Ahora no
-      </Button>
-    </BottomSheet>
+    <table className="w-full text-left">
+      <caption className="t-label pb-2 text-left text-fg-3">Esperado frente a obtenido (niveles 1–5)</caption>
+      <thead>
+        <tr className="t-caption text-fg-3">
+          <th scope="col" className="py-2 font-normal">
+            Atributo
+          </th>
+          <th scope="col" className="py-2 font-normal">
+            Esperado
+          </th>
+          <th scope="col" className="py-2 font-normal">
+            Obtenido
+          </th>
+          <th scope="col" className="py-2 font-normal">
+            Resultado
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {attrs.map((a) => (
+          <tr key={a.attr} className="t-body border-t border-line">
+            <th scope="row" className="py-3 font-normal text-fg">
+              {ATTR_LABEL[a.attr]}
+            </th>
+            <td className="num py-3 text-fg-2">{a.expected ? `~${rangeText(a.expected)}` : '—'}</td>
+            <td className="num py-3 text-fg">{a.obtained ?? '—'}</td>
+            <td className="py-3 text-fg-2">
+              <span className="inline-flex items-center gap-1">
+                {a.verdict === 'en_rango' ? <Check size={16} strokeWidth={1.5} aria-hidden="true" className="text-success" /> : null}
+                {VERDICT_TEXT[a.verdict]}
+              </span>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
+
+/** Los 12 chips del vocabulario único (D-44) con su ayuda, y el detalle de "Sabor extraño" */
+function SymptomsSection({
+  title,
+  value,
+  onChange,
+  defect,
+  onDefect,
+}: {
+  title: string
+  value: Symptom[]
+  onChange: (v: Symptom[]) => void
+  defect: BrewReview['defect']
+  onDefect: (d: BrewReview['defect']) => void
+}) {
+  const [help, setHelp] = useState(false)
+  return (
+    <section aria-labelledby="sintomas" className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="sintomas" className="t-title text-fg">
+          {title}
+        </h2>
+        <Chip icon={help ? ChevronUp : Info} aria-expanded={help} onClick={() => setHelp((h) => !h)}>
+          {help ? 'Ocultar' : 'Qué es'}
+        </Chip>
+      </div>
+      {help ? (
+        <dl className="flex flex-col gap-2 rounded-field bg-surface-2 px-4 py-3">
+          {SYMPTOM_ORDER.map((s) => (
+            <div key={s}>
+              <dt className="t-body font-medium text-fg">{SYMPTOM_LABEL[s]}</dt>
+              <dd className="t-caption text-fg-2">{SYMPTOM_HELP[s]}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      <ChipGrid
+        aria-label="Síntomas"
+        multiple
+        columns={2}
+        options={SYMPTOM_ORDER.map((s) => ({ value: s, label: SYMPTOM_LABEL[s] }))}
+        value={value}
+        onChange={(v) => {
+          const added = v.find((x) => !value.includes(x as Symptom)) as Symptom | undefined
+          const removed = value.find((x) => !v.includes(x))
+          const target = added ?? removed
+          if (target) onChange(toggleSymptom(value, target))
+        }}
+      />
+      {value.includes('sabor_extrano') ? (
+        <div className="flex flex-col gap-3 rounded-field bg-surface-2 px-4 py-3">
+          <p className="t-body font-medium text-fg">¿Reconoces cuál? Opcional</p>
+          <ChipGrid
+            aria-label="Sabor extraño"
+            columns={3}
+            options={DEFECT_ORDER.map((d) => ({ value: d, label: DEFECT_LABEL[d] }))}
+            value={defect ?? ''}
+            onChange={(v) => onDefect(v === defect ? undefined : (v as BrewReview['defect']))}
+          />
+          {defect ? <p className="t-caption text-fg-2">{DEFECT_HELP[defect]}</p> : null}
+          <p className="t-caption text-fg-3">{DEFECT_NOTE}</p>
+        </div>
+      ) : null}
+    </section>
+  )
+}
+

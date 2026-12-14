@@ -23,7 +23,7 @@ export const MomentSchema = z.enum(['caliente', 'tibio', 'al_enfriarse'])
 export const SymptomSchema = z.enum([
   'acido_punzante', 'salado', 'aguado', 'final_corto',
   'amargo', 'astringente', 'seco', 'plano',
-  'debil_pero_rico', 'demasiado_intenso',
+  'debil_pero_rico', 'demasiado_intenso', 'sabor_extrano',
   'me_gusta',
 ])
 
