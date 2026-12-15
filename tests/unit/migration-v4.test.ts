@@ -58,7 +58,7 @@ describe('Dexie v3 → v4 (P-17)', () => {
     const db = new BloomDB(name)
     opened.push(db)
     await db.open()
-    expect(db.verno).toBe(5)
+    expect(db.verno).toBe(6)
 
     // Brews: los 3, con sus datos y los 6 campos P-17 en null
     const brews = await db.brewSessions.orderBy('id').toArray()
@@ -100,7 +100,7 @@ describe('Dexie v3 → v4 (P-17)', () => {
     const db = new BloomDB(name)
     opened.push(db)
     await db.open()
-    expect(db.verno).toBe(5)
+    expect(db.verno).toBe(6)
     expect(await db.brewSessions.count()).toBe(0)
   })
 })

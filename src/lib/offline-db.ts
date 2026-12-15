@@ -61,6 +61,29 @@ export interface BrewSessionRecord {
   review?: BrewReview | null
   /** P-18: chips de product §10.1 sin equivalente en el vocabulario único (texto, D-44) */
   legacySymptoms?: string[]
+  /** P-19 bloque C: lo que midió la báscula (solo local, D-59: no sube a Supabase) */
+  scale?: BrewScaleRecord | null
+  /** P-19: de dónde salió el tiempo total. Solo local hasta que George decida (P-119 del prompt) */
+  totalTimeSource?: 'bascula' | 'manual'
+}
+
+/** P-19 §4.2: báscula durante el brew. `trace` a 5 Hz con downsample() (~15 KB por brew de 4 min). */
+export interface BrewScaleRecord {
+  model: 'themis_mini' | 'themis_ultra'
+  deviceName: string | null
+  firmware: string | null
+  /** 0–1: fracción del brew con lecturas */
+  coverage: number
+  disconnects: number
+  /** [ms desde t0, g] */
+  trace: Array<[number, number]>
+  pours: Array<{ stepId: string; targetG: number; finalG: number; deltaG: number; withinTol: boolean }>
+  /** Segundos desde t0 (D-55) */
+  dripperRemovedAtS: number | null
+  /** Peso máximo antes del retiro */
+  maxWaterG: number | null
+  /** Cómo quedó la tara al empezar: la báscula se puso en cero, o Bloom restó el peso */
+  tare: 'bascula' | 'software' | null
 }
 
 /** Fuentes y mezclas de agua (spec P-15 §4): id con prefijo 'src:' o 'blend:' */
@@ -123,6 +146,9 @@ export class BloomDB extends Dexie {
     this.version(5)
       .stores({ brewSessions: 'id, versionId, finishedAtEpochMs, syncState, coffeeId, bagId, configId, review.stage' })
       .upgrade(async (tx) => migrateToV5(tx))
+    // v6 (P-19 bloque C): BrewSession gana `scale` y `totalTimeSource`, opcionales. Sin índices nuevos y
+    // sin tocar los brews viejos: la versión queda declarada para que el esquema avance en orden.
+    this.version(6).stores({})
   }
 }
 

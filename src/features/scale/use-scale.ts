@@ -16,6 +16,9 @@ let users = 0
 let unbind: (() => void) | null = null
 let haptics = true
 
+/** Vibración de Setup (Brew Mode la respeta también para "Para"). */
+export const scaleHapticsEnabled = () => haptics
+
 /** Pasa al servicio tu báscula de Mi equipo (lo llama Setup al guardar). */
 export function applyScaleSetting(setting: ScaleSetting): void {
   getScaleService().configure({ model: setting.model, firmware: setting.firmware, haptics })

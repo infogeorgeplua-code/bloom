@@ -10,6 +10,10 @@ const EXEMPT = new Set(['src/lib/recipe-engine.ts'])
 const PROMISE = /\b(mejora|mejorar[áa]s?|garantiza|asegura)\b/i
 // El texto de ejemplo del preview del DS copia el propósito del bloom del seed (PENDIENTE P-97: lo decide George)
 const PROMISE_EXEMPT = new Set(['src/app/ds/DisplaySections.tsx'])
+// P-19 bloque C (George, 15 dic): el anillo con báscula dice "Para", "Más lento", "En la meta".
+// "Corta ya" y "Faltan <n> g" quedan prohibidos ("Faltan respuestas" de la evaluación no es de la báscula). bookoo.ts es copia exacta de la spec (pourLine) y no llega a la UI.
+const SCALE_BANNED = /Corta ya|Faltan (\d|\$\{)/
+const SCALE_EXEMPT = new Set(['src/lib/scale/bookoo.ts'])
 const isComment = (line) => /^\s*(\/\/|\*|\/\*)/.test(line)
 
 const hits = []
@@ -18,11 +22,12 @@ for (const rel of walk(root, ['.ts', '.tsx', '.css'])) {
   readLines(root, rel).forEach((line, i) => {
     if (EMOJI.test(line)) hits.push(`${rel}:${i + 1}: ${line.trim().slice(0, 100)}`)
     else if (!PROMISE_EXEMPT.has(rel) && !isComment(line) && PROMISE.test(line)) hits.push(`${rel}:${i + 1} (promesa): ${line.trim().slice(0, 100)}`)
+    else if (!SCALE_EXEMPT.has(rel) && !isComment(line) && SCALE_BANNED.test(line)) hits.push(`${rel}:${i + 1} (báscula: usa "Para"): ${line.trim().slice(0, 100)}`)
   })
 }
 
 if (hits.length) {
-  console.error(`check:copy — emojis o promesas en src/:\n${hits.join('\n')}`)
+  console.error(`check:copy — emojis, promesas o textos prohibidos en src/:\n${hits.join('\n')}`)
   process.exit(1)
 }
 console.log('check:copy — sin emojis ni promesas en src/')

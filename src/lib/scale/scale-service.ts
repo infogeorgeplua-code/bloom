@@ -64,6 +64,10 @@ export interface ScaleService {
   /** Envía un comando si el modelo y el firmware lo admiten (D-54). Devuelve false si no se envió. */
   send(cmd: CommandId, value?: number): Promise<boolean>
   samples(): readonly Sample[]
+  /** Cada lectura de peso, cruda (sin tara de Bloom), con el reloj del teléfono (performance.now). */
+  onSample(cb: (s: Sample) => void): () => void
+  /** Configuración actual (Brew Mode la guarda con el brew). */
+  getSettings(): ScaleSettings
   getSnapshot(): ScaleSnapshot
   subscribe(listener: () => void): () => void
 }
@@ -79,6 +83,7 @@ export function createScaleService(deps: ScaleServiceDeps): ScaleService {
   let connectTimer: ReturnType<typeof setTimeout> | null = null
   const cleanups: Array<() => void> = []
   const listeners = new Set<() => void>()
+  const sampleListeners = new Set<(s: Sample) => void>()
   let buffer: Sample[] = []
   let snap: ScaleSnapshot = { conn: { s: 'desconectada' }, error: null, errorText: null, ...EMPTY_READING, deviceName: null, hasDevice: false }
 
@@ -148,7 +153,9 @@ export function createScaleService(deps: ScaleServiceDeps): ScaleService {
     const p = r.packet
     dispatch({ type: 'PACKET', nowMs: tMs, batteryPct: p.batteryPct })
     if (snap.conn.s !== 'conectada') return
-    buffer.push({ tMs, g: p.grams })
+    const sample = { tMs, g: p.signKnown ? p.grams : Math.abs(p.grams) }
+    buffer.push(sample)
+    sampleListeners.forEach((l) => l(sample))
     const from = tMs - LIVE_BUFFER_MS
     if (buffer[0].tMs < from) buffer = buffer.filter((s) => s.tMs >= from)
     publish({
@@ -222,6 +229,15 @@ export function createScaleService(deps: ScaleServiceDeps): ScaleService {
     },
     samples() {
       return buffer
+    },
+    onSample(cb) {
+      sampleListeners.add(cb)
+      return () => {
+        sampleListeners.delete(cb)
+      }
+    },
+    getSettings() {
+      return settings
     },
     getSnapshot() {
       return snap

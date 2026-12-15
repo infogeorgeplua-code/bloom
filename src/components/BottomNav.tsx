@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Coffee, House, Notebook, Play, Settings2, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/cn'
@@ -49,9 +50,9 @@ function NavItem({ itemKey, active, label, href, disabled, onSelect, className, 
   }
   if (href) {
     return (
-      <a href={href} {...common}>
+      <Link href={href} {...common}>
         {children}
-      </a>
+      </Link>
     )
   }
   return (

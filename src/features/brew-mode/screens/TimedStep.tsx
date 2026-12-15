@@ -8,10 +8,13 @@ import { STEP_ICON } from '../icons'
 import type { TimedView } from '../step-view'
 import { StepGearChips } from '@/features/recipes/RecipeGear'
 import type { RecipeLike, UserGear } from '@/lib/recipe-equipment'
+import { ringScaleFor, scaleStatus } from '@/features/scale/brew-scale'
+import type { BrewScaleView } from '@/features/scale/use-brew-scale'
 
 /**
  * Paso con tiempo (D-16, Figma 05 · 9:158) y último paso (D-17, Figma 08 · 9:324).
  * Jerarquía: meta de gramos > tiempo restante > nombre > propósito > técnica > después.
+ * P-19 (George, 15 dic): con báscula, en los vertidos manda el peso real (instrucción · peso · "de 50").
  */
 export function TimedStep({
   recipe,
@@ -25,6 +28,7 @@ export function TimedStep({
   onTimedDone,
   gearRecipe = null,
   gear = null,
+  scale = null,
 }: {
   recipe: RecipeVersion
   view: TimedView
@@ -38,9 +42,12 @@ export function TimedStep({
   onTimedDone?: () => void
   gearRecipe?: RecipeLike | null
   gear?: UserGear | null
+  /** P-19: báscula conectada; en los vertidos el anillo guía por peso (tres zonas) */
+  scale?: BrewScaleView | null
 }) {
   const p = recipe.params
   const Icon = STEP_ICON[view.step.icon]
+  const ringScale = scale ? ringScaleFor(p, view.index, recipe.method, scale.live, scale.on) : null
 
   return (
     <div className="flex min-h-dvh flex-col gap-3 px-5 pt-2 pb-6" aria-hidden={paused || undefined}>
@@ -63,7 +70,8 @@ export function TimedStep({
           mode={view.ring.mode}
           primary={view.ring.primary}
           caption={view.ring.caption}
-          status={view.status}
+          status={ringScale ? scaleStatus(view.status) : view.status}
+          scale={ringScale}
           paused={paused}
         />
         <StepGearChips recipe={gearRecipe} gear={gear} stepId={view.step.id} />

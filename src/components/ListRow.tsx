@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { ChevronRight, TriangleAlert } from 'lucide-react'
 import { cn } from '@/lib/cn'
@@ -52,9 +53,9 @@ export function ListRow({ thumb, title, subtitle, grams, low = false, href, onCl
 
   if (href) {
     return (
-      <a href={href} className={classes}>
+      <Link href={href} className={classes}>
         {content}
-      </a>
+      </Link>
     )
   }
   if (onClick) {

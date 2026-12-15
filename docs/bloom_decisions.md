@@ -532,6 +532,17 @@ Datos de George con la báscula (`docs/hardware/bookoo-mini-spike.md`, trazas en
 | P-118 | El prompt dice "báscula simulada solo en desarrollo", pero las e2e del bloque C corren sobre un build de producción | Se activa con `?scale=fake` en desarrollo o con `NEXT_PUBLIC_SCALE_FAKE=1` (lo pone `playwright.config.ts`). En Vercel no existe la variable: nunca se carga (George aprobó el plan, 15 dic) |
 | P-119 | `commandSupport` permite `autoOff`, pero en el spike no tuvo efecto (P-112) | `scale-service.ts` nunca lo envía (`NEVER_SENT`). E-20 se revisa en el bloque C |
 
+**Bloque C · Brew Mode con báscula (15 dic 2026).** George rediseñó el anillo (tres zonas: instrucción · peso real · "de 50"; debajo solo el tiempo) y pidió construirlo, probarlo y pasarlo a producción. Lo que se decidió al construirlo:
+
+| P | Tema | Cómo quedó |
+|---|---|---|
+| P-117 | (amplía) Sin token para el anillo grueso de "Para" ni color propio para su etiqueta | Anillo al doble de `--stroke-progress`, etiqueta en `t-title` + ícono `Hand`, sin fondo. George escribió "P-57" en su documento, pero P-57 ya es el termómetro: se registra aquí |
+| P-120 | "Más lento" (`pourPace`) compara el caudal con la ventana del paso, que en V60, AeroPress y sifón incluye la espera (50 g en 45 s; se vierten en ~10 s): con la traza del spike salía en cada vertido | Solo espresso (la ventana es la extracción). Para los demás métodos falta un dato de caudal de vertido con fuente; George decide |
+| P-121 | Tara: el prompt pedía avisar a los 1,5 s con "Reintentar / Seguir sin tara"; George pidió que todo pase desde la app | Tara (`01`) al tocar Listo y tara + timer (`07`) al terminar la cuenta 3-2-1. Bloom muestra 0 desde el primer instante: si la báscula no confirma en 4 s (el spike vio 3,4 s), Bloom resta el peso él mismo (tara de software) y lo guarda en `scale.tare` |
+| P-122 | E-20 (autoapagado a 30 min y restaurar) | No se envía nunca (P-119). Mantener despierta solo con firmware declarado V1.4.2 o superior, cada 60 s |
+| P-123 | Retiro del gotero durante el brew | Se detecta (V60 y Switch, desde el último paso con tiempo), se anuncia a lectores de pantalla y sale en el resumen. En pantalla no se agrega texto: debajo del anillo solo va el tiempo |
+| P-124 | Paso 14 de P-17 (Able Kone): proponer el tiempo total con el retiro del gotero | Solo se guarda `dripperRemovedAtS`. La pregunta del tiempo no se construye sin OK de George |
+
 ### P-43 · propuesta: una receta original y un solo ajuste tuyo (abierto, 1 dic 2026)
 
 **Qué choca.** Hoy cada propuesta aceptada crea una versión nueva (V2, V3, V4…) y la pantalla dice "Usar V3 la próxima vez / Mantener V2", que no se entiende. Además, si una taza sale "muy ácido" otra vez después de subir la temperatura y no salió *peor*, R4/R5 vuelven a subirla medio grado o un grado: el motor insiste en la misma variable hasta topar el límite del método, sin preguntarse si el cambio sirvió.

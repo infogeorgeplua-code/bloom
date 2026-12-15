@@ -12,6 +12,7 @@ import { toRecord, type BrewState } from './brew-machine'
 import { useBrewStore } from './brew-store'
 import { vibrate } from './haptics'
 import { useWakeLock } from './useWakeLock'
+import { activeBrewScaleRecord } from '@/features/scale/use-brew-scale'
 
 const LIVE: BrewState['status'][] = ['countdown', 'running', 'paused']
 const ACTIVE: BrewState['status'][] = ['prep', 'countdown', 'running', 'paused', 'post']
@@ -52,7 +53,11 @@ export function useBrewRuntime() {
               break
             case 'saveSession':
               // Vincula el brew al café y a su bolsa activa: el stock se descuenta solo
-              void saveBrewSession(db, fx.session)
+              {
+                // P-19: lo que midió la báscula, solo local (D-59)
+                const scale = activeBrewScaleRecord(fx.session.durationS * 1000)
+                void saveBrewSession(db, scale ? { ...fx.session, scale } : fx.session)
+              }
               break
             case 'wakeLock':
               // El wake lock se deriva del estado (abajo); el efecto queda como registro

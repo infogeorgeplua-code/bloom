@@ -25,6 +25,8 @@ import { PrepStep } from './screens/PrepStep'
 import { Preview } from './screens/Preview'
 import { TimedStep } from './screens/TimedStep'
 import { useRecipeGear } from '@/features/recipes/use-recipe-gear'
+import { activeBrewScaleRecord, useBrewScale } from '@/features/scale/use-brew-scale'
+import { dripperSummary, poursSummary, targetOptsFor } from '@/features/scale/brew-scale'
 
 export function BrewMode({ recipe: raw }: { recipe: RecipeVersion }) {
   // Textos y preparación en un paso (seed-copy) también para copias por café y versiones del motor
@@ -38,6 +40,8 @@ export function BrewMode({ recipe: raw }: { recipe: RecipeVersion }) {
   const state = useBrewStore((s) => s.state)
   const now = useBrewStore((s) => s.nowEpochMs)
   const dispatch = useBrewStore((s) => s.dispatch)
+  // P-19 bloque C: báscula (tara automática, peso por vertido, retiro del gotero)
+  const scale = useBrewScale(recipe, clock.nowEpochMs)
   // Agua total, tu plan y la "Base de hoy" (spec P-15 §4.3, P-15c)
   const { water, chooseBlend } = useBrewWater(recipe.method, recipe.params)
   // George (13 dic): sin vista previa; el brew entra directo al primer paso. La vista previa
@@ -93,6 +97,15 @@ export function BrewMode({ recipe: raw }: { recipe: RecipeVersion }) {
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [active])
+
+  // P-19: resumen de la báscula ("Vertidos: 4 de 5 en la meta (±2 g)", retiro del gotero)
+  const finishedMs = state.status === 'finished' ? (state.finishedElapsedMs ?? 0) : null
+  const scaleLines = useMemo(() => {
+    if (finishedMs === null) return []
+    const rec = activeBrewScaleRecord(finishedMs)
+    if (!rec) return []
+    return [poursSummary(rec.pours, targetOptsFor(recipe.method).tolG), dripperSummary(rec.dripperRemovedAtS)].filter((x): x is string => !!x)
+  }, [finishedMs, recipe.method])
 
   const goHome = () => router.push('/')
   const nowMs = () => clock.nowEpochMs()
@@ -172,6 +185,7 @@ export function BrewMode({ recipe: raw }: { recipe: RecipeVersion }) {
             onTimedDone={() => dispatch({ type: 'TIMED_DONE', nowEpochMs: nowMs() })}
             gearRecipe={gearRecipe}
             gear={gear}
+            scale={scale}
             onExit={() => setExitOpen(true)}
             onPause={() => dispatch({ type: 'PAUSE', nowEpochMs: nowMs() })}
             onFinish={() => dispatch({ type: 'FINISH', nowEpochMs: nowMs(), sessionId: crypto.randomUUID() })}
@@ -242,6 +256,15 @@ export function BrewMode({ recipe: raw }: { recipe: RecipeVersion }) {
         coffeeG={formatNumber(p.doseG)}
         waterG={formatNumber(p.waterG)}
         tempC={tempValue(p)}
+        statusLine={
+          scaleLines.length ? (
+            <span className="flex flex-col gap-0.5" data-scale-summary>
+              {scaleLines.map((l) => (
+                <span key={l}>{l}</span>
+              ))}
+            </span>
+          ) : undefined
+        }
         onEvaluate={() => state.sessionId && router.push(`/evaluar?s=${encodeURIComponent(state.sessionId)}`)}
         onServe={canServe(recipe.method) && state.sessionId ? () => router.push(`/servir?s=${encodeURIComponent(state.sessionId!)}`) : undefined}
         onClose={goHome}

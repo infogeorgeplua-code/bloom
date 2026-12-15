@@ -3,7 +3,7 @@
  * P-19 bloque B · la única instancia del servicio de la báscula en la app.
  * Con `?scale=fake[&trace=<nombre>]` (solo en desarrollo o con NEXT_PUBLIC_SCALE_FAKE=1) usa la báscula simulada.
  */
-import { createFakeTransport, fakeScaleEnabled, FAKE_TRACES, type FakeTraceName } from '@/lib/scale/fake'
+import { createFakeTransport, fakeScaleEnabled, FAKE_TRACE_NAMES, type FakeTraceName } from '@/lib/scale/fake'
 import { createScaleService, type ScaleService } from '@/lib/scale/scale-service'
 import { readTrace } from '@/lib/scale/trace'
 import { checkBluetooth, createWebBluetoothTransport, onAvailabilityChange, type ScaleTransport } from '@/lib/scale/web-bluetooth'
@@ -12,7 +12,7 @@ let instance: ScaleService | null = null
 let liveRegion: HTMLElement | null = null
 
 /** Región aria-live para los avisos de la báscula ("Se perdió la báscula. Reconectando"). */
-function announce(text: string) {
+export function announce(text: string) {
   if (typeof document === 'undefined') return
   if (!liveRegion) {
     liveRegion = document.createElement('div')
@@ -25,7 +25,7 @@ function announce(text: string) {
   liveRegion.textContent = text
 }
 
-function vibrate(pattern: readonly number[]) {
+export function vibrate(pattern: readonly number[]) {
   if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return
   try {
     navigator.vibrate([...pattern])
@@ -34,13 +34,17 @@ function vibrate(pattern: readonly number[]) {
   }
 }
 
-/** `?scale=fake` → báscula simulada; `trace` elige la traza del spike (sin traza: un vertido sintético de 300 g). */
-export function fakeRequest(search: string): { trace: FakeTraceName | null } | null {
+/**
+ * `?scale=fake` → báscula simulada; `trace` elige la traza del spike (sin traza: un vertido sintético de 300 g);
+ * `from=<ms>` la deja quieta en ese punto hasta la tara + timer del brew (bloque C).
+ */
+export function fakeRequest(search: string): { trace: FakeTraceName | null; holdFromMs: number | undefined } | null {
   if (!fakeScaleEnabled()) return null
   const q = new URLSearchParams(search)
   if (q.get('scale') !== 'fake') return null
   const t = q.get('trace')
-  return { trace: t && t in FAKE_TRACES ? (t as FakeTraceName) : null }
+  const from = Number(q.get('from'))
+  return { trace: t && (FAKE_TRACE_NAMES as readonly string[]).includes(t) ? (t as FakeTraceName) : null, holdFromMs: q.has('from') && Number.isFinite(from) ? from : undefined }
 }
 
 export function getScaleService(): ScaleService {
@@ -51,8 +55,8 @@ export function getScaleService(): ScaleService {
     const name = fake.trace
     transport = createFakeTransport(
       name
-        ? { loadTrace: async () => readTrace((await FAKE_TRACES[name]()).default) }
-        : { synthetic: { toG: 300, gps: 5, startAfterMs: 3000 } },
+        ? { loadTrace: async () => readTrace(await (await fetch(`/api/scale-trace/${name}`)).json()), holdFromMs: fake.holdFromMs }
+        : { synthetic: { toG: 300, gps: 5, startAfterMs: 3000 }, holdFromMs: fake.holdFromMs },
     )
   } else {
     transport = createWebBluetoothTransport()

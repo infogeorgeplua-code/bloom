@@ -52,7 +52,7 @@ describe('Dexie v4 → v5 (P-18)', () => {
     const db = new BloomDB(name)
     opened.push(db)
     await db.open()
-    expect(db.verno).toBe(5)
+    expect(db.verno).toBe(6)
     const brews = Object.fromEntries((await db.brewSessions.toArray()).map((b) => [b.id, b]))
     expect(Object.keys(brews).sort()).toEqual(['b1', 'b2', 'b3'])
     // `symptoms` sigue igual: lo lee el motor de ajuste
