@@ -24,37 +24,41 @@ const water = (id: string, preferredBlendId: string | null = null) => {
 }
 
 describe('agua total y mezcla (spec P-15 §4.2, D-22)', () => {
-  it('Simpo Brew con Dasani: 490 g = 436 g de Dasani + 54 g de Tesalia', () => {
-    const w = water('simpo-brew@1', 'simpo-dasani')
+  // P-17 bloque C (D-37): las mezclas de Tesalia se retiraron; Simpo usa las activas, la predeterminada primero
+  it('Simpo Brew: 490 g = 319 g de Splendor + 171 g de Acqua Panna (predeterminada)', () => {
+    const w = water('simpo-brew@1')
     expect(w.plan?.kettleTotalG).toBe(490)
-    expect(w.split).toEqual({ baseLabel: 'Dasani', baseG: 436, tesaliaG: 54 })
-    expect(w.options.map((o) => o.baseLabel)).toEqual(['Dasani', 'Splendor'])
+    expect(w.split).toEqual({ baseLabel: 'Splendor', baseG: 319, addLabel: 'Acqua Panna', addG: 171 })
+    expect(w.options.map((o) => o.label)).toEqual(['Splendor + Panna', 'Splendor + Epsom'])
   })
-  it('Simpo Brew con Splendor: 490 g = 475 g de Splendor + 15 g de Tesalia', () => {
-    expect(water('simpo-brew@1', 'simpo-splendor').split).toEqual({ baseLabel: 'Splendor', baseG: 475, tesaliaG: 15 })
+  it('Simpo Brew con Epsom: 490 g = 466 g de Splendor + 24 g de concentrado', () => {
+    expect(water('simpo-brew@1', 'splendor-epsom').split).toEqual({ baseLabel: 'Splendor', baseG: 466, addLabel: 'Concentrado de Epsom', addG: 24 })
   })
-  it('una base que la receta no acepta cae en su primera mezcla', () => {
-    expect(water('simpo-brew@1', 'otra').blendId).toBe('simpo-dasani')
+  it('una mezcla retirada o desconocida cae en la predeterminada', () => {
+    expect(water('simpo-brew@1', 'simpo-dasani').blendId).toBe('splendor-panna')
+    expect(water('simpo-brew@1', 'otra').blendId).toBe('splendor-panna')
   })
   it.each([
     ['video-16-240@1', 490, 0],
     ['kasuya-46@1', 550, 0],
     ['kasuya-multipour@1', 550, 0],
     ['sifon-bluebottle@1', 400, 200],
-  ])('%s: hervidor %i g, aparte %i g', (id, kettle, separate) => {
+  ])('%s: hervidor %i g, aparte %i g, con la mezcla predeterminada', (id, kettle, separate) => {
     const w = water(id)
     expect(w.plan?.kettleTotalG).toBe(kettle)
     expect(w.plan?.separateG).toBe(separate)
-    expect(w.split).toBeNull()
+    expect(w.blendId).toBe('splendor-panna')
+    expect((w.split?.baseG ?? 0) + (w.split?.addG ?? 0)).toBe(kettle)
   })
   it('espresso no tiene plan de agua (la caldera no sale del hervidor)', () => {
     expect(water('base-espresso@1').plan).toBeNull()
+    expect(water('base-espresso@1').blendId).toBeNull()
   })
-  it('la plantilla de agua del seed se llena con la mezcla elegida', () => {
-    // El paso del seed (antes de unirse en "Prepara") sigue trayendo la plantilla
-    const tpl = 'Mezcla {blend.base.g} g de {blend.base.label} y {blend.tesalia.g} g de Tesalia ({water.kettleTotalG} g). Calienta a 92 °C.'
-    expect(fillTemplate(tpl, templateVars(water('simpo-brew@1', 'simpo-dasani')))).toBe('Mezcla 436 g de Dasani y 54 g de Tesalia (490 g). Calienta a 92 °C.')
-    expect(fillTemplate(tpl, templateVars(water('simpo-brew@1', 'simpo-splendor')))).toMatch(/^Mezcla 475 g de Splendor y 15 g de Tesalia \(490 g\)/)
+  it('la plantilla de agua se llena con la mezcla elegida', () => {
+    const tpl = 'Mezcla {blend.base.g} g de {blend.base.label} y {blend.add.g} g de {blend.add.label} ({water.kettleTotalG} g).'
+    expect(fillTemplate(tpl, templateVars(water('simpo-brew@1')))).toBe('Mezcla 319 g de Splendor y 171 g de Acqua Panna (490 g).')
+    // La plantilla vieja con Tesalia ya no tiene dato: queda tal cual, nunca se inventa
+    expect(fillTemplate('{blend.tesalia.g} g de Tesalia', templateVars(water('simpo-brew@1')))).toBe('{blend.tesalia.g} g de Tesalia')
   })
   it('"Prepara" de Simpo Brew: solo acciones; los números van en la tabla (George, 1 dic)', () => {
     const step = seedRecipe('simpo-brew@1')!.params.steps[0]!
@@ -180,15 +184,17 @@ describe('Dexie v3 (spec P-15 §7; choques C y E)', () => {
     expect((await db.water.toArray()).map((w) => w.id)).toEqual(expect.arrayContaining(['blend:simpo-dasani', 'src:tesalia']))
   })
 
-  it('el brew guarda la mezcla usada ("Base de hoy")', async () => {
+  it('el brew guarda la mezcla usada ("Mezcla de hoy"; sin elegir, la predeterminada)', async () => {
     db = new BloomDB(`bloom-blend-${Date.now()}`)
     await ensureSeed(db, 1)
-    await saveBaseBlend(db, 'simpo-splendor')
+    await saveBaseBlend(db, 'splendor-epsom')
     const base = { method: 'v60' as const, coffeeId: null, bagId: null, startedAtEpochMs: 1, finishedAtEpochMs: 2, gramsUsed: 15, durationS: 100, outcome: 'completed' as const, rating: null, symptoms: [], notes: null, syncState: 'local' as const }
     await saveBrewSession(db, { ...base, id: 's1', versionId: 'simpo-brew@1' })
     await saveBrewSession(db, { ...base, id: 's2', versionId: 'kasuya-46@1' })
-    expect((await db.brewSessions.get('s1'))?.waterBlendId).toBe('simpo-splendor')
-    expect((await db.brewSessions.get('s2'))?.waterBlendId).toBeNull()
+    expect((await db.brewSessions.get('s1'))?.waterBlendId).toBe('splendor-epsom')
+    expect((await db.brewSessions.get('s2'))?.waterBlendId).toBe('splendor-epsom')
+    await saveBrewSession(db, { ...base, method: 'espresso', id: 's3', versionId: 'base-espresso@1' })
+    expect((await db.brewSessions.get('s3'))?.waterBlendId).toBeNull()
   })
 })
 
@@ -212,7 +218,7 @@ describe('R0 y copia por café (spec P-15 §2.2; choque J)', () => {
 
     const base = { method: 'v60' as const, coffeeId: null, bagId: null, startedAtEpochMs: 4, finishedAtEpochMs: 5, gramsUsed: 15, durationS: 100, outcome: 'completed' as const, rating: null, symptoms: [], notes: null, syncState: 'local' as const }
     await saveBrewSession(db, { ...base, id: 's1', versionId: copyId })
-    expect((await db.brewSessions.get('s1'))).toMatchObject({ coffeeId, waterBlendId: 'simpo-dasani' }) // el stock descuenta
+    expect((await db.brewSessions.get('s1'))).toMatchObject({ coffeeId, waterBlendId: 'splendor-panna' }) // el stock descuenta
     await evaluateBrew(db, { sessionId: 's1', rating: 4, symptoms: [], notes: null, todayISO: '2026-11-29' })
     expect((await coffeeHistoryVersion(db, coffeeId, 'v60'))?.id).toBe(copyId) // ahora R0 → tu historial
     expect((await db.recipes.get(simpo.id))?.params).toEqual(simpo.params) // la plantilla no se tocó

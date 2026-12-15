@@ -55,7 +55,7 @@ test.describe('P-15b/c y ajustes de George (30 nov)', () => {
     await expect(page.getByText('Meta', { exact: true })).toHaveCount(0)
     await expect(page.getByText('490', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Ver desglose: agua a calentar' }).click()
-    await expect(page.getByText(/g de Dasani \+/)).toBeVisible()
+    await expect(page.getByText(/g de Splendor \+ \d+\s*g de Acqua Panna/)).toBeVisible()
     await shot(page, '44-prepara-desglose')
     const table = page.locator('dl').last()
     await expect(table).toContainText('temperatura del agua')
@@ -147,7 +147,10 @@ test.describe('P-15b/c y ajustes de George (30 nov)', () => {
   test('Setup: agua, servicio, sifón y autor', async ({ page }) => {
     await page.goto('/setup')
     await expect(page.getByRole('region', { name: 'Agua' })).toBeVisible()
-    await expect(page.getByRole('group', { name: 'Porcentaje de Dasani en la mezcla' })).toBeVisible()
+    // P-17 bloque C: mezcla de hoy con las dos activas; Tesalia y sus mezclas ya no aparecen
+    await expect(page.getByRole('tab', { name: 'Splendor + Panna' })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('tab', { name: 'Splendor + Epsom' })).toBeVisible()
+    await expect(page.getByText(/Tesalia/)).toHaveCount(0)
     await page.getByRole('switch', { name: 'Tengo termómetro' }).click()
     await page.getByRole('tab', { name: 'Butano' }).click()
     await page.getByLabel('Tu nombre como autor').fill('George')

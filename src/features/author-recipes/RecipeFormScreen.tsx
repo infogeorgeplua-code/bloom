@@ -217,11 +217,11 @@ export function RecipeFormScreen() {
             multiple
             aria-label="Mezclas de agua"
             columns={2}
-            options={SEED.waterBlends.map((b) => ({ value: b.id, label: b.label }))}
+            options={SEED.waterBlends.filter((b) => !b.retired).map((b) => ({ value: b.id, label: b.label }))}
             value={draft.waterBlendIds}
             onChange={(v) => set({ waterBlendIds: v })}
           />
-          <p className="t-caption text-fg-3">Sin mezcla elegida, la vista previa no reparte el agua del hervidor.</p>
+          <p className="t-caption text-fg-3">Sin mezcla elegida, se usa la predeterminada.</p>
           <div className="flex items-center justify-between gap-4">
             <p className="t-body text-fg">Tiempos al servir</p>
             <Stepper aria-label="Tiempos al servir" value={draft.tiempos} min={3} max={6} onChange={(v) => set({ tiempos: v })} />

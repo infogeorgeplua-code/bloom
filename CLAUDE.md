@@ -5,7 +5,7 @@ Bloom es un copiloto de café de especialidad: una PWA para Android (Chrome), en
 Su pantalla principal es Brew Mode, que acompaña cada preparación segundo a segundo y funciona sin conexión.
 Aprende de cada taza con reglas deterministas; el LLM (fase 6+) solo extrae y redacta.
 
-**Fase actual: 5 · Backend + sincronización** (aprobada el 6 nov 2026, `docs/prompts/fase-5.md`; Supabase con cuenta opcional). Encima de la fase 5 ya se entregaron P-15a/b/c y P-16, y están en producción. **En curso: P-17 · Café primero y motor v2** (`docs/prompts/P-17.md`, spec `docs/P-17-cafe-primero-y-motor-v2.md`), por bloques A–D con revisión en el teléfono entre bloques: **bloque A (motor, datos, K-Ultra) en producción desde el 12 dic** (commit `5044305` + docs) y revisado por George en el teléfono (13 dic; el Setup del molino queda para después). **Bloque B (Hacer café v2) en producción desde el 13 dic**; George lo revisó en el teléfono el 13 dic y sus ajustes (P-85) se entregaron ese día; espera su revisión. **P-18 · Evaluar receta (Brew Review)** se entregó el 14 dic (`d401318`) y George la sintetizó el mismo día (D-49: una sola cata final, 3 pantallas); con eso entró la plantilla del Switch (P-68) y la migración SQL 5. Espera su revisión en el teléfono. **Bloque C (agua):** plan enviado, espera aprobación. La fase 2 pasó la prueba en el teléfono (George, 30 nov). Fase 1 cerrada. Siguen abiertas las pruebas en el teléfono de las fases 3, 4 y 5, de P-15b/c y de P-16. Cambiar de fase solo cuando George lo apruebe; la fase 6 (IA) no ha empezado.
+**Fase actual: 5 · Backend + sincronización** (aprobada el 6 nov 2026, `docs/prompts/fase-5.md`; Supabase con cuenta opcional). Encima de la fase 5 ya se entregaron P-15a/b/c y P-16, y están en producción. **En curso: P-17 · Café primero y motor v2** (`docs/prompts/P-17.md`, spec `docs/P-17-cafe-primero-y-motor-v2.md`), por bloques A–D con revisión en el teléfono entre bloques: **bloque A (motor, datos, K-Ultra) en producción desde el 12 dic** (commit `5044305` + docs) y revisado por George en el teléfono (13 dic; el Setup del molino queda para después). **Bloque B (Hacer café v2) en producción desde el 13 dic**; George lo revisó en el teléfono el 13 dic y sus ajustes (P-85) se entregaron ese día; espera su revisión. **P-18 · Evaluar receta (Brew Review)** se entregó el 14 dic (`d401318`) y George la sintetizó el mismo día (D-49: una sola cata final, 3 pantallas); con eso entró la plantilla del Switch (P-68) y la migración SQL 5. Espera su revisión en el teléfono. **Bloque C (agua):** George aprobó el plan el 14 dic; en producción desde el 14 dic; espera su prueba en el teléfono. La fase 2 pasó la prueba en el teléfono (George, 30 nov). Fase 1 cerrada. Siguen abiertas las pruebas en el teléfono de las fases 3, 4 y 5, de P-15b/c y de P-16. Cambiar de fase solo cuando George lo apruebe; la fase 6 (IA) no ha empezado.
 
 > **Al abrir una sesión nueva:** lee "Estado del proyecto" y "Pendientes y decisiones de George" (al final de este archivo), luego `git log --oneline -10` y `git status`. Este archivo es la memoria entre sesiones: **actualiza esas dos secciones cada vez que cierres un entregable** (fecha, commit, tests).
 
@@ -36,12 +36,12 @@ npm run e2e          # Playwright, perfil Pixel
 npm run e2e:drift    # deriva real del timer, 3 min
 npm run lhci         # Lighthouse a11y sobre /ds
 npm run test:cloud   # RLS + sync contra Supabase local (Docker: npx supabase start)
-node scripts/build-seed-v2.2.ts   # regenera src/data/recipes.seed.json (v2 + delta P-16)
+node scripts/build-seed-v2.2.ts   # regenera src/data/recipes.seed.json (v2 + delta P-16 + agua v3)
 ```
 Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambiar paquetes sin avisar.
 - `test:cloud` necesita Docker Desktop encendido. Si no corre, ábrelo con `%LOCALAPPDATA%\Programs\DockerDesktop\Docker Desktop.exe`, espera a que arranque y luego corre `npx supabase start` (puertos locales 553xx).
 - `e2e` hace `npm run build && next start`: tarda varios minutos, córrelo en segundo plano.
-- El seed de la app **no se edita a mano**: cambia el delta o la capa `seed-copy.ts` y corre el build. Si cambian las recetas, sube `SEED_VERSION` o `SEED_COPY_VERSION` (`SEED_LOAD_VERSION` en `src/lib/recipes.ts`; hoy `"2.2+textos4"`) para que el teléfono las recargue.
+- El seed de la app **no se edita a mano**: cambia el delta o la capa `seed-copy.ts` y corre el build. Si cambian las recetas, sube `SEED_VERSION` o `SEED_COPY_VERSION` (`SEED_LOAD_VERSION` en `src/lib/recipes.ts`; hoy `"3+textos5"`) para que el teléfono las recargue.
 
 ## Flujo con Figma (tech §0.1)
 - Antes de construir o tocar una pantalla o componente: `get_design_context` + `get_screenshot` del nodo de DS §12.
@@ -114,7 +114,7 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 ## Estado del proyecto (actualizado 14 dic 2026)
 **En producción:** https://www.bloomcoffe.com. Vercel despliega solo desde `main` en GitHub `infogeorgeplua-code/bloom`. Supabase: proyecto `sedzxryrkljrzosadfid`, migraciones en `supabase/migrations/` (init, p15_recetas_v2, p15b_servicio, p17_motor_v2 y p18_brew_review aplicadas; la de P-18 el 14 dic, con respaldo `supabase/backups/2026-12-14-antes-de-p18-*` y OK de George). Hay proyectos duplicados en Vercel: George debe confirmar cuál tiene el dominio (probablemente `bloom-iz3x`) antes de borrar alguno.
 
-**Último commit:** "Bloom P-17 bloque A: motor v2, K-Ultra y datos del café (George, 12 dic)" (`5044305`) más su commit de docs, en `main` y en vivo.
+**Último commit:** "Bloom D-49 y P-68: evaluación con una sola cata final, Switch híbrido y migración 5 (George, 14 dic)" (`038a7e1`), en `main`. El bloque C (agua) va en el commit siguiente.
 
 **Historial de entregas**
 | Commit | Entrega |
@@ -129,11 +129,13 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 | `3630fe1` | P-17 bloque B: Hacer café v2 (café → perfil → configuración → receta), Switch como método, Otras recetas (13 dic) |
 | `559ba67`, `1279730` | Ajustes de George al bloque B (P-85, P-86): sin vista previa, "Tu café" una sola vez, Métodos recomendados, desgloses, decantación y Servir en cascada (13 dic) |
 | `d401318` | P-18: Evaluar receta en 3 pasos (perfil, calidad, resultado con radar), cata en 3 momentos, "Cata pendiente", Dexie v5 (14 dic) |
-| (este commit) | D-49: evaluación con una sola cata final (3 pantallas, calidad en 4), migración SQL 5 (`review`), Switch híbrido de Kasuya en el seed (P-68) (14 dic) |
+| `038a7e1` | D-49: evaluación con una sola cata final (3 pantallas, calidad en 4), migración SQL 5 (`review`), Switch híbrido de Kasuya en el seed (P-68) (14 dic) |
+| (este commit) | P-17 bloque C: agua v3 (Splendor + Panna predeterminada, Splendor + Epsom, Tesalia retirada), D-37 en la evaluación, seed 3 (14 dic) |
 
 **Qué existe hoy**
 - Home, Hacer café ("¿Qué receta preparas?": Recomendado + Otras recetas + objetivos), Ver receta, vista previa, Brew Mode, resumen y evaluación, Servir, Setup (molino, agua, termómetro, sifón, **Mi equipo**), inventario local de bolsas.
-- **Seed v2.2**: 23 versiones, 14 vigentes. Las 9 recetas P-15 tienen @2 (mismos params + `equipment`/`coffeeFit`). 5 campeones AeroPress nuevos (`wac-2019-van-bunnik@1`, `wac-2022-jibbi-little@1`, `wac-2023-tay-wipvasutt@1`, `wac-2024-stanica@1`, `wac-2025-nemo-pop@1`) con dilución final como pasos `phase:'post'` y `params.bypass`.
+- **P-17 bloque C (14 dic, en producción):** agua v3 en `docs/recipes.seed.v3.water.delta.json`, aplicada por `scripts/build-seed-v2.2.ts` después del delta P-16 (seed `_meta.version` 3). Fuentes: Splendor (etiqueta + lab, inferido), Acqua Panna, Dasani inferida (sodio ~100 mg/L), concentrado de Epsom (1000 / 0); Tesalia `retired`. Mezclas activas: `splendor-panna` 650/350 (`default`) y `splendor-epsom` 952/48; `simpo-*` retiradas. `water-view.ts`: `blendsFor`/`blendIdFor` (sin mezclas activas declaradas → todas las activas, la predeterminada primero), reparto base + complemento, `acidityWaterNotice` (Floral o frutal). Toda receta con hervidor guarda su `waterBlendId`. D-37: `evaluateBrew` devuelve `waterChange` y no propone ajuste si la mezcla cambió. Setup → Agua: mezcla de hoy, composición por litro y minerales (sin editar %: P-105).
+- **Seed v2.2**: 24 versiones, 15 vigentes (con el Switch híbrido). Las 9 recetas P-15 tienen @2 (mismos params + `equipment`/`coffeeFit`). 5 campeones AeroPress nuevos (`wac-2019-van-bunnik@1`, `wac-2022-jibbi-little@1`, `wac-2023-tay-wipvasutt@1`, `wac-2024-stanica@1`, `wac-2025-nemo-pop@1`) con dilución final como pasos `phase:'post'` y `params.bypass`.
 - La app siempre usa la **versión vigente** de cada receta seed (`CURRENT`, `currentSeedRecipes()`); una URL o brew @1 se resuelve a la vigente con `currentSeedId()`. Los brews guardados conservan su `versionId`.
 - Versiones del usuario: la seed @2 desplaza la numeración, así que el flujo de la fase 4 es **V2 → V3 revertida → V4 ⭐** (P-64, opción a de George).
 - Brew Mode con pasos `post`: en el último paso con tiempo, "Listo" congela el tiempo del brew; los post se avanzan con "Listo" y el último muestra "Terminar brew". Chips de implementos por paso y "Ten a mano" en el primer paso prep.
@@ -159,7 +161,8 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 - `scripts/build-seed-v2.2.ts` y `scripts/seed-known-issues.ts` (falsos positivos conocidos, P-52).
 - Service worker: `src/app/serwist/[path]/route.ts` precachea cada `/brew-mode/<id>`.
 
-**Última verificación (D-49 + P-68 + migración 5, 14 dic):** `npm run check` verde (537 unit); e2e 46/46 en una corrida completa; `test:cloud` 28/28 (con `migration-p18`, puertos 543xx solo durante la prueba). Migración 5 aplicada al Supabase real.
+**Última verificación (bloque C, agua v3, 14 dic):** `npm run check` verde (548 unit, con `water-v3.test.ts`); e2e 48/48 en una corrida completa (con `agua.spec.ts` y el 358 + 192 en `p17b`). Sin migración SQL nueva (`waterBlendId` ya sincronizaba).
+**Antes (D-49 + P-68 + migración 5, 14 dic):** `npm run check` verde (537 unit); e2e 46/46 en una corrida completa; `test:cloud` 28/28 (con `migration-p18`, puertos 543xx solo durante la prueba). Migración 5 aplicada al Supabase real.
 **Antes (ajustes P-85 y P-86, 13 dic):** `npm run check` verde (519 unit); e2e 42/44 en la corrida completa y los 2 que fallaron (selectores de la prueba) pasan al repetir `fase-3` y `fase-4`. Sin migración nueva.
 **Antes (P-17 bloque B, 13 dic):** `npm run check` verde (515 unit); e2e 44/44 (43 en la corrida completa + `p17b` al repetir).
 **Antes (P-17 bloque A, 12 dic):** `npm run check` verde (58 archivos, 501 unit, incluidos los 212 chequeos de `check.P-17.ts`); `test:cloud` 23/23 (con `migration-p17`); e2e 42/42 en una corrida completa. Antes (P-16, 4 dic): deriva 9,2 ms en 3 min.
@@ -178,6 +181,9 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 | P-74 | Motor P-14.1 en cuarentena (`*.legacy.ts`) | Ya fuera de las pantallas; se borra en el D |
 | P-102 | Switch: motor dice "10 s; abrir", la plantilla abre a ~1:45 | Brew Mode usa la plantilla; recomendación: cambiar la frase del motor |
 | P-103 | Recetas sin perfil | George: se asigna al trabajarlas y guardarlas; hoy "Tu perfil quedó registrado" |
+| P-104 | Alcalinidad 34–41 del doc de agua vs HCO₃ × 0,82 | Rangos de P-17: 52–54 y 32–34 |
+| P-105 | Setup ya no edita el % de cada mezcla | Solo muestra composición y minerales |
+| P-106 | Dureza ~68,6 (P-17 dice ~68) | Setup la muestra con un decimal |
 | P-82…P-84 | Otras recetas en `/hacer-cafe/otras`; café sin tueste; R0 solo con versión evaluada o bloqueada | Ver `bloom_decisions.md` § P-17 |
 | P-66…P-70, P-72, P-76…P-79 | Able Kone, AeroPress Go, Switch, Figma P-17, filas INF, emojis del motor, espresso sin dato K-Ultra, "tabla del fabricante", Mi equipo local, dos vocabularios de evidencia | Ver `bloom_decisions.md` § P-17 |
 | **P-43** | Versiones sin fin y ajustes que se repiten (un original + "Tu ajuste"). Propuesta con opciones (a)(b)(c) en `bloom_decisions.md` | **No implementar.** Espera el OK de George |
@@ -190,13 +196,13 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 | P-60 | Agua total no suma la dilución | Cálculo igual; la vista previa muestra "Al final, dilución: …" |
 | P-62 | WAC 2021 Merikanto sin datos en el delta | `equipment`/`coffee` null con nota; no se inventa |
 | P-63 | Pasos de campeones AeroPress sin propósito | Solo Técnica y Después |
-| P-38 | Mezclas de agua con otras aguas | Parcial: solo % de la base |
+| P-38 | Mezclas de agua con otras aguas | Dos mezclas fijas del seed v3 (P-105) |
 | P-29–P-33 | Figma P-15, íconos nuevos, SVG del sifón, diagnóstico del sifón | `TODO(ds-pendiente)`, placeholder, sin ajuste automático de sifón |
 | P-01, P-02, P-04, P-05, P-06, P-07 | Diario, "Bloom" vs "Blooming", señal en Home, datos en el resumen, últimos 3 s, propósito de decantación | Ver la tabla en `bloom_decisions.md` |
 | P-08 | Logo SVG | Se pide al final; sigue el PNG recortado |
 | P-10 | Fuentes del seed de campeones (grokipedia / wikipedia) | George reemplaza URL |
 | P-11, P-12, P-15, P-18, P-19, P-21, P-22 | `stock_adjustments`, Lighthouse por ruta, tema claro sin `--danger`/`--warning`, colores en sheet claro, Figma `6:2` desactualizado, tamaños sin token, `StepTimeline` | Ver `bloom_decisions.md` |
 
-**Siguiente:** George aprueba (o corrige) el plan del bloque C (agua: seed v3 con Splendor, Panna, Tesalia retirada, Dasani inferida; predeterminada Splendor 650 + Panna 350; splendor-epsom seleccionable). Además: revisión en el teléfono de la evaluación sintetizada (D-49), del Switch híbrido y de los ajustes del bloque B; decidir P-102.
+**Siguiente:** prueba de George en el teléfono del bloque C en el teléfono (Setup → Agua, V60 4:6 con 550 g → 358 g de Splendor + 192 g de Panna, Floral con el aviso de alcalinidad, cambiar a Epsom y evaluar). Además: revisión en el teléfono de la evaluación sintetizada (D-49), del Switch híbrido y de los ajustes del bloque B; decidir P-102.
 
 **Más adelante (no empezar sin OK):** fase 6 (IA: extracción de foto y resumen con URL, evals E-01/E-02), fase 7 (discurso), login con Google OAuth al final.

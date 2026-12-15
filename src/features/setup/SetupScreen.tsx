@@ -18,7 +18,8 @@ import { localBoilingPointC } from '@/lib/recipe-math'
 import { K_ULTRA, kUltraSetup } from '@/features/recipes/grinders'
 import { getSetup, getWaterSetup, saveBaseBlend, saveSetup } from '@/lib/library-db'
 import { SEED } from '@/lib/recipes'
-import { shortLabel, WATER_USE_LABEL, withWaterSetup } from '@/features/brew-mode/water-view'
+import { blendsFor, shortLabel, WATER_USE_LABEL, withWaterSetup } from '@/features/brew-mode/water-view'
+import { blendMinerals } from '@/lib/water-and-serving'
 import { getDb, getHapticsEnabled, setHapticsEnabled } from '@/lib/offline-db'
 import { formatNumber } from '@/lib/format'
 import type { SetupRecord } from '@/lib/schemas/coffee'
@@ -77,10 +78,10 @@ export function SetupScreen() {
   const boiling = setup.brewAltitudeM ? localBoilingPointC(setup.brewAltitudeM) : null
   const setWater = (patch: NonNullable<SetupRecord['water']>) => void commit({ ...setup, water: { ...setup.water, ...patch } })
   const waterMine = withWaterSetup(SEED.waterBlends, SEED.waterPlanDefaults, setup.water)
-  const baseOptions = SEED.waterBlends.map((b) => {
-    const base = b.parts.filter((p) => p.sourceId !== 'tesalia').sort((x, y) => y.pct - x.pct)[0]
-    return { value: b.id, label: shortLabel(SEED.waterSources.find((s) => s.id === base?.sourceId)?.label ?? b.label) }
-  })
+  // P-17 bloque C (D-37): solo las mezclas activas; la predeterminada primero. Tesalia y sus mezclas se retiraron
+  const blendRows = blendsFor([], waterMine.blends).map((b) => ({ blend: b, minerals: blendMinerals(b, SEED.waterSources) }))
+  const blendOptions = blendRows.map(({ blend }) => ({ value: blend.id, label: blend.label }))
+  const sourceLabel = (id: string) => shortLabel(SEED.waterSources.find((s) => s.id === id)?.label ?? id)
 
   return (
     <AppShell active="setup">
@@ -119,43 +120,49 @@ export function SetupScreen() {
       <MyGearSection setup={setup} onSetup={(next) => void commit(next)} onSaved={() => setStatus('Guardado')} />
 
       <Section title="Agua">
-        <p className="t-body text-fg-2">Base de hoy</p>
+        {/* TODO(ds-pendiente): P-48, sin frame de Figma para el agua del bloque C; compuesto con componentes del DS */}
+        <p className="t-body text-fg-2">Mezcla de hoy</p>
         <SegmentedControl
-          aria-label="Base de hoy"
-          options={baseOptions}
-          value={baseBlendId ?? baseOptions[0]!.value}
+          aria-label="Mezcla de hoy"
+          options={blendOptions}
+          value={blendOptions.some((o) => o.value === baseBlendId) ? baseBlendId! : blendOptions[0]!.value}
           onChange={(v) => {
             setBaseBlendId(v)
             void saveBaseBlend(getDb(), v).then(() => setStatus('Guardado'))
           }}
         />
         <div className="flex flex-col">
-          {waterMine.blends.map((b) => {
-            const base = b.parts.find((p) => p.sourceId !== 'tesalia')
-            const tesalia = b.parts.find((p) => p.sourceId === 'tesalia')
-            if (!base || !tesalia) return null
-            const label = shortLabel(SEED.waterSources.find((s) => s.id === base.sourceId)?.label ?? base.sourceId)
-            return (
-              <div key={b.id} className="flex items-center justify-between gap-4 border-b border-line py-3">
-                <div className="flex min-w-0 flex-col gap-1">
-                  <p className="t-body text-fg">{label}</p>
-                  <p className="t-caption text-fg-3">
-                    + Tesalia <span className="num">{tesalia.pct}</span> %
-                  </p>
-                </div>
-                <Stepper
-                  aria-label={`Porcentaje de ${label} en la mezcla`}
-                  value={base.pct}
-                  min={50}
-                  max={100}
-                  display={`${base.pct} %`}
-                  onChange={(v) => setWater({ blendBasePct: { ...(setup.water?.blendBasePct ?? {}), [b.id]: v } })}
-                />
-              </div>
-            )
-          })}
+          {blendRows.map(({ blend, minerals }) => (
+            <div key={blend.id} className="flex flex-col gap-1 border-b border-line py-3">
+              <p className="t-body text-fg">
+                {blend.label}
+                {blend.default ? <span className="text-fg-3"> · predeterminada</span> : null}
+              </p>
+              <p className="t-caption text-fg-2">
+                Por litro:{' '}
+                {blend.parts.map((p, i) => (
+                  <span key={p.sourceId}>
+                    {i > 0 ? ' + ' : ''}
+                    <span className="num">{formatNumber(Math.round(p.pct * 10))}</span> g de {sourceLabel(p.sourceId)}
+                  </span>
+                ))}
+              </p>
+              {minerals.computable ? (
+                <p className="t-caption text-fg-3">
+                  Dureza ~<span className="num">{formatNumber(minerals.hardnessPpm!)}</span> ppm · alcalinidad ~
+                  <span className="num">
+                    {formatNumber(Math.round(minerals.alkalinityPpm![0]))}–{formatNumber(Math.round(minerals.alkalinityPpm![1]))}
+                  </span>{' '}
+                  ppm. Objetivo SCA: <span className="num">68</span> / <span className="num">40</span>.
+                </p>
+              ) : null}
+            </div>
+          ))}
         </div>
-        <p className="t-caption text-fg-3">Mezclas de Simpo Brew. Lo que cambies aquí se usa en el agua total de la vista previa.</p>
+        <p className="t-caption text-fg-3">
+          Toda receta usa esta mezcla al preparar el agua. El concentrado de Epsom es <span className="num">2,45</span> g de sal de Epsom
+          (grado alimenticio) en <span className="num">1</span> L de agua destilada: rotúlalo, no se bebe directo.
+        </p>
 
         <h3 className="t-label pt-2 text-fg-3">Plan de agua</h3>
         <SegmentedControl

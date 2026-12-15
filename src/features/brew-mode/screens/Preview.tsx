@@ -77,16 +77,16 @@ export function Preview({
           ) : null}
           {water.options.length > 1 ? (
             <SegmentedControl
-              aria-label="Base de hoy"
-              options={water.options.map((o) => ({ value: o.id, label: o.baseLabel }))}
+              aria-label="Mezcla de hoy"
+              options={water.options.map((o) => ({ value: o.id, label: o.label }))}
               value={water.blendId ?? water.options[0]!.id}
               onChange={onChooseBlend}
             />
           ) : null}
           {water.split ? (
             <p className="t-body text-center text-fg">
-              <span className="num">{water.split.baseG}</span> g de {water.split.baseLabel} + <span className="num">{water.split.tesaliaG}</span> g de
-              Tesalia
+              <span className="num">{water.split.baseG}</span> g de {water.split.baseLabel} + <span className="num">{water.split.addG}</span> g de{' '}
+              {water.split.addLabel}
             </p>
           ) : null}
           {/* P-16 (P-60): el plan de agua no suma la dilución final; se dice aparte, con el texto del seed */}

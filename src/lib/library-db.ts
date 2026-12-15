@@ -8,7 +8,8 @@ import { ENGINE_VERSION, OBJECTIVE_LABEL, type Objective } from '@/features/reci
 import { bestStart } from '@/features/evaluation/brew-adjust'
 import { evaluatedBrews } from './evaluation-db'
 import { METHOD_LABEL } from '@/features/home/monthly-stats'
-import { equipmentFor, seedRecipe, USER_GEAR_DEFAULTS } from '@/lib/recipes'
+import { equipmentFor, SEED, seedRecipe, USER_GEAR_DEFAULTS } from '@/lib/recipes'
+import { blendIdFor } from '@/features/brew-mode/water-view'
 import { effectiveGear } from '@/features/setup/user-gear'
 import type { RecipeLike, UserGear } from '@/lib/recipe-equipment'
 import {
@@ -195,12 +196,12 @@ export async function saveBrewSession(db: BloomDB, session: BrewSessionRecord): 
   let { coffeeId, bagId } = session
   const recipe = (await db.recipes.get(session.versionId)) ?? seedRecipe(session.versionId) ?? null
   if (!coffeeId) coffeeId = recipe?.coffeeId ?? null
-  // Mezcla de agua usada (spec P-15 §7): la "Base de hoy" si la receta la acepta
+  // Mezcla de agua usada (spec P-15 §7): la "Mezcla de hoy" si la receta la acepta; si no, la predeterminada
+  // (P-17 bloque C, D-37: toda receta con agua del hervidor guarda su mezcla; el espresso no)
   let waterBlendId = session.waterBlendId ?? null
-  const accepted = recipe?.params.waterBlendIds ?? []
-  if (!waterBlendId && accepted.length) {
+  if (!waterBlendId && recipe && recipe.method !== 'espresso') {
     const { baseBlendId } = await getWaterSetup(db)
-    waterBlendId = baseBlendId && accepted.includes(baseBlendId) ? baseBlendId : accepted[0]!
+    waterBlendId = blendIdFor(recipe.params.waterBlendIds, SEED.waterBlends, baseBlendId)
   }
   if (coffeeId && !bagId) {
     const active = (await db.bags.where('coffeeId').equals(coffeeId).toArray())
@@ -223,7 +224,7 @@ export async function saveBrewSession(db: BloomDB, session: BrewSessionRecord): 
   await db.brewSessions.put({ ...session, ...p17, coffeeId, bagId, waterBlendId })
 }
 
-/** Setup de agua (spec P-15 §7): por ahora solo la base de hoy; P-15c agrega plan, termómetro y sifón */
+/** Setup de agua (spec P-15 §7): la mezcla de hoy; P-15c agrega plan, termómetro y sifón */
 export async function getWaterSetup(db: BloomDB): Promise<{ baseBlendId: string | null }> {
   const row = (await db.meta.get('waterSetup'))?.value as { baseBlendId?: unknown } | undefined
   return { baseBlendId: typeof row?.baseBlendId === 'string' ? row.baseBlendId : null }

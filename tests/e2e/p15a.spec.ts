@@ -36,15 +36,15 @@ test.describe('P-15a · recetas v2 y Brew Mode', () => {
 
     await page.goto('/brew-mode/simpo-brew%401')
     // George (13 dic): sin vista previa. El primer paso trae el agua total con su desglose cerrado,
-    // y dentro del desglose la "Base de hoy" y el reparto de la mezcla
+    // y dentro del desglose la "Mezcla de hoy" y el reparto (P-17 bloque C: Splendor + Panna predeterminada)
     await expect(page.getByRole('heading', { name: 'Preparemos tu café', exact: true })).toBeVisible()
     await expect(page.getByText('490', { exact: true })).toBeVisible()
     await expect(page.getByText('Enjuague del filtro y precalentado')).toHaveCount(0)
     await page.getByRole('button', { name: 'Ver desglose: agua a calentar' }).click()
     await expect(page.getByText('Enjuague del filtro y precalentado')).toBeVisible()
-    await expect(page.getByText(/436\s*g de Dasani \+ 54\s*g de\s*Tesalia/)).toBeVisible()
-    await page.getByRole('tab', { name: 'Splendor' }).click()
-    await expect(page.getByText(/475\s*g de Splendor \+ 15\s*g de\s*Tesalia/)).toBeVisible()
+    await expect(page.getByText(/319\s*g de Splendor \+ 171\s*g de Acqua Panna/)).toBeVisible()
+    await page.getByRole('tab', { name: 'Splendor + Epsom' }).click()
+    await expect(page.getByText(/466\s*g de Splendor \+ 24\s*g de Concentrado de Epsom/)).toBeVisible()
     await shot(page, '30-simpo-agua-desglose')
     await axe(page)
     const table = page.locator('dl').last()

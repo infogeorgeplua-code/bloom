@@ -10,7 +10,7 @@ import {
   type AdjustVersion,
   type EvaluatedBrew,
 } from '@/features/evaluation/brew-adjust'
-import { seedRecipe } from '@/lib/recipes'
+import { SEED, seedRecipe } from '@/lib/recipes'
 import { Symptom, type AdjustChange, type AdjustMeta, type RatingLevel } from '@/lib/schemas/evaluation'
 import type { Method, RecipeVersion } from '@/lib/schemas/recipe-seed'
 import { getSetup } from './library-db'
@@ -56,6 +56,27 @@ export interface EvaluationResult {
   evaluatedCount: number
   /** Número que tendría la versión nueva si aceptas la propuesta */
   nextNumber: number
+  /**
+   * D-37 (P-17 §7, bloque C): esta taza usó otra mezcla de agua que la taza evaluada anterior de la receta.
+   * El agua fue el cambio de esta taza: no se propone otro ajuste. null = misma agua o sin dato
+   */
+  waterChange: { from: string; to: string } | null
+}
+
+/** Ajustes que el cambio de agua confunde (D-37): ninguno se propone en la taza en que cambió el agua */
+const WATER_CONFOUNDED: ReadonlySet<AdjustOutcome['kind']> = new Set(['propose', 'revert', 'no_option', 'unlock_suggestion'])
+
+/** La mezcla de esta taza frente a la de la taza evaluada anterior de la misma receta (D-37) */
+async function waterChangeOf(db: BloomDB, history: EvaluatedBrew[], sessionId: string): Promise<EvaluationResult['waterChange']> {
+  const idx = history.findIndex((b) => b.sessionId === sessionId)
+  const prev = idx > 0 ? history[idx - 1] : undefined
+  if (!prev) return null
+  const [a, b] = await Promise.all([db.brewSessions.get(prev.sessionId), db.brewSessions.get(sessionId)])
+  const from = a?.waterBlendId ?? null
+  const to = b?.waterBlendId ?? null
+  if (!from || !to || from === to) return null
+  const label = (id: string) => SEED.waterBlends.find((x) => x.id === id)?.label ?? id
+  return { from: label(from), to: label(to) }
 }
 
 /**
@@ -86,8 +107,10 @@ export async function evaluateBrew(
     roastDateISO: coffee?.roastDateISO ?? null,
     todayISO: args.todayISO,
   })
+  const waterChange = await waterChangeOf(db, history, session.id)
   return {
-    outcome,
+    outcome: waterChange && WATER_CONFOUNDED.has(outcome.kind) ? { kind: 'keep', hint: null } : outcome,
+    waterChange,
     current,
     evaluatedCount: history.length,
     nextNumber: Math.max(0, ...versions.map((v) => v.number)) + 1,

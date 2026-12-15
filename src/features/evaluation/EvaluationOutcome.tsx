@@ -267,7 +267,16 @@ export function Outcome({
 
   // Sin propuesta: pista, R8 (sin síntomas), versión bloqueada o sin opción con tu equipo
   let body: React.ReactNode = <p className="t-body text-fg-2">Sin cambio propuesto.</p>
-  if (o.kind === 'keep' && o.hint) {
+  const water = result?.waterChange
+  if (water) {
+    // D-37: el agua fue el cambio de esta taza; no se propone otro ajuste
+    body = (
+      <p className="t-body text-fg-2">
+        En esta taza cambiaste el agua ({water.from} → {water.to}): ese fue el cambio de esta taza, así que no propongo otro.
+        Si la próxima taza con esta agua sale igual, ahí te propongo un ajuste.
+      </p>
+    )
+  } else if (o.kind === 'keep' && o.hint) {
     body = (
       <p className="t-body text-fg-2">
         Lo anoté como pista: si se repite en tu próxima taza de esta receta, te propongo un cambio.

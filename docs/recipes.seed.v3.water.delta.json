@@ -1,0 +1,89 @@
+{
+  "_meta": {
+    "version": "3",
+    "updated": "2026-12-14",
+    "spec": "docs/P-17-cafe-primero-y-motor-v2.md §7 (bloque C, D-37)",
+    "approvedBy": "George, 14 dic: plan del bloque C",
+    "rules": [
+      "Fuentes y mezclas se reemplazan o se agregan por id; nunca se borran.",
+      "Lo retirado (retired: true) sale de los selectores; los brews viejos lo siguen leyendo.",
+      "Dureza = Ca × 2,5 + Mg × 4,1; alcalinidad = HCO3 × 0,82 (ambas como CaCO3, doc de agua §1).",
+      "La alcalinidad de agua/agua-splendor-epsom.md (34–41) no se usa: no cuadra con HCO3 × 0,82 (P-104)."
+    ]
+  },
+  "waterSources": [
+    {
+      "id": "splendor",
+      "label": "Splendor",
+      "kind": "mineral",
+      "mgL": { "ca": 6.57, "mg": 1.26, "hco3": 41, "na": null },
+      "hardnessPpm": 21.6,
+      "alkalinityPpm": 33.6,
+      "alkalinityAltPpm": 36.1,
+      "status": "inferido",
+      "source": "Etiqueta de Splendor (Ca 6,57 · Mg 1,26) y bicarbonato de sus análisis de laboratorio (41–44 mg/L); chat 'Mezcla de aguas minerales SCA', 10 dic.",
+      "note": "El bicarbonato varía entre análisis (41–44 mg/L): por eso la alcalinidad es un rango, 34–36 ppm."
+    },
+    {
+      "id": "panna",
+      "label": "Acqua Panna",
+      "kind": "mineral",
+      "mgL": { "ca": 31.5, "mg": 6.5, "hco3": 106, "na": null },
+      "hardnessPpm": 105.4,
+      "alkalinityPpm": 86.9,
+      "status": "verificado",
+      "source": "Etiqueta de Acqua Panna (Ca 31,5 · Mg 6,5 · HCO3 106); chat 'Mezcla de aguas minerales SCA', 10 dic."
+    },
+    {
+      "id": "dasani",
+      "label": "Dasani (sin gas)",
+      "kind": "purificada",
+      "mgL": { "ca": null, "mg": null, "hco3": null, "na": 100 },
+      "hardnessPpm": null,
+      "alkalinityPpm": null,
+      "status": "inferido",
+      "source": "Doc 'Bloom: agua…' §1: ósmosis + sulfato de magnesio + cloruro de potasio; la marca no publica cantidades.",
+      "note": "Aviso: sodio ~100 mg/L (inferido, sin etiqueta). Dureza y alcalinidad no publicadas: mide con kit GH/KH."
+    },
+    {
+      "id": "epsom-concentrado",
+      "label": "Concentrado de Epsom",
+      "kind": "concentrado",
+      "mgL": { "ca": 0, "mg": 243.9, "hco3": 0, "na": 0 },
+      "hardnessPpm": 1000,
+      "alkalinityPpm": 0,
+      "status": "verificado",
+      "source": "Barista Hustle: 2,45 g de sal de Epsom (grado alimenticio) en 1 L de agua destilada = 1.000 ppm de dureza.",
+      "note": "Rotúlalo: no se bebe directo. Solo se usa en pocos gramos dentro de una mezcla."
+    },
+    {
+      "id": "tesalia",
+      "retired": true
+    }
+  ],
+  "waterBlends": [
+    {
+      "id": "splendor-panna",
+      "label": "Splendor + Panna",
+      "parts": [
+        { "sourceId": "splendor", "pct": 65 },
+        { "sourceId": "panna", "pct": 35 }
+      ],
+      "default": true,
+      "author": "George",
+      "note": "Predeterminada (D-37): 650 g de Splendor + 350 g de Acqua Panna por litro. Dureza ~51, alcalinidad 52–54 ppm: la más cercana al objetivo SCA (68 / 40) solo con aguas."
+    },
+    {
+      "id": "splendor-epsom",
+      "label": "Splendor + Epsom",
+      "parts": [
+        { "sourceId": "splendor", "pct": 95.2 },
+        { "sourceId": "epsom-concentrado", "pct": 4.8 }
+      ],
+      "author": "George",
+      "note": "952 g de Splendor + 48 g de concentrado de Epsom por litro. Dureza ~68, alcalinidad 32–34 ppm: llega al objetivo SCA."
+    },
+    { "id": "simpo-dasani", "retired": true },
+    { "id": "simpo-splendor", "retired": true }
+  ]
+}

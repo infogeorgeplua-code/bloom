@@ -108,6 +108,10 @@ test.describe('P-17 bloque B · Hacer café v2 en modo avión', () => {
     await page.getByRole('button', { name: 'Ver desglose: Agua' }).click()
     await expect(page.getByText('Extracción (la receta)')).toBeVisible()
     await expect(page.getByText('Total', { exact: true })).toBeVisible()
+    // P-17 bloque C (criterio de listo): V60 con 550 g a calentar = 358 g de Splendor + 192 g de Panna,
+    // y el aviso de alcalinidad para Floral o frutal (P-17 §7.2)
+    await expect(page.getByText(/358\s*g de Splendor \+ 192\s*g de Acqua Panna/)).toBeVisible()
+    await expect(page.getByText(/el bicarbonato amortigua la acidez\. Splendor \+ Epsom la baja a ~32–34 ppm/)).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Implementos' })).toBeVisible()
     await shot(page, '64b-tu-receta-desglose')
     await axe(page)

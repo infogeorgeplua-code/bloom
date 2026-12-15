@@ -97,6 +97,7 @@ Si respondiste menos del 60 % del peso, o falta un atributo clave del perfil, el
    - **R4:** nota 3 con diagnóstico → medio paso.
    - **R3:** nota 4 → se guarda la pista. Si se repite en el brew siguiente de esa versión, cambia medio paso.
    - **R8:** nota 1–3 sin diagnóstico → no se inventa un ajuste ("Sin cambio propuesto").
+   - **D-37 (agua, bloque C):** si esta taza usó otra mezcla de agua que la taza evaluada anterior de la misma receta, el agua fue el cambio de esa taza. No se propone otro ajuste (ni cambio, ni volver, ni desbloquear) y se dice "En esta taza cambiaste el agua (A → B)". R2 (bloquear con nota 5) sí sigue. Si la próxima taza con la nueva agua sale igual, ahí se propone el ajuste.
 4. **Nada cambia sin tu OK.** "Usar V3 la próxima vez" crea la versión nueva; "Mantener" no toca nada.
 
 ## 5. Datos que se guardan

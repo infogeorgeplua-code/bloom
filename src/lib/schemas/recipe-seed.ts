@@ -292,6 +292,8 @@ export const WaterSourceSeed = z.object({
   status: z.enum(['verificado', 'inferido', 'no_publicado']),
   source: z.string(),
   note: z.string().optional(),
+  /** P-17 bloque C (D-37): fuera de los selectores; nunca se borra (hay brews que la referencian) */
+  retired: z.boolean().optional(),
 })
 
 export const WaterBlendSeed = z.object({
@@ -300,6 +302,9 @@ export const WaterBlendSeed = z.object({
   parts: z.array(z.object({ sourceId: z.string(), pct: z.number().positive() })).min(1),
   author: z.string().optional(),
   note: z.string().optional(),
+  /** P-17 bloque C (D-37): la mezcla que usa toda receta si no eliges otra. Una sola */
+  default: z.boolean().optional(),
+  retired: z.boolean().optional(),
 })
 
 export const WaterUseDefaultSeed = z.object({

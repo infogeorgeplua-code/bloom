@@ -32,9 +32,13 @@ describe('seed de recetas v2 (spec P-15, D-24)', () => {
     expect(currentSeedRecipes()).toHaveLength(15)
   })
 
-  it('P-16: es el seed de George + el delta, sin un solo número cambiado', () => {
-    expect(SEED_VERSION).toBe('2.2')
-    expect(seedJson).toEqual(applyDelta(seedV2Original as unknown as SeedLike, delta as unknown as Delta))
+  it('P-16: es el seed de George + el delta, sin un solo número cambiado (el agua es la v3 del bloque C)', () => {
+    expect(SEED_VERSION).toBe('3')
+    const p16 = applyDelta(seedV2Original as unknown as SeedLike, delta as unknown as Delta) as unknown as Record<string, unknown>
+    const noWater = (x: Record<string, unknown>) => Object.fromEntries(Object.entries(x).filter(([k]) => !['waterSources', 'waterBlends', '_meta'].includes(k)))
+    const json = seedJson as unknown as Record<string, unknown>
+    expect(noWater(json)).toEqual(noWater(p16))
+    expect(json._meta).toEqual({ ...(p16._meta as object), version: '3' })
     const original = (seedV2Original as unknown as { recipes: unknown[] }).recipes
     expect(SEED.recipes.slice(0, original.length).map((r) => strip(r as never))).toEqual(original.map((r) => strip(RecipeVersion.parse(r) as never)))
     // la @2 trae implementos y café del autor; los params son los de la @1
