@@ -13,12 +13,20 @@ import {
   coffeeFitView, latestVersion, gearStateFor, clicksOutOfRange, type Delta, type SeedLike, type RecipeLike, type StepLike,
 } from '@/lib/recipe-equipment'
 
+/** Recetas que el delta ganó después de P-16: el chequeo literal de P-16 corre sin ellas */
+const AFTER_P16 = new Set(['kasuya-switch-hibrido@1', 'switch']) // P-68 (George, 14 dic): receta y su cafetera en el catálogo
+const deltaP16 = {
+  ...deltaJson,
+  equipmentCatalog: deltaJson.equipmentCatalog.filter((e) => !AFTER_P16.has(e.id)),
+  newRecipes: deltaJson.newRecipes.filter((r) => !AFTER_P16.has(r.id)),
+}
+
 it('check.P-16: los 254 chequeos pasan', () => {
 let n = 0
 const ok = (c: boolean, m: string) => { if (!c) throw new Error('FAIL ' + m); n++ }
 const eq = (a: unknown, b: unknown, m: string) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} → ${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`)
 
-const delta: Delta = structuredClone(deltaJson) as unknown as Delta
+const delta: Delta = structuredClone(deltaP16) as unknown as Delta
 const cat = delta.equipmentCatalog
 const gear = delta.userGearDefaults
 
@@ -151,8 +159,8 @@ describe('P-16 sobre el seed REAL (docs/recipes.seed.v2.json)', () => {
   const merged = applyDelta(structuredClone(seedV2Real) as unknown as SeedLike, delta)
   const current = [...new Set(merged.recipes.map((r) => r.recipeId))].map((id) => latestVersion(merged.recipes, id)!)
 
-  it('14 vigentes, todas completas y sin issues (salvo el falso positivo registrado, P-52)', () => {
-    expect(current).toHaveLength(14)
+  it('15 vigentes (14 de P-16 + Switch híbrido, P-68), todas completas y sin issues (salvo el falso positivo registrado, P-52)', () => {
+    expect(current).toHaveLength(15)
     const issues = current.flatMap((r) => validateRecipe(r, delta.equipmentCatalog))
     expect(issues.filter((i) => !isKnownFalsePositive(i))).toEqual([])
     expect(issues).toEqual(KNOWN_FALSE_POSITIVES) // si el texto cambia, el falso positivo se va y este test avisa

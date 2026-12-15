@@ -7,6 +7,7 @@ import { Method } from '@/lib/schemas/recipe-seed'
 import { BrewServing } from '@/lib/schemas/serving'
 import { ProcessType, RoastLevel, VarietyId } from '@/lib/schemas/coffee'
 import { AppliedRuleSchema, BrewCoffeeInput, BrewConfidence, BrewTasting, ProfileSchema } from '@/lib/schemas/brew-p17'
+import { BrewReview } from '@/lib/schemas/brew-review'
 
 const iso = z.string().datetime({ offset: true })
 const id = z.string().min(1).max(100)
@@ -105,6 +106,9 @@ export const BrewSessionRow = z.object({
   rules: z.array(AppliedRuleSchema).nullable().optional(),
   confidence: BrewConfidence.nullable().optional(),
   tasting: BrewTasting.nullable().optional(),
+  /** P-18 (migración 5, P-95). Opcionales: filas de antes no los traen */
+  review: BrewReview.nullable().optional(),
+  legacy_symptoms: z.array(z.string().max(80)).max(20).nullable().optional(),
   updated_at: iso,
 })
 

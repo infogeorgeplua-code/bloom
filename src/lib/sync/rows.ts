@@ -164,6 +164,9 @@ export function brewToRow(b: BrewSessionRecord, updatedAtMs: number): Row<typeof
     ...(b.rules ? { rules: b.rules } : {}),
     ...(b.confidence ? { confidence: b.confidence } : {}),
     ...(b.tasting ? { tasting: b.tasting } : {}),
+    // P-18: igual, solo con dato (base sin la migración 5)
+    ...(b.review ? { review: b.review } : {}),
+    ...(b.legacySymptoms?.length ? { legacy_symptoms: b.legacySymptoms } : {}),
     updated_at: iso(updatedAtMs),
   }
 }
@@ -191,6 +194,8 @@ export function brewFromRow(r: Row<typeof BrewSessionRow>): BrewSessionRecord {
     rules: r.rules ?? null,
     confidence: r.confidence ?? null,
     tasting: r.tasting ?? null,
+    review: r.review ?? null,
+    ...(r.legacy_symptoms?.length ? { legacySymptoms: r.legacy_symptoms } : {}),
     syncState: 'synced',
   }
 }

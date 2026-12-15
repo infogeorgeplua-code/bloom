@@ -2,8 +2,7 @@
  * P-17 bloque B (§6.1): de la salida del motor v2 a una receta que Brew Mode puede preparar.
  * Los números (dosis, agua, temperatura, clics, vertidos) son del motor; los pasos y sus tiempos
  * salen de la plantilla del método en el seed, escalada: V60 → kasuya-46, sifón → Blue Bottle,
- * AeroPress → base AeroPress. El Switch no tiene plantilla con tiempos (P-68): un solo paso con
- * tiempo, con las fases y las metas en gramos, que terminas tú.
+ * AeroPress → base AeroPress, Switch → Kasuya híbrido (P-68, George 14 dic; tiempos con ~).
  * Lógica pura: sin Dexie ni React.
  */
 import {
@@ -27,12 +26,12 @@ export const ENGINE_V2 = 'P-17'
 
 export const FAMILY_METHOD: Record<Family, Method> = { v60: 'v60', switch: 'switch', aeropress: 'aeropress', sifon: 'sifon' }
 
-/** Plantilla de pasos de cada familia (spec P-17 §6.1). El Switch espera la suya (P-68). */
+/** Plantilla de pasos de cada familia (spec P-17 §6.1; el Switch desde P-68). */
 export const TEMPLATE_RECIPE_ID: Record<Family, string | null> = {
   v60: 'kasuya-46',
   sifon: 'sifon-bluebottle',
   aeropress: 'base-aeropress',
-  switch: null,
+  switch: 'kasuya-switch-hibrido',
 }
 
 export const configById = (id: string): { id: string; config: BrewConfig; label: string } | null => CONFIGS.find((c) => c.id === id) ?? null
@@ -183,32 +182,60 @@ function sifonSteps(out: EngineOutput, template: RecipeVersion): RecipeStep[] {
   })
 }
 
-function switchSteps(out: EngineOutput): RecipeStep[] {
+/**
+ * Switch híbrido de Kasuya (P-68): los tiempos de la plantilla (con ~) y las metas del motor. Las metas
+ * abiertas escalan con el agua de hoy; las temperaturas son las del motor (1.ª fase y 2.ª a 70 °C).
+ */
+function switchSteps(out: EngineOutput, template: RecipeVersion | null): RecipeStep[] {
   const [a, b, total] = switchTargets(out.waterG)
   const t2 = out.tempPhase2C ?? 70
+  const prep = step({
+    id: 'm-prep',
+    type: 'prep',
+    name: 'Prepara',
+    icon: 'list-checks',
+    instruction: [
+      grindLine(out),
+      `Agua a ${g(out.tempC)} °C para la 1.ª fase.`,
+      'Enjuaga el filtro con la válvula abierta, descarta el agua y tara.',
+    ].join('\n'),
+  })
+  // Sin plantilla (no debería pasar): un solo paso que terminas tú
+  if (!template) {
+    return [
+      prep,
+      step({
+        id: 'm-switch',
+        type: 'pour',
+        name: 'Switch híbrido',
+        icon: 'droplet',
+        targetG: total,
+        startS: 0,
+        endS: null,
+        technique: `Válvula abierta: vierte hasta ${g(a)} g y luego hasta ${g(b)} g. Cierra la válvula y vierte hasta ${g(total)} g con el agua a ${g(t2)} °C. Abre y deja drenar.`,
+      }),
+    ]
+  }
+  const pours = template.params.steps.filter((x) => x.type === 'pour')
+  const target = new Map(pours.map((p, i) => [p.id, [a, b, total][i] ?? total]))
+  const tpl = template.params
+  const swapNums = (text: string | null): string | null => {
+    if (!text) return text
+    let t = text
+    for (const p of pours) t = t.replace(new RegExp(`(^|[^\\d,])${p.targetG} g`, 'g'), `$1${g(target.get(p.id)!)} g`)
+    return t.replace(new RegExp(`${tpl.tempC} °C`, 'g'), `${g(out.tempC)} °C`).replace(/70 °C/g, `${g(t2)} °C`)
+  }
   return [
-    step({
-      id: 'm-prep',
-      type: 'prep',
-      name: 'Prepara',
-      icon: 'list-checks',
-      instruction: [
-        grindLine(out),
-        `Agua a ${g(out.tempC)} °C para la 1.ª fase y agua a ${g(t2)} °C para la 2.ª.`,
-        'Enjuaga el filtro con la válvula abierta, descarta el agua y tara.',
-      ].join('\n'),
-    }),
-    // TODO(P-68): tiempos de cada fase cuando la plantilla Kasuya híbrido entre al seed con fuente
-    step({
-      id: 'm-switch',
-      type: 'pour',
-      name: 'Switch híbrido',
-      icon: 'droplet',
-      targetG: total,
-      startS: 0,
-      endS: null,
-      technique: `Válvula abierta: vierte hasta ${g(a)} g y luego hasta ${g(b)} g. Cierra la válvula y vierte hasta ${g(total)} g con el agua a ${g(t2)} °C. Espera 10 s y abre.`,
-    }),
+    prep,
+    ...tpl.steps
+      .filter((x) => x.type !== 'prep')
+      .map((x) => ({
+        ...x,
+        id: `m-${x.id}`,
+        ...(x.type === 'pour' ? { targetG: target.get(x.id) ?? x.targetG } : {}),
+        technique: swapNums(x.technique),
+        instruction: swapNums(x.instruction),
+      })),
   ]
 }
 
@@ -222,7 +249,7 @@ export function motorParams(out: EngineOutput, meta: MotorMeta): RecipeParams {
         ? aeropressSteps(out, template)
         : out.family === 'sifon' && template
           ? sifonSteps(out, template)
-          : switchSteps(out)
+          : switchSteps(out, template)
   const templateWarnings = out.family === 'sifon' && template ? template.params.warnings.map((w) => scaleText(w, template, out)!) : []
   return {
     doseG: out.doseG,

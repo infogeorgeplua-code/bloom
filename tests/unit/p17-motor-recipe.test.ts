@@ -60,16 +60,26 @@ describe('P-17 bloque B · receta del motor para Brew Mode (§6.1)', () => {
     expect(params.warnings.join(' ')).not.toContain('85–90')
   })
 
-  it('Switch: parámetros del motor (2 temperaturas, 0.8.0 de base) y un paso que terminas tú (P-68)', () => {
+  it('Switch: parámetros del motor (2 temperaturas, 0.8.0 de base) y los pasos de Kasuya híbrido (P-68)', () => {
     const { out, params } = build({ ...GEISHA, roast: 'medio', process: null, variety: null, daysSinceRoast: null }, 'switch-papel', { brewer: 'switch', filter: 'papel' }, 'dulzor')
     expect(out.tempPhase2C).toBe(70)
     expect(params.tempNote).toBe('2.ª fase a 70 °C')
     expect(params.grind.clicks).toBe(80)
     const timed = params.steps.filter((s) => s.type !== 'prep')
-    expect(timed).toHaveLength(1)
-    expect(timed[0]).toMatchObject({ startS: 0, endS: null, targetG: out.waterG })
-    expect(timed[0]!.technique).toContain('Cierra la válvula')
+    const [a, b] = switchTargets(out.waterG)
+    expect(timed.map((s) => [s.type, s.startS, s.endS, s.targetG])).toEqual([
+      ['pour', 0, 30, a],
+      ['pour', 30, 60, b],
+      ['wait', 60, 75, null],
+      ['pour', 75, 105, out.waterG],
+      ['wait', 105, 180, null],
+    ])
+    expect(timed[0]!.technique).toBe(`Válvula abierta: vierte hasta ${a} g a ${out.tempC} °C.`)
+    expect(timed[3]!.technique).toBe(`Cierra la válvula y vierte hasta ${out.waterG} g con el agua a 70 °C.`)
+    expect(timed.map((s) => s.refLabel)).toEqual([null, null, '~1:00', null, '~3:00'])
+    expect([params.totalMinS, params.totalMaxS]).toEqual([180, 185])
     expect(switchTargets(280)).toEqual([60, 120, 280])
+    expect(templateFor('switch')?.recipeId).toBe('kasuya-switch-hibrido')
   })
 
   it('café del stock: sin tueste no hay receta; los días salen de la fecha de tueste', () => {

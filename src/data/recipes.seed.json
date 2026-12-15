@@ -2,7 +2,7 @@
   "_meta": {
     "version": "2.2",
     "spec": "docs/P-16-implementos-y-cafe.md",
-    "updated": "2026-12-04",
+    "updated": "2026-12-14",
     "replaces": "recipes.seed.json v1 (3 recetas de product §9)",
     "rules": [
       "Una receta seed nunca se edita: un cambio crea una versión nueva (SDD §3.2).",
@@ -4711,6 +4711,172 @@
         "El fin del vertido (0:10) y del revuelto (0:20) son convención de Bloom; la fuente da solo 0:45.",
         "Es la adaptación publicada por aeropress.com, no la receta de competencia."
       ]
+    },
+    {
+      "id": "kasuya-switch-hibrido@1",
+      "recipeId": "kasuya-switch-hibrido",
+      "number": 1,
+      "parentVersionId": null,
+      "status": "active",
+      "method": "switch",
+      "origin": "autor",
+      "name": "Switch híbrido · Kasuya",
+      "author": {
+        "name": "Tetsu Kasuya"
+      },
+      "retired": false,
+      "objective": null,
+      "coffeeId": null,
+      "source": "seed",
+      "params": {
+        "doseG": 20,
+        "waterG": 280,
+        "ratio": 14,
+        "tempC": 93,
+        "tempRangeC": null,
+        "tempPoint": "hervidor",
+        "tempNote": "2.ª fase a 70 °C",
+        "grind": {
+          "descriptor": "no publicada por la fuente",
+          "clicks": null,
+          "reference": null
+        },
+        "waterBlendIds": [],
+        "steps": [
+          {
+            "instruction": "Muele 20 g. Agua a 93 °C para la 1.ª fase. Enjuaga el filtro con la válvula abierta, descarta el agua y tara con el Switch encima.",
+            "purpose": null,
+            "technique": null,
+            "targetG": null,
+            "startS": null,
+            "endS": null,
+            "refLabel": null,
+            "optional": false,
+            "count": null,
+            "id": "ksw-prep",
+            "type": "prep",
+            "name": "Prepara",
+            "icon": "list-checks"
+          },
+          {
+            "instruction": null,
+            "purpose": null,
+            "technique": "Válvula abierta: vierte hasta 60 g a 93 °C.",
+            "targetG": 60,
+            "startS": 0,
+            "endS": 30,
+            "refLabel": null,
+            "optional": false,
+            "count": null,
+            "id": "ksw-bloom",
+            "type": "pour",
+            "name": "Bloom",
+            "icon": "droplet"
+          },
+          {
+            "instruction": null,
+            "purpose": null,
+            "technique": "Válvula abierta: vierte hasta 120 g.",
+            "targetG": 120,
+            "startS": 30,
+            "endS": 60,
+            "refLabel": null,
+            "optional": false,
+            "count": null,
+            "id": "ksw-p2",
+            "type": "pour",
+            "name": "Vertido 2",
+            "icon": "droplet"
+          },
+          {
+            "instruction": null,
+            "purpose": null,
+            "technique": "Baja el agua del hervidor a 70 °C para la 2.ª fase.",
+            "targetG": null,
+            "startS": 60,
+            "endS": 75,
+            "refLabel": "~1:00",
+            "optional": false,
+            "count": null,
+            "id": "ksw-temp",
+            "type": "wait",
+            "name": "Baja el agua",
+            "icon": "hourglass"
+          },
+          {
+            "instruction": null,
+            "purpose": "La 2.ª fase en inmersión, con agua más baja: según Kasuya, más dulce.",
+            "technique": "Cierra la válvula y vierte hasta 280 g con el agua a 70 °C.",
+            "targetG": 280,
+            "startS": 75,
+            "endS": 105,
+            "refLabel": null,
+            "optional": false,
+            "count": null,
+            "id": "ksw-p3",
+            "type": "pour",
+            "name": "Cierra y vierte",
+            "icon": "droplet"
+          },
+          {
+            "instruction": null,
+            "purpose": null,
+            "technique": "Abre la válvula (~1:45) y deja que drene hasta ~3:00. Cierra la válvula al terminar.",
+            "targetG": null,
+            "startS": 105,
+            "endS": 180,
+            "refLabel": "~3:00",
+            "optional": false,
+            "count": null,
+            "id": "ksw-open",
+            "type": "wait",
+            "name": "Abre y drena",
+            "icon": "hourglass"
+          }
+        ],
+        "totalMinS": 180,
+        "totalMaxS": 185,
+        "warnings": []
+      },
+      "serving": {
+        "tiempos": 3,
+        "firstMl": 40
+      },
+      "traceability": {
+        "kind": "autor",
+        "label": "Tetsu Kasuya · Switch híbrido (vía Honest Coffee Guide, Outpost y Homegrounds)",
+        "status": "inferido",
+        "url": null,
+        "year": null,
+        "championRef": null
+      },
+      "assumptions": [
+        "Tiempos conciliados entre Honest Coffee Guide, Outpost y Homegrounds (INF): ninguna fuente los da todos, por eso van con ~.",
+        "Bajar el agua a 70 °C: ninguna fuente publica cuánta agua agregar ni cómo.",
+        "Homegrounds dice 75 °C, medidos sobre la mezcla ya enfriada; Bloom usa 70 °C para el agua de la 2.ª fase."
+      ],
+      "equipment": {
+        "items": [
+          {
+            "catalogId": "switch",
+            "label": null,
+            "detail": null,
+            "use": "receta",
+            "stepIds": [],
+            "status": "observado",
+            "source": "Kasuya, híbrido, vía Honest Coffee Guide, Outpost y Homegrounds; tiempos conciliados (INF). George, 14-dic-2026 (P-68)",
+            "note": null
+          }
+        ],
+        "grinder": null,
+        "water": null,
+        "notPublished": [
+          "filtro",
+          "molino"
+        ],
+        "pending": []
+      },
+      "coffeeFit": null
     }
   ],
   "setupDefaults": {
@@ -4748,6 +4914,18 @@
       "kind": "cafetera",
       "parent": "v60",
       "keywords": [],
+      "whatItDoes": null,
+      "source": null,
+      "withoutIt": null
+    },
+    {
+      "id": "switch",
+      "label": "Hario Switch",
+      "kind": "cafetera",
+      "parent": null,
+      "keywords": [
+        "Switch"
+      ],
       "whatItDoes": null,
       "source": null,
       "withoutIt": null

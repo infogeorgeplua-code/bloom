@@ -57,6 +57,7 @@
 | D-46 | Modo profesional | Fuera de V1 | ✅ George (P-18, 14 dic) |
 | D-47 | Nota 1–5 | Se mantiene y es el "General"; al final, ya frío | ✅ George (P-18, 14 dic) |
 | D-48 | Calidad percibida | 6 dimensiones SCA-104 / WBrC, número con ≥ 4 de 6 | ✅ George (P-18, 14 dic) |
+| D-49 | Evaluación sintetizada | Una sola cata, al final (sin caliente/tibio/al enfriarse ni temperatura). 3 pantallas: perfil · calidad en 4 ítems (número con 3) + síntomas + nota · resultado + "Para la próxima taza". Un diagnóstico en la cata final basta para proponer el cambio; la nota decide cuánto (R1–R8). Lógica en `docs/evaluar-receta-logica.md` | ✅ George (14 dic) |
 
 ---
 
@@ -466,7 +467,8 @@ P-65…P-71 son los PENDIENTES de la spec P-17 §11 (allá P-35…P-41; renumera
 | P-65 | Calibrar el cero del K-Ultra | `offsetZero = 0`; se ajusta en Setup → Molino | Abierto |
 | P-66 | Able Kone: sin regla única en las fuentes (P-17 §5.1b) | Parte de tu 1.0.0 y ajusta por drenaje con `ableKoneGrindHint` | Abierto |
 | P-67 | Capacidad máxima de agua de tu AeroPress Go | Aviso en la receta | Abierto |
-| P-68 | Plantilla Switch (Kasuya híbrido) con tiempos y fuente | **Bloque B (George, 13 dic: "el Hario Switch debe existir como método"):** `switch` es método de la app (Dexie, sync y SQL ya lo aceptaban desde la migración 4). Los parámetros son los del motor: 1.ª fase por tueste (85–96 °C), 2.ª fase a 70 °C, 0.8.0 de base, ratio 1:14–1:16, 280 g. Brew Mode: Prepara + **un solo paso con tiempo que terminas tú**, con las metas abiertas escaladas de 60 + 60 g por cada 280 g ("Abierta 60 g + 60 g; cerrar; resto a 70 °C; 10 s; abrir", técnica del motor). **Falta de George:** el segundo en que empieza cada fase (vertido 1, vertido 2, cierre, apertura) y la fuente, para partirlo en pasos | Abierto |
+| ~~P-68~~ | Plantilla Switch (Kasuya híbrido) con tiempos y fuente | **Bloque B (George, 13 dic: "el Hario Switch debe existir como método"):** `switch` es método de la app (Dexie, sync y SQL ya lo aceptaban desde la migración 4). Los parámetros son los del motor: 1.ª fase por tueste (85–96 °C), 2.ª fase a 70 °C, 0.8.0 de base, ratio 1:14–1:16, 280 g. Brew Mode: Prepara + **un solo paso con tiempo que terminas tú**, con las metas abiertas escaladas de 60 + 60 g por cada 280 g ("Abierta 60 g + 60 g; cerrar; resto a 70 °C; 10 s; abrir", técnica del motor). **Falta de George:** el segundo en que empieza cada fase (vertido 1, vertido 2, cierre, apertura) y la fuente, para partirlo en pasos | Abierto |
+| P-68 (cierre) | **George, 14 dic:** plantilla Kasuya híbrido en el seed (`kasuya-switch-hibrido@1`, delta v2.2 + catálogo `switch`), 20 g / 280 g, metas 60 / 120 / 280: 0:00 bloom 60 g a 93 °C abierta · 0:30 hasta 120 g abierta · ~1:00 baja el agua a 70 °C (sin cantidad: ninguna fuente la publica) · 1:15 cierra y vierte hasta 280 g a 70 °C · ~1:45 abre · drena hasta ~3:00. totalMinS 180, totalMaxS 185. Pasos de válvula como `wait`. Fuente: "Kasuya, híbrido, vía Honest Coffee Guide, Outpost y Homegrounds; tiempos conciliados (INF)"; Homegrounds dice 75 °C sobre la mezcla ya enfriada (anotado en `assumptions`). El motor escala metas y temperaturas a la receta de hoy | ✅ Cargada (14 dic). Ver P-102 |
 | P-69 | Figma: "Describe tu café", rejilla de 6 perfiles, tarjeta de configuración, sello de confianza, cata por momento | Componentes existentes + `TODO(ds-pendiente): P-69` | Abierto |
 | P-70 | Reemplazar filas INF con tus datos (Kopi Luwak, Gayo, nitrógeno, variedades nuevas, frescura > 15 días) | Se muestran como experimental | Abierto |
 | P-71 | Simpo Brew y recetas con clics del molino anterior: tu punto en K-Ultra | **Simpo (George, 12 dic: "sugerencia para molienda media en V60"):** 73 clicks = 0.7.3, los clics base del motor para V60 con papel, marcado "Sugerido en K-Ultra… provisional". Las bases V60 (media-fina), AeroPress y Espresso siguen con el descriptor sin número: no hay dato para su descriptor | Parcial · faltan las bases |
@@ -492,13 +494,15 @@ P-65…P-71 son los PENDIENTES de la spec P-17 §11 (allá P-35…P-41; renumera
 | P-92 | Opinión del invitado frente a la del barista (era P-47) | No se construye |
 | P-93 | Leer la norma SCA-104 completa (era P-48) | Se cita el formulario |
 | P-94 | Uniformidad entre tazas repetidas (era P-49) | No se construye |
-| P-95 | `review` y `legacySymptoms` no existen en Supabase: hace falta la migración SQL 5 (columna jsonb), con respaldo y OK de George | Solo local; el pull conserva el review local |
-| P-96 | Los brews de antes tenían una sola evaluación sin momento: sus chips mapeados se anotan en "caliente" | Así en la migración Dexie v5; `symptoms` no se toca |
-| P-97 | El propósito del bloom en el seed dice "mejora el dulzor" (promesa que P-18 prohíbe); también el ejemplo en /ds | Sin cambiar: el seed es texto de George. check-copy no revisa el JSON del seed y exime /ds |
-| P-98 | P-18 §5.1 pide el sello de la receta en el resultado, pero George lo quitó de Tu receta (P-86) | No se muestra |
+| ~~P-95~~ | `review` y `legacySymptoms` en Supabase: migración SQL 5 (`20261214120000_p18_brew_review.sql`, columnas `review` jsonb y `legacy_symptoms` text[]) | ✅ Aplicada al Supabase real el 14 dic, con respaldo `supabase/backups/2026-12-14-antes-de-p18-*` y OK de George; `test:cloud` 28/28 antes |
+| P-96 | Los brews de antes tenían una sola evaluación sin momento: sus chips mapeados se anotan en "caliente". Con D-49 la cata nueva va en "al_enfriarse"; el diagnóstico lee todos los momentos, así que los brews viejos siguen leyéndose igual | Así en la migración Dexie v5; `symptoms` no se toca |
+| ~~P-97~~ | El propósito del bloom en el seed dice "mejora el dulzor" | ✅ George (14 dic): el texto se queda. check-copy sigue sin revisar el seed y exime /ds |
+| ~~P-98~~ | P-18 §5.1 pide el sello de la receta en el resultado | ✅ George (14 dic): sin sello |
 | P-99 | El bloque D de P-17 no existía: R1–R8 leía los 9 chips. Puente: diagnoseTasting → clave de diagnóstico (subextraido, sobreextraido, falta_fuerza, sobra_fuerza) → R1–R8 con su tabla (molienda 1 paso = 3 clics, o temperatura sin clics). La nota decide la regla (R4 medio paso con "Quedó bien", R5 con 1–2, R3 con 4) | Implementado así |
 | P-100 | D-37 ("si cambió el agua no propongas otro cambio") no aplica aún: el agua llega en el bloque C | Sin regla |
 | P-101 | Lighthouse a11y ≥ 95 en las 3 pantallas: lhci solo corre sobre /ds | axe WCAG 2 AA en el e2e de las 3 pantallas, sin hallazgos |
+| P-102 | Switch: el motor (`METHOD.switch.technique`) dice "cerrar; resto a 70 °C; **10 s**; abrir", y la plantilla de George abre a **~1:45** (30 s después de cerrar a 1:15). Brew Mode usa la plantilla; la frase del motor solo se ve como técnica del método en Tu receta | Se usa la plantilla de George. Opciones: (a) dejar así; (b) cambiar la frase del motor a "~30 s" (es copia de `docs/recipe-engine.P-17.ts`). Recomendación: (b) |
+| P-103 | Recetas sin perfil (autor, campeón, bases): el Paso 3 no puede comparar | George (14 dic): se les asignará perfil cuando se trabajen y se guarden. Hoy: "Tu perfil quedó registrado" |
 | P-79 | **Dos vocabularios de evidencia.** El motor v2 usa SCA/CAMP/FAB/TUYO/TOST/COM/INF; agua y servicio siguen con mecanica/medida/heuristica/hipotesis (`recipe-math.ts`) | Conviven hasta el bloque C (agua) | Abierto |
 
 ### P-43 · propuesta: una receta original y un solo ajuste tuyo (abierto, 1 dic 2026)

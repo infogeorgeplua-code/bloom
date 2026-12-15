@@ -128,9 +128,8 @@ test.describe('P-15b/c y ajustes de George (30 nov)', () => {
     await expect(chips.getByRole('button', { name: 'Ácido punzante' })).toHaveAttribute('aria-pressed', 'false')
     await shot(page, '43-me-gusta-asi')
     await axe(page)
-    await page.getByRole('button', { name: 'Ver resultado' }).click()
-    await page.getByRole('button', { name: 'Terminar ahora' }).click()
     await page.getByRole('radio', { name: 'Quedó bien' }).click()
+    await page.getByRole('button', { name: 'Ver resultado' }).click()
     await expect(page.getByText('Sin cambio propuesto.')).toBeVisible()
   })
 

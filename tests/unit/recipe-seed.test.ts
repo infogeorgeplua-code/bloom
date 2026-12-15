@@ -26,10 +26,10 @@ const strip = <T extends { _meta?: unknown }>(j: T) => {
 }
 
 describe('seed de recetas v2 (spec P-15, D-24)', () => {
-  it('valida con el esquema Zod: 9 recetas P-15 con su @2 (P-16) y 5 de campeones AeroPress', () => {
+  it('valida con el esquema Zod: 9 recetas P-15 con su @2 (P-16), 5 de campeones AeroPress y el Switch híbrido (P-68)', () => {
     expect(() => RecipeSeedFile.parse(seedJson)).not.toThrow()
-    expect(SEED.recipes).toHaveLength(23)
-    expect(currentSeedRecipes()).toHaveLength(14)
+    expect(SEED.recipes).toHaveLength(24)
+    expect(currentSeedRecipes()).toHaveLength(15)
   })
 
   it('P-16: es el seed de George + el delta, sin un solo número cambiado', () => {
@@ -149,8 +149,8 @@ describe('capa de textos del seed (choque F)', () => {
   })
 
   it('cada paso con tiempo de las recetas P-15 tiene un propósito que explica el porqué', () => {
-    // Las de campeones AeroPress (P-16) traen propósito solo si la fuente lo publica: null no se inventa
-    for (const r of seedRecipes().filter((x) => !x.recipeId.startsWith('wac-'))) {
+    // Las de campeones AeroPress (P-16) y el Switch híbrido (P-68) traen propósito solo si la fuente lo publica: null no se inventa
+    for (const r of seedRecipes().filter((x) => !x.recipeId.startsWith('wac-') && x.recipeId !== 'kasuya-switch-hibrido')) {
       for (const s of r.params.steps.filter((x) => x.type !== 'prep')) expect(s.purpose, `${r.id} · ${s.id}`).toBeTruthy()
     }
   })

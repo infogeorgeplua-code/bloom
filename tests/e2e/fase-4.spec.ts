@@ -26,25 +26,18 @@ async function brewAndEvaluate(page: Page) {
 }
 
 /**
- * P-18: Paso 1 y 2 sin respuestas (todo es opcional), los síntomas de cada momento y la nota al final.
- * Un momento sin síntomas se salta.
+ * P-18 + D-49: Paso 1 sin respuestas (todo es opcional), y en el Paso 2 lo que notaste en la cata final
+ * y la nota, en la misma pantalla. Luego el resultado con "Para la próxima taza".
  */
-async function taste(page: Page, moments: { caliente?: string[]; tibio?: string[]; al_enfriarse?: string[] }, rating: string) {
+async function taste(page: Page, symptoms: string[], rating: string) {
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await expect(page.getByRole('heading', { name: '¿Cómo quedó tu café?' })).toBeVisible()
-  for (const s of moments.caliente ?? []) await page.getByRole('group', { name: 'Síntomas' }).getByRole('button', { name: s, exact: true }).click()
+  for (const s of symptoms) await page.getByRole('group', { name: 'Síntomas' }).getByRole('button', { name: s, exact: true }).click()
+  await expect(page.getByText('Piensa en toda la taza, hasta que se enfrió.')).toBeVisible()
+  await page.getByRole('radio', { name: rating }).click()
   await page.getByRole('button', { name: 'Ver resultado' }).click()
   // La receta base no tiene perfil elegido: no hay con qué comparar
   await expect(page.getByRole('heading', { name: 'Tu perfil quedó registrado' })).toBeVisible()
-  await page.getByRole('button', { name: 'Seguir catando: tibio' }).click()
-  for (const m of ['tibio', 'al_enfriarse'] as const) {
-    const picks = moments[m] ?? []
-    for (const s of picks) await page.getByRole('group', { name: 'Síntomas' }).getByRole('button', { name: s, exact: true }).click()
-    await page.getByRole('button', { name: picks.length ? 'Guardar' : 'Saltar' }).click()
-  }
-  await expect(page.getByRole('heading', { name: '¿Qué tal esta receta?' })).toBeVisible()
-  await expect(page.getByText('Piensa en toda la taza, hasta que se enfrió.')).toBeVisible()
-  await page.getByRole('radio', { name: rating }).click()
 }
 
 test.describe('Fase 4 · evaluación y aprendizaje (product §10.3, con la cata de P-18)', () => {
@@ -55,15 +48,15 @@ test.describe('Fase 4 · evaluación y aprendizaje (product §10.3, con la cata 
 
   // P-64 (George, 4 dic): la base V60 vigente es su @2 (implementos, P-16), así que tu primer ajuste es V3
   test('V2 → V3 revertida → V2 bloqueada, de punta a punta', async ({ page }) => {
-    // V2 · receta base del V60: ácido punzante en caliente y tibio → subextraído (D-45). Sin clics en la
+    // V2 · receta base del V60: ácido punzante en la cata final → subextraído (D-45, D-49). Sin clics en la
     // base (P-73), la molienda no se puede mover: "Quedó bien" (R4, medio paso) → +0,5 °C
     await page.goto('/brew-mode/v60-base-v1')
     await brewAndEvaluate(page)
     await shot(page, '20-evaluar')
     await axe(page)
-    await taste(page, { caliente: ['Ácido punzante'], tibio: ['Ácido punzante'] }, 'Quedó bien')
+    await taste(page, ['Ácido punzante'], 'Quedó bien')
     await expect(page.getByText('Para la próxima taza')).toBeVisible()
-    await expect(page.getByText(/En caliente y tibio, tu taza le faltó extracción/)).toBeVisible()
+    await expect(page.getByText(/Por lo que notaste, a tu taza le faltó extracción/)).toBeVisible()
     await expect(page.locator('dd', { hasText: '92,5' })).toBeVisible()
     await expect(page.getByText('Más temperatura extrae un poco más del café.')).toBeVisible()
     await expect(page.getByText('Basado en tu última taza de esta receta')).toBeVisible()
@@ -77,9 +70,9 @@ test.describe('Fase 4 · evaluación y aprendizaje (product §10.3, con la cata 
     await page.getByRole('button', { name: 'Preparar ahora' }).click()
     await expect(page).toHaveURL(/\/brew\?v=/)
 
-    // V3 · amargo en tibio y al enfriarse + "Le falta algo" → peor que V2: revertir (R6)
+    // V3 · amargo + "Le falta algo" → peor que V2: revertir (R6)
     await brewAndEvaluate(page)
-    await taste(page, { tibio: ['Amargo'], al_enfriarse: ['Amargo'] }, 'Le falta algo')
+    await taste(page, ['Amargo'], 'Le falta algo')
     await expect(page.getByText('V3 salió peor que V2.')).toBeVisible()
     await expect(page.getByText(/Te propongo volver a V2\./)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Seguir con V3' })).toBeVisible()
@@ -91,7 +84,7 @@ test.describe('Fase 4 · evaluación y aprendizaje (product §10.3, con la cata 
     await expect(page.getByText('V60 · Receta V2')).toBeVisible()
     await page.getByRole('button', { name: 'Preparar ahora' }).click()
     await brewAndEvaluate(page)
-    await taste(page, {}, 'De campeonato')
+    await taste(page, [], 'De campeonato')
     await expect(page.getByRole('heading', { name: '¿Bloqueamos esta receta?' })).toBeVisible()
     await shot(page, '24-bloquear')
     await axe(page)
@@ -128,20 +121,26 @@ test.describe('Fase 4 · evaluación y aprendizaje (product §10.3, con la cata 
     await expect(page.getByRole('radiogroup', { name: 'Sabor' }).getByRole('radio', { name: 'Medio' })).toHaveAttribute('aria-checked', 'true')
 
     await page.getByRole('button', { name: 'Siguiente' }).click()
-    await page.getByRole('button', { name: 'Ver resultado' }).click()
-    await page.getByRole('button', { name: 'Terminar ahora' }).click()
+    // Cerrar la app en el Paso 2: retoma en el Paso 2 con lo que marcaste
+    await page.getByRole('group', { name: 'Síntomas' }).getByRole('button', { name: 'Me gusta así', exact: true }).click()
+    await page.waitForTimeout(500)
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Retomar' }).click()
+    await expect(page.getByRole('heading', { name: '¿Cómo quedó tu café?' })).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Síntomas' }).getByRole('button', { name: 'Me gusta así', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await page.getByRole('radio', { name: 'Le falta algo' }).click()
+    await page.getByRole('button', { name: 'Ver resultado' }).click()
     await expect(page.getByText('Sin cambio propuesto.')).toBeVisible()
     await page.getByRole('button', { name: 'Listo' }).click()
     await expect(page.getByRole('heading', { name: '¿Qué preparamos?' })).toBeVisible()
     await expect(page.getByText(/está sin evaluar|Cata pendiente/)).toHaveCount(0)
   })
 
-  test('un síntoma en un solo momento queda como pista, sin cambio (diagnoseTasting)', async ({ page }) => {
+  test('señales de falta y de exceso de extracción a la vez: no cambia y pregunta (D-49)', async ({ page }) => {
     await page.goto('/brew-mode/v60-base-v1')
     await brewAndEvaluate(page)
-    await taste(page, { caliente: ['Plano'] }, 'Muy rica')
-    await expect(page.getByText(/Solo en caliente notaste que le sobró extracción/)).toBeVisible()
+    await taste(page, ['Ácido punzante', 'Amargo'], 'Muy rica')
+    await expect(page.getByText(/Notaste señales de falta y de exceso de extracción a la vez/)).toBeVisible()
     await axe(page)
   })
 })

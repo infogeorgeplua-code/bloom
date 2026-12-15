@@ -42,10 +42,12 @@ test.describe('P-18 · Evaluar receta (Brew Review)', () => {
     await page.setViewportSize({ width: 390, height: 844 })
   })
 
-  test('ejemplo de §5.4: Dulzor · medio · lavado → Perfil conseguido 90 %; sin retrogusto 89 %; ácido punzante en 2 momentos → −3 clics', async ({ page }) => {
+  test('ejemplo de §5.4 (D-49, una sola cata): Dulzor · medio · lavado → Perfil conseguido 90 %; ácido punzante en la cata final → −3 clics', async ({ page }) => {
     await brewDulzor(page)
     await shot(page, '80-paso-1')
     await axe(page)
+    // Sin momentos ni temperatura (D-49)
+    await expect(page.getByRole('radiogroup', { name: 'Momento de la cata' })).toHaveCount(0)
     // "No lo percibo" ≠ "No sé": cada una es su propia opción
     await expect(page.getByRole('button', { name: 'No lo percibo' })).toHaveCount(8)
     await expect(page.getByRole('button', { name: 'No sé identificarlo' })).toHaveCount(8)
@@ -65,23 +67,27 @@ test.describe('P-18 · Evaluar receta (Brew Review)', () => {
     await level(page, 'Amargor', 'Bajo').click()
     await page.getByRole('button', { name: 'Siguiente' }).click()
 
-    // Paso 2: con 3 de 6 ítems de calidad no hay número; con 4, el promedio
+    // Paso 2: calidad en 4 ítems; con 2 no hay número, con 3 el promedio
     await expect(page.getByRole('heading', { name: '¿Cómo quedó tu café?' })).toBeVisible()
-    await level(page, 'Aroma', 'Muy buena').click()
+    await expect(page.getByRole('radiogroup', { name: 'Aroma', exact: true })).toHaveCount(0)
     await level(page, 'Sabor', 'Excelente').click()
     await level(page, 'Acidez', 'Muy buena').click()
-    await expect(page.getByText('Responde al menos 4 de 6 para ver un promedio.')).toBeVisible()
-    await level(page, 'Dulzor', 'Excelente').click()
-    await expect(page.getByText(/Calidad percibida: 4,5\s*\/ 5/)).toBeVisible()
-    // Sabor extraño + Papa: se anota y no cambia la receta
+    await expect(page.getByText('Responde al menos 3 de 4 para ver un promedio.')).toBeVisible()
+    await level(page, 'Sensación en boca', 'Excelente').click()
+    await expect(page.getByText(/Calidad percibida: 4,7\s*\/ 5/)).toBeVisible()
+    // Lo que notaste: ácido punzante, y sabor extraño + papa (se anota, no cambia la receta)
+    await page.getByRole('group', { name: 'Síntomas' }).getByRole('button', { name: 'Ácido punzante' }).click()
     await page.getByRole('group', { name: 'Síntomas' }).getByRole('button', { name: 'Sabor extraño' }).click()
     await page.getByRole('radiogroup', { name: 'Sabor extraño' }).getByRole('radio', { name: 'Papa' }).click()
     await expect(page.getByText(/no de la receta/)).toBeVisible()
+    // La nota va en la misma pantalla: sin nota no hay resultado
+    await expect(page.getByRole('button', { name: 'Ver resultado' })).toBeDisabled()
+    await page.getByRole('radio', { name: 'Le falta algo' }).click()
     await shot(page, '81-paso-2')
     await axe(page)
     await page.getByRole('button', { name: 'Ver resultado' }).click()
 
-    // Paso 3
+    // Paso 3: resultado y "Para la próxima taza" en la misma pantalla
     await expect(page.getByRole('heading', { name: 'Perfil conseguido' })).toBeVisible()
     await expect(page.getByText(/5\s*de\s*7\s*atributos en su rango/)).toBeVisible()
     await expect(page.getByText(/·\s*90\s*%/)).toBeVisible()
@@ -89,33 +95,11 @@ test.describe('P-18 · Evaluar receta (Brew Review)', () => {
     await expect(page.getByRole('table')).toBeVisible()
     await expect(page.getByText(/~ Hipótesis de Bloom/)).toBeVisible()
     await expect(page.getByText('Anotado: sabor papa (no cambia la receta).')).toBeVisible()
-    await shot(page, '82-paso-3')
-    await axe(page)
-
-    // Mismo ejemplo sin retrogusto → Muy cerca, 89 % (truncado, no 90)
-    await page.getByRole('button', { name: 'Volver' }).click()
-    await page.getByRole('button', { name: 'Volver' }).click()
-    await level(page, 'Retrogusto', 'Medio').click()
-    await page.getByRole('button', { name: 'Siguiente' }).click()
-    await page.getByRole('button', { name: 'Ver resultado' }).click()
-    await expect(page.getByRole('heading', { name: 'Muy cerca del perfil' })).toBeVisible()
-    await expect(page.getByText(/·\s*89\s*%/)).toBeVisible()
-
-    // Ácido punzante en tibio y al enfriarse → un cambio: molienda 1 paso más fina (−3 clics del K-Ultra)
-    await page.getByRole('button', { name: 'Seguir catando: tibio' }).click()
-    await expect(page.getByRole('heading', { name: '¿Cómo sabe ahora que está tibio?' })).toBeVisible()
-    await page.getByRole('group', { name: 'Síntomas' }).getByRole('button', { name: 'Ácido punzante' }).click()
-    await page.getByRole('button', { name: 'Guardar' }).click()
-    await expect(page.getByRole('heading', { name: '¿Cómo sabe ahora que se enfrió?' })).toBeVisible()
-    await page.getByRole('group', { name: 'Síntomas' }).getByRole('button', { name: 'Ácido punzante' }).click()
-    await shot(page, '83-al-enfriarse')
-    await axe(page)
-    await page.getByRole('button', { name: 'Guardar' }).click()
-    await page.getByRole('radio', { name: 'Le falta algo' }).click()
-    await expect(page.getByText(/En tibio y al enfriarse, tu taza le faltó extracción/)).toBeVisible()
+    await expect(page.getByText('Para la próxima taza')).toBeVisible()
+    await expect(page.getByText(/Por lo que notaste, a tu taza le faltó extracción/)).toBeVisible()
     await expect(page.locator('dd', { hasText: '69' })).toBeVisible() // 72 → 69 clics
     await expect(page.getByText('Una molienda más fina extrae un poco más.')).toBeVisible()
-    await shot(page, '84-proxima-taza')
+    await shot(page, '82-paso-3')
     await axe(page)
   })
 
@@ -123,6 +107,7 @@ test.describe('P-18 · Evaluar receta (Brew Review)', () => {
     await brewDulzor(page)
     await level(page, 'Dulzor', 'Alto').click()
     await page.getByRole('button', { name: 'Siguiente' }).click()
+    await page.getByRole('radio', { name: 'Muy rica' }).click()
     await page.getByRole('button', { name: 'Ver resultado' }).click()
     await expect(page.getByRole('heading', { name: 'Evaluación incompleta' })).toBeVisible()
     await expect(page.getByText(/atributos en su rango/)).toHaveCount(0)

@@ -2,15 +2,16 @@
 
 /**
  * "Para la próxima taza" (P-18 §5.1 punto 7, product §10.4): el resultado del motor de ajuste R1–R8,
- * alimentado solo con el diagnóstico de diagnoseTasting (D-45). Un solo cambio por taza.
+ * alimentado solo con el diagnóstico de la cata final (D-45, D-49). Un solo cambio por taza.
+ * Va debajo del resultado, en la misma pantalla (Paso 3): `lead` trae el resumen del perfil y la calidad.
  */
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Star } from 'lucide-react'
 import { Banner, Button, RecipeParams, TopBar } from '@/components'
 import { FlowShell } from '@/features/shell/AppShell'
 import { acceptProposal, lockVersion, revertVersion, unlockVersion, type EvaluationResult } from '@/lib/evaluation-db'
 import { getDb } from '@/lib/offline-db'
-import { MOMENTS, type TastingResult } from '@/lib/recipe-engine'
+import type { TastingResult } from '@/lib/recipe-engine'
 import type { RecipeVersion } from '@/lib/schemas/recipe-seed'
 import { reasonFor } from './brew-adjust'
 import { basedOnText, diffRows } from './evaluation-copy'
@@ -21,17 +22,11 @@ const DIAG_TEXT: Record<NonNullable<TastingResult['diagnosis']>, string> = {
   falta_fuerza: 'le faltó fuerza (rico pero débil)',
   sobra_fuerza: 'le sobró fuerza (demasiado intenso)',
 }
-const momentList = (ms: TastingResult['momentsWithDiag']) => {
-  const names = ms.map((m) => MOMENTS[m].label.toLowerCase())
-  return names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} y ${names.at(-1)}`
-}
 
 /** Qué dijo la cata, en una frase (describe, no promete) */
 function tastingLine(t: TastingResult | null): string | null {
   if (!t) return null
-  if (t.action === 'cambiar' && t.diagnosis) return `En ${momentList(t.momentsWithDiag)}, tu taza ${DIAG_TEXT[t.diagnosis]}.`
-  if (t.action === 'pista' && t.diagnosis)
-    return `Solo en ${momentList(t.momentsWithDiag)} notaste que ${DIAG_TEXT[t.diagnosis]}. Queda como pista: si se repite en tu próxima taza, te propongo un cambio.`
+  if (t.action === 'cambiar' && t.diagnosis) return `Por lo que notaste, a tu taza ${DIAG_TEXT[t.diagnosis]}.`
   if (t.action === 'preguntar') return 'Notaste señales de falta y de exceso de extracción a la vez: no cambio nada. Cuéntame cómo sale la próxima taza.'
   return null
 }
@@ -43,6 +38,8 @@ export function Outcome({
   hasGrinder,
   onHome,
   onSetup,
+  lead,
+  header: headerProp,
 }: {
   result: EvaluationResult | null
   recipe: RecipeVersion
@@ -50,10 +47,15 @@ export function Outcome({
   hasGrinder: boolean
   onHome: () => void
   onSetup: () => void
+  /** Resumen del resultado (Paso 3) que va arriba de la propuesta */
+  lead?: ReactNode
+  header?: ReactNode
 }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
-  const header = <TopBar onClose={onHome} meta={`${recipe.name} · V${recipe.number}`} />
+  const header = headerProp ?? <TopBar onClose={onHome} meta={`${recipe.name} · V${recipe.number}`} />
+  const H = lead ? 'h2' : 'h1'
+  const top = lead ? <>{lead}<div className="border-t border-line" aria-hidden="true" /></> : null
   const done = (
     <Button size="lg" fullWidth onClick={onHome}>
       Listo
@@ -101,10 +103,11 @@ export function Outcome({
           </div>
         }
       >
-        <h1 className="t-title-lg flex items-center gap-2 text-fg">
+        {top}
+        <H className="t-title-lg flex items-center gap-2 text-fg">
           <Star size={24} strokeWidth={1.5} className="fill-accent text-accent" aria-hidden="true" />
           ¿Bloqueamos esta receta?
-        </h1>
+        </H>
         <p className="t-body text-fg-2">Será tu punto de partida y Bloom no la ajustará sola.</p>
       </FlowShell>
     )
@@ -132,7 +135,8 @@ export function Outcome({
           </div>
         }
       >
-        <h1 className="t-title-lg text-fg">¿Desbloqueamos la receta?</h1>
+        {top}
+        <H className="t-title-lg text-fg">¿Desbloqueamos la receta?</H>
         <p className="t-body-lg text-fg">Tu receta bloqueada salió floja dos veces seguidas.</p>
         {o.daysSinceRoast !== null ? (
           <p className="t-body text-fg-2">
@@ -198,6 +202,7 @@ export function Outcome({
           </div>
         }
       >
+        {top}
         <p className="t-label text-fg-3">Para la próxima taza</p>
         {o.kind === 'revert' ? (
           <Banner tone="neutral">
@@ -250,7 +255,8 @@ export function Outcome({
           </div>
         }
       >
-        <h1 className="t-title-lg text-fg">Guardado.</h1>
+        {top}
+        <H className="t-title-lg text-fg">Guardado.</H>
         <Banner tone="neutral">
           V{recipe.number} salió peor que V{o.base.number}.
         </Banner>
@@ -287,14 +293,15 @@ export function Outcome({
         ) : null}
       </>
     )
-  } else if (line && (tasting?.action === 'pista' || tasting?.action === 'preguntar')) {
+  } else if (line && tasting?.action === 'preguntar') {
     body = <p className="t-body text-fg-2">{line}</p>
   }
 
   return (
     <FlowShell header={header} footer={done}>
+      {top}
       <p className="t-label text-fg-3">Para la próxima taza</p>
-      <h1 className="t-title-lg text-fg">Guardado.</h1>
+      {lead ? null : <h1 className="t-title-lg text-fg">Guardado.</h1>}
       {line && tasting?.action === 'cambiar' && o.kind !== 'no_option' ? <p className="t-body text-fg-2">{line}</p> : null}
       {body}
     </FlowShell>

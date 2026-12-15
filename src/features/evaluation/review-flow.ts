@@ -6,17 +6,17 @@
 import {
   LEGACY_SYMPTOM_MAP,
   MAX_FLAVOR_FAMILIES,
-  qualityScore,
   scoreReview,
   type FlavorFamily,
+  type Level,
+  type QualityItem,
   type ReviewScore,
 } from '@/lib/brew-review'
-import { diagnoseTasting, MOMENTS, type Family, type Moment, type Symptom, type TastingResult } from '@/lib/recipe-engine'
+import { changeFor, diagnoseTasting, type Family, type Moment, type Symptom, type TastingResult } from '@/lib/recipe-engine'
 import type { BrewReview } from '@/lib/schemas/brew-review'
 import type { BrewTasting } from '@/lib/schemas/brew-p17'
 import type { Symptom as EngineKey } from '@/lib/schemas/evaluation'
 import type { Method } from '@/lib/schemas/recipe-seed'
-import { coolingK, tempAfter } from '@/lib/water-and-serving'
 import { SYMPTOM_LABEL as OLD_LABEL } from './adjust-tables'
 
 /** Ids de los 9 chips de product §10.1 (los que guardaba la evaluación de la fase 4) */
@@ -54,7 +54,30 @@ export function tastingSymptoms(t: BrewTasting | null | undefined): Partial<Reco
   return out
 }
 
-/** Diagnóstico de la cata → claves del motor de ajuste (D-45: un solo cambio, y solo si se repite en ≥ 2 momentos) */
+/**
+ * D-49 (George, 14 dic): una sola cata, al final, cuando la taza ya se enfrió. Se guarda en el momento
+ * "al_enfriarse" de `brew.tasting` (el esquema P-17 no cambia).
+ */
+export const FINAL_MOMENT: Moment = 'al_enfriarse'
+
+/**
+ * D-49: calidad en 4 ítems (el recorte que prevé la spec P-18 §4.4 y E-17): sabor, acidez, boca y
+ * retrogusto; hay número con 3 respondidos. Aroma y dulzor ya se miden como intensidad en el Paso 1.
+ */
+export const FINAL_QUALITY: readonly QualityItem[] = ['sabor', 'acidez', 'boca', 'retrogusto']
+export const MIN_FINAL_QUALITY = 3
+export function finalQualityScore(q: Partial<Record<QualityItem, Level | null>>): { score: number | null; n: number } {
+  const vals = FINAL_QUALITY.map((k) => q[k]).filter((v): v is Level => typeof v === 'number')
+  if (vals.length < MIN_FINAL_QUALITY) return { score: null, n: vals.length }
+  return { score: Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10, n: vals.length }
+}
+
+/**
+ * Diagnóstico de la cata → claves del motor de ajuste (D-45, un solo cambio por taza).
+ * D-49: con una sola cata final ya no hay dos momentos que comparar, así que un diagnóstico en la cata
+ * final basta para proponer el cambio (diagnoseTasting lo dejaría como "pista"). La nota decide cuánto (R1–R8).
+ * Falta y exceso de extracción a la vez sigue siendo "preguntar": no se cambia nada.
+ */
 const DIAG_KEY: Record<NonNullable<TastingResult['diagnosis']>, EngineKey> = {
   subextraido: 'subextraido',
   sobreextraido: 'sobreextraido',
@@ -62,7 +85,10 @@ const DIAG_KEY: Record<NonNullable<TastingResult['diagnosis']>, EngineKey> = {
   sobra_fuerza: 'sobra_fuerza',
 }
 export function engineSymptoms(method: Method, t: BrewTasting | null | undefined): { result: TastingResult; keys: EngineKey[] } {
-  const result = diagnoseTasting(familyOf(method), tastingSymptoms(t))
+  const family = familyOf(method)
+  const base = diagnoseTasting(family, tastingSymptoms(t))
+  const result: TastingResult =
+    base.action === 'pista' && base.diagnosis ? { ...base, action: 'cambiar', change: changeFor(family, base.diagnosis) } : base
   return { result, keys: result.action === 'cambiar' && result.diagnosis ? [DIAG_KEY[result.diagnosis]] : [] }
 }
 
@@ -79,29 +105,6 @@ export function toggleFamily(current: FlavorFamily[], f: FlavorFamily): FlavorFa
   return [...current, f].slice(-MAX_FLAVOR_FAMILIES)
 }
 
-/**
- * Temperatura estimada en la taza (~): enfriamiento de Newton calibrado (DOC_AGUA §2), desde que
- * terminaste el brew. Mismo modelo y constantes que "Sirve en 3 tiempos".
- */
-export function estimateCupTempC(args: { minutes: number; beverageG: number; ambientC: number; startC: number; cupDropC: number }): number {
-  return Math.round(tempAfter(Math.max(0, args.minutes), args.startC, args.ambientC, coolingK(args.beverageG)) - args.cupDropC)
-}
-
-/** El momento de la cata más cercano a una temperatura (D-36) */
-export function momentForTemp(c: number): Moment {
-  let best: Moment = 'caliente'
-  let bestD = Infinity
-  for (const m of MOMENT_ORDER) {
-    const [lo, hi] = MOMENTS[m].targetC
-    const d = c < lo ? lo - c : c > hi ? c - hi : 0
-    if (d < bestD) {
-      best = m
-      bestD = d
-    }
-  }
-  return best
-}
-
 /** Puntaje del Paso 3. null si la receta no tiene perfil (no hay con qué comparar) */
 export function scoreOf(review: BrewReview): ReviewScore | null {
   if (!review.profile || !review.roast) return null
@@ -110,7 +113,7 @@ export function scoreOf(review: BrewReview): ReviewScore | null {
 
 export function snapshotOf(review: BrewReview): NonNullable<BrewReview['snapshot']> {
   const s = scoreOf(review)
-  const q = qualityScore(review.quality).score
+  const q = finalQualityScore(review.quality).score
   return {
     status: s?.status ?? 'incompleta',
     pct: s?.pct ?? null,

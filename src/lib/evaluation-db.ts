@@ -231,7 +231,7 @@ export async function startReview(db: BloomDB, sessionId: string, nowEpochMs = D
   if (s.review) return s.review
   const review: BrewReview = {
     modelVersion: REVIEW_MODEL_VERSION,
-    captureMoment: 'caliente',
+    captureMoment: 'al_enfriarse', // D-49: una sola cata, al final
     profile: s.profile ?? null,
     roast: s.coffeeInput?.roast ?? null,
     process: s.coffeeInput?.process ?? null,

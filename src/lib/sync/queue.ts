@@ -280,12 +280,18 @@ export async function pullAll(db: BloomDB, fetchTable: FetchTable): Promise<numb
       await db.bags.bulkPut(b)
       await db.stockAdjustments.bulkPut(a)
       await db.recipes.bulkPut(v)
-      // P-18: la evaluación (review) y los chips viejos aún no existen en Supabase (P-95): se conservan los locales
+      // P-18: si la nube aún no tiene la evaluación (brew de antes de la migración 5, o sin subir), se conserva la local
       const local = await db.brewSessions.bulkGet(s.map((x) => x.id))
       await db.brewSessions.bulkPut(
         s.map((x, i) => {
           const l = local[i]
-          return l ? { ...x, review: l.review ?? null, ...(l.legacySymptoms ? { legacySymptoms: l.legacySymptoms } : {}) } : x
+          return l
+            ? {
+                ...x,
+                review: x.review ?? l.review ?? null,
+                ...(x.legacySymptoms ?? l.legacySymptoms ? { legacySymptoms: x.legacySymptoms ?? l.legacySymptoms } : {}),
+              }
+            : x
         }),
       )
     })

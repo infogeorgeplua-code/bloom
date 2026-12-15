@@ -16,7 +16,7 @@ import type { RecipeStep, RecipeVersion } from '@/lib/schemas/recipe-seed'
 import { BASE_CLICKS, kUltra } from '@/lib/recipe-engine'
 
 /** Súbelo cuando cambie esta capa: el teléfono vuelve a cargar las recetas del seed. */
-export const SEED_COPY_VERSION = '4'
+export const SEED_COPY_VERSION = '5' // 5: Switch híbrido de Kasuya (P-68, 14 dic)
 
 type StepCopy = { purpose?: string | null; technique?: string | null }
 

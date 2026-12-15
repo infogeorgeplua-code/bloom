@@ -1,9 +1,10 @@
-/** P-18: lógica del flujo de evaluación (sin pantalla) y su puente con el motor de ajuste R1–R8 (D-45). */
+/** P-18 + D-49: lógica del flujo de evaluación (sin pantalla) y su puente con el motor de ajuste R1–R8 (D-45). */
 import { describe, expect, it } from 'vitest'
-import { engineSymptoms, estimateCupTempC, momentForTemp, snapshotOf, toggleFamily, toggleSymptom } from '@/features/evaluation/review-flow'
+import { engineSymptoms, finalQualityScore, snapshotOf, toggleFamily, toggleSymptom } from '@/features/evaluation/review-flow'
 import { DIAGNOSIS } from '@/features/evaluation/adjust-tables'
 import type { BrewReview } from '@/lib/schemas/brew-review'
 
+const final = (symptoms: string[]) => ({ al_enfriarse: { symptoms, tempC: null, tempEstimated: true } }) as never
 const caliente = (symptoms: string[]) => ({ symptoms, tempC: null, tempEstimated: true }) as never
 
 describe('Para la próxima taza: solo diagnoseTasting (D-45)', () => {
@@ -14,10 +15,19 @@ describe('Para la próxima taza: solo diagnoseTasting (D-45)', () => {
     expect(r.keys).toEqual(['subextraido'])
     expect(DIAGNOSIS.subextraido[0]).toEqual({ variable: 'grindClicks', delta: -1 })
   })
-  it('en un solo momento → pista, sin cambio', () => {
-    const r = engineSymptoms('v60', { caliente: caliente(['acido_punzante']) })
-    expect(r.result.action).toBe('pista')
-    expect(r.keys).toEqual([])
+  it('D-49: la cata final sola decide → cambiar', () => {
+    const r = engineSymptoms('v60', final(['acido_punzante']))
+    expect(r.result.action).toBe('cambiar')
+    expect(r.keys).toEqual(['subextraido'])
+    expect(engineSymptoms('v60', final(['amargo'])).keys).toEqual(['sobreextraido'])
+    expect(engineSymptoms('v60', final(['aguado'])).keys.length).toBe(1)
+  })
+  it('D-49: sifón → la palanca es el contacto', () => {
+    expect(engineSymptoms('sifon', final(['acido_punzante'])).result.change?.variable).toBe('contacto')
+  })
+  it('"Me gusta así" o nada marcado → sin cambio', () => {
+    expect(engineSymptoms('v60', final(['me_gusta'])).result.action).toBe('sin_cambio')
+    expect(engineSymptoms('v60', final([])).keys).toEqual([])
   })
   it('sabor extraño no cambia la receta', () => {
     const r = engineSymptoms('v60', { caliente: caliente(['sabor_extrano']), tibio: caliente(['sabor_extrano']) })
@@ -25,7 +35,8 @@ describe('Para la próxima taza: solo diagnoseTasting (D-45)', () => {
     expect(r.keys).toEqual([])
   })
   it('señales opuestas → preguntar, sin cambio', () => {
-    expect(engineSymptoms('v60', { caliente: caliente(['acido_punzante']), tibio: caliente(['amargo']) }).keys).toEqual([])
+    expect(engineSymptoms('v60', final(['acido_punzante', 'amargo'])).result.action).toBe('preguntar')
+    expect(engineSymptoms('v60', final(['acido_punzante', 'amargo'])).keys).toEqual([])
   })
 })
 
@@ -40,15 +51,12 @@ describe('Chips', () => {
   })
 })
 
-describe('Temperatura de la cata (~)', () => {
-  it('se enfría con el tiempo y cae en su momento', () => {
-    const t0 = estimateCupTempC({ minutes: 0, beverageG: 260, ambientC: 25, startC: 82, cupDropC: 4 })
-    const t15 = estimateCupTempC({ minutes: 15, beverageG: 260, ambientC: 25, startC: 82, cupDropC: 4 })
-    expect(t0).toBe(78)
-    expect(t15).toBeLessThan(t0)
-    expect(momentForTemp(66)).toBe('caliente')
-    expect(momentForTemp(55)).toBe('tibio')
-    expect(momentForTemp(44)).toBe('al_enfriarse')
+describe('Calidad en 4 ítems (D-49)', () => {
+  it('sabor, acidez, boca y retrogusto; número con 3', () => {
+    expect(finalQualityScore({ sabor: 4, acidez: 4 })).toEqual({ score: null, n: 2 })
+    expect(finalQualityScore({ sabor: 4, acidez: 5, boca: 3 })).toEqual({ score: 4, n: 3 })
+    // Aroma y dulzor (de evaluaciones de antes) no cuentan
+    expect(finalQualityScore({ aroma: 1, dulzor: 1, sabor: 5, acidez: 5, boca: 5, retrogusto: 4 })).toEqual({ score: 4.8, n: 4 })
   })
 })
 
