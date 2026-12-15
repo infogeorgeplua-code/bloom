@@ -29,6 +29,8 @@ interface BrewBar {
   /** Tiempo total corriendo: "0:14" */
   elapsedText: string
   onExit: () => void
+  /** P-19: indicador opcional junto a la ✕ (estado de la báscula). TODO(ds-pendiente): P-117 */
+  extra?: ReactNode
 }
 
 interface DefaultBar {
@@ -88,7 +90,8 @@ export function TopBar(props: TopBarProps) {
           <span className="sr-only-text">Tiempo total</span>
           <span className="t-num-md">{props.elapsedText}</span>
         </p>
-        <div className="flex w-24 justify-end">
+        <div className="flex w-24 items-center justify-end">
+          {props.extra}
           <IconButton label="Salir del brew" icon={X} variant="ghost" onClick={props.onExit} />
         </div>
       </header>

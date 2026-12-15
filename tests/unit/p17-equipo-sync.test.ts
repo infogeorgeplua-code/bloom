@@ -9,9 +9,9 @@ import { varietyIdFromText, type CoffeeRecord } from '@/lib/schemas/coffee'
 import type { BrewSessionRecord } from '@/lib/offline-db'
 
 describe('Mi equipo · configuraciones (D-39)', () => {
-  it('son exactamente las 8 de CONFIGS, todas activas por defecto, y la Bookoo', () => {
+  it('son exactamente las 8 de CONFIGS, todas activas por defecto, y la báscula Themis Mini (P-19)', () => {
     expect(BREW_KIT_DEFAULTS.configs).toEqual(['v60-papel', 'v60-able', 'v60c-papel', 'switch-papel', 'ap-papel', 'ap-metal', 'apgo-papel', 'sifon-tela'])
-    expect(BREW_KIT_DEFAULTS.bookoo).toBe(true)
+    expect(BREW_KIT_DEFAULTS.scale).toEqual({ model: 'themis_mini', firmware: null })
     expect(configRows(BREW_KIT_DEFAULTS)).toHaveLength(CONFIGS.length)
   })
   it('activar y desactivar mantiene el orden y no acepta ids que no existen', () => {
@@ -19,7 +19,7 @@ describe('Mi equipo · configuraciones (D-39)', () => {
     expect(off.configs).not.toContain('v60-able')
     expect(toggleConfig(off, 'v60-able', true).configs).toEqual(BREW_KIT_DEFAULTS.configs)
     expect(toggleConfig(off, 'apgo-metal', true)).toBe(off)
-    expect(normalizeBrewKit({ configs: ['sifon-tela', 'leburry', 'v60-papel'], bookoo: false })).toEqual({ configs: ['v60-papel', 'sifon-tela'], bookoo: false })
+    expect(normalizeBrewKit({ configs: ['sifon-tela', 'leburry', 'v60-papel'], scale: { model: 'none', firmware: null } })).toEqual({ configs: ['v60-papel', 'sifon-tela'], scale: { model: 'none', firmware: null } })
     expect(normalizeBrewKit(undefined)).toEqual(BREW_KIT_DEFAULTS)
   })
   it('clics base del motor, con su nota: tuyo, provisional (V60 papel 73) o calibra (AeroPress papel)', () => {

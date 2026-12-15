@@ -511,6 +511,27 @@ P-65…P-71 son los PENDIENTES de la spec P-17 §11 (allá P-35…P-41; renumera
 | P-106 | **Dureza con decimal.** Splendor + Epsom da 68,56 ppm (P-17 dice ~68; redondear daría 69) | Setup muestra la dureza con un decimal (~50,9 y ~68,6); la alcalinidad en ppm enteros |
 | P-79 | **Dos vocabularios de evidencia.** El motor v2 usa SCA/CAMP/FAB/TUYO/TOST/COM/INF; agua y servicio siguen con mecanica/medida/heuristica/hipotesis (`recipe-math.ts`) | Conviven hasta el bloque C (agua) | Abierto |
 
+### P-19 · Bookoo Themis Mini: spike (15 dic 2026)
+Datos de George con la báscula (`docs/hardware/bookoo-mini-spike.md`, trazas en `tests/fixtures/scale/`). Ninguno contradice P-19.
+
+| P | Tema | Resultado |
+|---|---|---|
+| ~~P-110~~ | Bytes del signo de peso y caudal | ✅ Medido: `0x2B` = +, `0x2D` = −; ningún otro valor en 8 560 paquetes. `SIGN_MAP` queda igual |
+| ~~P-111~~ | Frecuencia real y `STALE_MS` | ✅ ~10,8 Hz (mediana 93 ms, p95 116 ms). `STALE_MS` queda en 3 s (con pantalla bloqueada hubo un hueco de 738 ms) |
+| ~~P-112~~ | `standby`: ¿duración o cuenta regresiva? | ✅ Es la duración configurada (300 = 30 min, no baja en 343 s). El comando `autoOff` no tuvo efecto: Bloom no lo envía ni restaura; Setup solo muestra el valor leído |
+| P-113 | Calibrar `tolG`, `leadS`, `minDropG` | Parcial: `minDropG = 40` validado (el retiro del gotero se detecta en el 4:6). Vertidos de 6–15 g/s. `tolG` y `leadS` siguen en `TARGET_DEFAULTS` hasta los 3 brews reales del bloque C |
+| ~~P-114~~ | ¿La Mini expone el firmware? | ✅ No. Campo manual en Setup; sin firmware declarado no se envía `keepAwake` ni `shutdown` (D-54) |
+| ~~P-115~~ | ¿`FF12` notifica eventos `0x0D`? | ✅ No llegó ninguno en 8 trazas. Se registran y se ignoran |
+| ~~P-116~~ | Nombre anunciado | ✅ `BOOKOO_SC <serie>`. El filtro por prefijo `BOOKOO` funciona; el nombre no distingue Mini de Ultra, el modelo sale de Setup |
+
+**Bloque B · conexión (15 dic 2026, sin commit).** Lo que se decidió al construirlo:
+
+| P | Tema | Cómo quedó |
+|---|---|---|
+| P-117 | Sin Figma para el chip de báscula, la hoja de conexión, la sección Báscula de Setup, el indicador en la barra del brew ni la vibración de pérdida/vuelta | Compuestos con Chip, IconButton, BottomSheet, Banner, SegmentedControl y TextField + `TODO(ds-pendiente): P-117`. Vibración provisional: pérdida `[200, 100, 200]`, vuelta `[40]` |
+| P-118 | El prompt dice "báscula simulada solo en desarrollo", pero las e2e del bloque C corren sobre un build de producción | Se activa con `?scale=fake` en desarrollo o con `NEXT_PUBLIC_SCALE_FAKE=1` (lo pone `playwright.config.ts`). En Vercel no existe la variable: nunca se carga (George aprobó el plan, 15 dic) |
+| P-119 | `commandSupport` permite `autoOff`, pero en el spike no tuvo efecto (P-112) | `scale-service.ts` nunca lo envía (`NEVER_SENT`). E-20 se revisa en el bloque C |
+
 ### P-43 · propuesta: una receta original y un solo ajuste tuyo (abierto, 1 dic 2026)
 
 **Qué choca.** Hoy cada propuesta aceptada crea una versión nueva (V2, V3, V4…) y la pantalla dice "Usar V3 la próxima vez / Mantener V2", que no se entiende. Además, si una taza sale "muy ácido" otra vez después de subir la temperatura y no salió *peor*, R4/R5 vuelven a subirla medio grado o un grado: el motor insiste en la misma variable hasta topar el límite del método, sin preguntarse si el cambio sirvió.

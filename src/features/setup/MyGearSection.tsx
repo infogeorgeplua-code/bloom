@@ -2,7 +2,7 @@
 
 /**
  * Setup › Mi equipo. P-17 (D-39): las 8 configuraciones del motor v2 (activables, con sus clics base
- * en K-Ultra), la Bookoo Themis Ultra y los rangos del K-Ultra. P-16 §4 (D-26): cada implemento del
+ * en K-Ultra), la báscula (P-19: Themis Mini, Ultra o ninguna) y los rangos del K-Ultra. P-16 §4 (D-26): cada implemento del
  * catálogo, Lo tengo / No lo tengo / Sin marcar; solo cambia los avisos de las recetas de autor.
  * TODO(ds-pendiente): P-48 — Figma no tiene frame de Mi equipo; compuesto con SegmentedControl,
  * Toggle y filas de tabla como el resto de Setup. TODO(ds-pendiente): P-69 — tarjeta de configuración (P-17 la llamaba P-39).
@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react'
 import { SegmentedControl, Toggle } from '@/components'
 import { K_ULTRA, kUltraLabel } from '@/features/recipes/grinders'
 import { configRows, toggleConfig, type BrewKit } from './brew-kit'
+import { ScaleSettings } from '@/features/scale/ScaleSettings'
 import { getBrewKit, getSavedUserGear, saveBrewKit, saveUserGear } from '@/lib/library-db'
 import { getDb } from '@/lib/offline-db'
 import { EQUIPMENT_CATALOG } from '@/lib/recipes'
@@ -81,7 +82,7 @@ export function MyGearSection({ setup, onSetup, onSaved }: { setup: SetupRecord;
       </div>
 
       <h3 className="t-label pt-2 text-fg-3">Báscula</h3>
-      <Toggle label="Bookoo Themis Ultra" checked={kit.bookoo} onChange={(on) => persistKit({ ...kit, bookoo: on })} />
+      <ScaleSettings kit={kit} onChange={persistKit} />
 
       <h3 className="t-label pt-2 text-fg-3">Molino · {K_ULTRA.name}</h3>
       <table className="w-full">

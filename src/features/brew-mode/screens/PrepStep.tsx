@@ -13,6 +13,7 @@ import { postSteps, prepSteps } from '../brew-machine'
 import { formatDuration } from '@/lib/format'
 import { GearHeadline, PrepGearLine, StepGearChips } from '@/features/recipes/RecipeGear'
 import type { RecipeLike, UserGear } from '@/lib/recipe-equipment'
+import { ScaleChip } from '@/features/scale/ScaleChip'
 
 
 const POINT_LABEL = { hervidor: 'temperatura del agua', camara_superior: 'temperatura en la cámara superior', esfera_inferior: 'temperatura en la esfera', caldera: 'temperatura de la caldera' } as const
@@ -74,6 +75,8 @@ export function PrepStep({
         {/* George (13 dic): el primer paso se llama así en todas las recetas */}
         {first ? 'Preparemos tu café' : step.name}
       </h1>
+      {/* P-19: la báscula se conecta antes de empezar; nunca bloquea el brew (D-51). TODO(ds-pendiente): P-117 */}
+      {!post ? <ScaleChip /> : null}
       {post && brewElapsedMs !== null ? (
         <p className="t-caption text-fg-2">
           Tiempo del brew: <span className="num">{formatDuration(brewElapsedMs / 1000)}</span>

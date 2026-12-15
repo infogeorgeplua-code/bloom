@@ -1,4 +1,5 @@
 import { Pause } from 'lucide-react'
+import { ScaleChip } from '@/features/scale/ScaleChip'
 import { Button, IconButton, InfoList, TimerRing, TopBar } from '@/components'
 import { formatDuration } from '@/lib/format'
 import { StepProgress } from './StepProgress'
@@ -48,6 +49,7 @@ export function TimedStep({
         windowText={p.totalMaxS === null ? '—' : formatDuration(p.totalMaxS)}
         elapsedText={formatDuration(elapsedMs / 1000)}
         onExit={onExit}
+        extra={<ScaleChip compact />}
       />
       <StepProgress total={p.steps.length} current={view.index + 1} align="center" />
       <div key={view.step.id} className="step-enter flex flex-col gap-3">
