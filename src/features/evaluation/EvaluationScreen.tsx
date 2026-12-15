@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Check, ChevronUp, Info } from 'lucide-react'
-import { Button, Chip, ChipGrid, RatingScale, TopBar } from '@/components'
+import { Button, Chip, ChipGrid, RatingScale, TextField, Toggle, TopBar } from '@/components'
 import { FlowShell } from '@/features/shell/AppShell'
 import { todayISO } from '@/features/coffees/coffee-form'
 import {
@@ -62,6 +62,7 @@ import {
   toggleFamily,
   toggleSymptom,
 } from './review-flow'
+import { ABLE_KONE_TARGET_S, formatClock, isAbleKone, parseClock } from './able-kone'
 
 type Phase = 'perfil' | 'calidad' | 'resultado'
 
@@ -91,6 +92,9 @@ export function EvaluationScreen() {
   const [result, setResult] = useState<EvaluationResult | null>(null)
   const [diagnosis, setDiagnosis] = useState<TastingResult | null>(null)
   const [busy, setBusy] = useState(false)
+  // Able Kone (P-17 bloque D): tiempo total (propuesto: el del brew) y si rebalsó
+  const [drainText, setDrainText] = useState('')
+  const [overflow, setOverflow] = useState(false)
 
   useEffect(() => {
     void (async () => {
@@ -103,6 +107,8 @@ export function EvaluationScreen() {
       const r = s.rating === null ? await startReview(db, sessionId) : null
       setLoaded({ session: s, recipe, hasGrinder: Boolean(setup.grinder) })
       setReview(r)
+      setDrainText(formatClock(r?.drain?.totalS ?? s.durationS))
+      setOverflow(r?.drain?.overflow ?? false)
       // Retomar: el Paso 1 si no lo pasaste; si no, el Paso 2 con lo que ya marcaste (las etapas viejas también)
       if (r && r.stage !== 'perfil') {
         setPhase('calidad')
@@ -221,20 +227,24 @@ export function EvaluationScreen() {
   // ── Paso 2 · ¿Cómo quedó tu café? Calidad, lo que notaste y la nota ──
   if (phase === 'calidad') {
     const q = finalQualityScore(review.quality)
+    const able = isAbleKone(session.configId ?? recipe.params.motor?.configId)
+    const drainS = able ? parseClock(drainText) : null
+    const drainError = able && drainS === null ? 'Escribe el tiempo como m:ss, por ejemplo 3:15' : undefined
     const pickSymptoms = (v: Symptom[]) => {
       setSymptoms(v)
       void saveMoment(getDb(), sessionId, FINAL_MOMENT, { symptoms: v, tempC: null, tempEstimated: true })
     }
     const finish = async () => {
-      if (!rating) return
+      if (!rating || drainError) return
       setBusy(true)
       const db = getDb()
       await saveMoment(db, sessionId, FINAL_MOMENT, { symptoms, tempC: null, tempEstimated: true })
       const diag = engineSymptoms(session.method, { [FINAL_MOMENT]: { symptoms, tempC: null, tempEstimated: true } })
       setDiagnosis(diag.result)
-      const res = await evaluateBrew(db, { sessionId, rating, symptoms: diag.keys, notes: null, todayISO: todayISO() })
+      const drain = able && drainS !== null ? { totalS: drainS, overflow } : undefined
+      const res = await evaluateBrew(db, { sessionId, rating, symptoms: diag.keys, notes: null, todayISO: todayISO(), drain, diagnosis: diag.result?.diagnosis ?? null })
       const t = Date.now()
-      const done: BrewReview = { ...review, stage: 'completa', completedAt: t, durationMs: review.durationMs ?? t - review.startedAt }
+      const done: BrewReview = { ...review, stage: 'completa', completedAt: t, durationMs: review.durationMs ?? t - review.startedAt, ...(drain ? { drain } : {}) }
       update({ ...done, snapshot: snapshotOf(done) })
       setResult(res)
       setBusy(false)
@@ -247,7 +257,7 @@ export function EvaluationScreen() {
         footer={
           <div className="flex flex-col gap-2">
             {!rating ? <p className="t-caption text-center text-fg-3">Elige una nota para ver el resultado.</p> : null}
-            <Button size="lg" fullWidth loading={busy} disabled={!rating} onClick={() => void finish()}>
+            <Button size="lg" fullWidth loading={busy} disabled={!rating || Boolean(drainError)} onClick={() => void finish()}>
               Ver resultado
             </Button>
           </div>
@@ -295,6 +305,29 @@ export function EvaluationScreen() {
           defect={review.defect}
           onDefect={(d) => update({ ...review, defect: d })}
         />
+        {able ? (
+          // TODO(ds-pendiente): P-48, sin frame de Figma para el drenaje del Able Kone; compuesto con componentes del DS
+          <section aria-labelledby="drenaje" className="flex flex-col gap-3 border-t border-line pt-5">
+            <div className="flex flex-col gap-1">
+              <h2 id="drenaje" className="t-title text-fg">
+                Drenaje del Able Kone
+              </h2>
+              <p className="t-body text-fg-2">
+                Con el filtro metálico la molienda se ajusta por el drenaje. Meta: <span className="num">{formatClock(ABLE_KONE_TARGET_S[0])}</span>–
+                <span className="num">{formatClock(ABLE_KONE_TARGET_S[1])}</span>.
+              </p>
+            </div>
+            <TextField
+              label="¿Cuándo terminó de drenar? (m:ss)"
+              value={drainText}
+              onChange={(e) => setDrainText(e.target.value)}
+              inputMode="numeric"
+              error={drainError}
+            />
+            <p className="t-caption text-fg-3">Propuesto: el tiempo de tu brew hasta Terminar brew. Corrígelo si siguió goteando.</p>
+            <Toggle label="Rebalsó" checked={overflow} onChange={setOverflow} />
+          </section>
+        ) : null}
         <section aria-labelledby="nota" className="flex flex-col gap-3 border-t border-line pt-5">
           <div className="flex flex-col gap-1">
             <h2 id="nota" className="t-title text-fg">

@@ -1,0 +1,111 @@
+{
+  "_note": "Params de una V1 del motor P-14.1 (V60 equilibrado, café lavado medio, K-Ultra). Foto tomada antes de borrar el motor en el bloque D de P-17 (14 dic): las pruebas de la fase 4 siguen recorriendo el mismo camino.",
+  "params": {
+    "doseG": 15,
+    "waterG": 240,
+    "ratio": 16,
+    "tempC": 92,
+    "tempRangeC": null,
+    "tempPoint": "hervidor",
+    "grind": {
+      "descriptor": "media-fina",
+      "clicks": 73
+    },
+    "waterBlendIds": [],
+    "steps": [
+      {
+        "id": "v60-prep",
+        "type": "prep",
+        "name": "Prepara",
+        "icon": "list-checks",
+        "instruction": "Muele 15 g (media-fina). Agua a 92 °C. Enjuaga el filtro, descarta el agua y tara con el V60 encima.",
+        "purpose": null,
+        "technique": null,
+        "targetG": null,
+        "startS": null,
+        "endS": null,
+        "refLabel": null,
+        "optional": false,
+        "count": null
+      },
+      {
+        "id": "v60-bloom",
+        "type": "pour",
+        "name": "Bloom",
+        "icon": "droplet",
+        "instruction": null,
+        "purpose": "El café recién tostado guarda CO₂. Este poco de agua lo deja salir, para que después el agua moje todo el café por igual.",
+        "technique": "Vierte en espiral rápida y gira suavemente el dripper 3 veces.",
+        "targetG": 45,
+        "startS": 0,
+        "endS": 40,
+        "refLabel": null,
+        "optional": false,
+        "count": null
+      },
+      {
+        "id": "v60-pour1",
+        "type": "pour",
+        "name": "Primer vertido",
+        "icon": "citrus",
+        "instruction": null,
+        "purpose": "Empieza la extracción principal. La espiral desde el centro moja todo el café sin tocar el papel, por donde el agua se escaparía sin pasar por el café.",
+        "technique": "Espiral lenta desde el centro hacia afuera, sin tocar los bordes.",
+        "targetG": 140,
+        "startS": 45,
+        "endS": 70,
+        "refLabel": null,
+        "optional": false,
+        "count": null
+      },
+      {
+        "id": "v60-pour2",
+        "type": "pour",
+        "name": "Segundo vertido",
+        "icon": "bean",
+        "instruction": null,
+        "purpose": "Sigue sumando agua al centro, lento, para que el nivel se mantenga estable.",
+        "technique": "Al centro, lento y constante.",
+        "targetG": 200,
+        "startS": 90,
+        "endS": 110,
+        "refLabel": null,
+        "optional": false,
+        "count": null
+      },
+      {
+        "id": "v60-pour3",
+        "type": "pour",
+        "name": "Vertido final",
+        "icon": "sparkles",
+        "instruction": null,
+        "purpose": "Completa el agua de la receta.",
+        "technique": "Espiral exterior, sin girar el dripper ni remover el café.",
+        "targetG": 240,
+        "startS": 130,
+        "endS": 150,
+        "refLabel": null,
+        "optional": false,
+        "count": null
+      },
+      {
+        "id": "v60-wait",
+        "type": "wait",
+        "name": "Decantación",
+        "icon": "hourglass",
+        "instruction": null,
+        "purpose": "El agua que queda termina de pasar por el café y el filtro. Cuando deja de gotear, está listo.",
+        "technique": "No añadas agua. Retira el dripper al terminar.",
+        "targetG": null,
+        "startS": 150,
+        "endS": 180,
+        "refLabel": null,
+        "optional": false,
+        "count": null
+      }
+    ],
+    "totalMinS": 160,
+    "totalMaxS": 180,
+    "warnings": []
+  }
+}

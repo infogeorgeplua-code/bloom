@@ -97,6 +97,7 @@ Si respondiste menos del 60 % del peso, o falta un atributo clave del perfil, el
    - **R4:** nota 3 con diagnóstico → medio paso.
    - **R3:** nota 4 → se guarda la pista. Si se repite en el brew siguiente de esa versión, cambia medio paso.
    - **R8:** nota 1–3 sin diagnóstico → no se inventa un ajuste ("Sin cambio propuesto").
+   - **Able Kone (bloque D, P-107):** con la configuración V60 · Able Kone, el Paso 2 pregunta cuándo terminó de drenar (propone el tiempo del brew) y si rebalsó. **Manda el drenaje**: rebalsó o pasó de 3:30 → +3 clics (más grueso); antes de 3:00 y la cata dijo subextraído → −3 clics; en la meta (3:00–3:30) → no hay cambio. Es una propuesta (necesita tu OK) y la cata queda como texto.
    - **D-37 (agua, bloque C):** si esta taza usó otra mezcla de agua que la taza evaluada anterior de la misma receta, el agua fue el cambio de esa taza. No se propone otro ajuste (ni cambio, ni volver, ni desbloquear) y se dice "En esta taza cambiaste el agua (A → B)". R2 (bloquear con nota 5) sí sigue. Si la próxima taza con la nueva agua sale igual, ahí se propone el ajuste.
 4. **Nada cambia sin tu OK.** "Usar V3 la próxima vez" crea la versión nueva; "Mantener" no toca nada.
 

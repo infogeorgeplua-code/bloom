@@ -107,8 +107,8 @@ describe('Aprendizaje (fase 4) con K-Ultra: 3 clics por paso', () => {
   it('paso completo = ±3 clics; medio paso = 1,5 → 2 clics (regla 4 del motor v2)', async () => {
     const { materialize } = await import('@/features/evaluation/brew-adjust')
     const { K_ULTRA_GRIND_STEP } = await import('@/features/recipes/grinders')
-    const { baseRecipe } = await import('@/features/recipes/recipe-engine.legacy')
-    const params = { ...baseRecipe('v60').params, grind: { descriptor: 'media-fina', clicks: 73 } }
+    const { systemRecipe } = await import('@/lib/recipes')
+    const params = { ...systemRecipe('v60')!.params, grind: { descriptor: 'media-fina', clicks: 73 } }
     const ctx = { method: 'v60' as const, grinder: K_ULTRA_GRIND_STEP, prepAltitudeM: null }
     expect(materialize({ variable: 'grindClicks', delta: -1 }, false, params, ctx)).toMatchObject({ before: 73, after: 70 })
     expect(materialize({ variable: 'grindClicks', delta: -1 }, true, params, ctx)).toMatchObject({ before: 73, after: 71 })

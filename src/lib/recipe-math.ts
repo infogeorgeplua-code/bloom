@@ -2,7 +2,7 @@
  * Cálculos de receta que no son "el motor": límites de temperatura por método y techo por ebullición
  * local, definición de ratio, redondeo de agua, reescalado de metas y frescura del café.
  * P-17: los usan el motor v2 (`@/lib/recipe-engine`), el aprendizaje (fase 4) y las fichas de café.
- * Salieron del motor P-14.1 (hoy `features/recipes/*.legacy.ts`) para que no haya dos versiones.
+ * Salieron del motor P-14.1 (borrado en el bloque D de P-17) para que no haya dos versiones.
  * La frescura sale del motor v2 (bloom-motor §3.6): no hay otra tabla de ventanas.
  */
 import type { Method, RecipeStep } from '@/lib/schemas/recipe-seed'

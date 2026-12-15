@@ -12,9 +12,12 @@ import {
   type AdjustVersion,
   type EvaluatedBrew,
 } from '@/features/evaluation/brew-adjust'
-import { baseRecipe } from '@/features/recipes/recipe-engine.legacy'
+import { systemRecipe } from '@/lib/recipes'
 import type { AdjustMeta, RatingLevel, Symptom } from '@/lib/schemas/evaluation'
 import { RecipeParams, type Method } from '@/lib/schemas/recipe-seed'
+
+/** Receta base del método (antes `baseRecipe` del motor P-14.1, borrado en el bloque D) */
+const baseRecipe = (m: Method) => systemRecipe(m)!
 
 // Molino de prueba: la lógica es genérica (el K-Ultra real da 3 clics por paso, ver evaluation-db.test)
 const GRINDER: GrindStep = { minClicks: 1, maxClicks: 38, clicksPerStep: 2 }

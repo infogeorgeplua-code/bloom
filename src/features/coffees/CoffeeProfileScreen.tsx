@@ -15,7 +15,6 @@ import { METHOD_LABEL } from '@/features/home/monthly-stats'
 import { adjustStockTo, archiveCoffee, finishBag, loadSummary, openBag } from '@/lib/library-db'
 import { getDb } from '@/lib/offline-db'
 import { loadRecipeHistory, type RecipeHistory } from '@/lib/evaluation-db'
-import { OBJECTIVE_LABEL, type Objective } from '@/features/recipes/engine-tables.legacy'
 import { configLabel } from '@/features/make-coffee/motor-recipe'
 import { PROFILE_LABEL, type Profile } from '@/lib/recipe-engine'
 import type { RatingLevel } from '@/lib/schemas/evaluation'
@@ -25,6 +24,16 @@ import { BAG_SIZES, daysWord, parseNumber, todayISO, ROAST_STATE_TEXT } from './
 
 type Sheet = null | 'adjust' | 'bag' | 'archive'
 
+/** Objetivos del motor P-14.1 (borrado en el bloque D de P-17): las versiones de antes siguen nombrándose igual */
+const LEGACY_OBJECTIVE_LABEL: Record<string, string> = {
+  equilibrado: 'Equilibrado',
+  brillante: 'Brillante',
+  dulce: 'Dulce',
+  cuerpo: 'Con cuerpo',
+  claridad: 'Más claridad',
+  para_alguien_mas: 'Para alguien más',
+}
+
 /**
  * Título de cada receta del café. P-17: las del motor v2 dicen configuración y perfil
  * (recipeId `motor:<café>:<config>:<perfil>`); las de antes, método y objetivo.
@@ -32,7 +41,7 @@ type Sheet = null | 'adjust' | 'bag' | 'archive'
 function recipeHeading(r: RecipeHistory): string {
   const motor = r.recipeId.match(/^motor:[^:]+:([^:]+):([^:]+)$/)
   if (motor) return `${configLabel(motor[1]!)} · ${PROFILE_LABEL[motor[2] as Profile] ?? ''}`
-  return `${METHOD_LABEL[r.method]} · ${OBJECTIVE_LABEL[r.objective as Objective] ?? 'Receta base'}`
+  return `${METHOD_LABEL[r.method]} · ${(r.objective && LEGACY_OBJECTIVE_LABEL[r.objective]) || 'Receta base'}`
 }
 
 function relativeDays(epochMs: number, now: number): string {

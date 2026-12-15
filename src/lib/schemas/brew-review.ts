@@ -43,6 +43,8 @@ export const BrewReview = z.object({
   completedAt: z.number().optional(),
   durationMs: z.number().optional(),
   snapshot: ReviewSnapshot.optional(),
+  /** Able Kone (P-17 bloque D): tiempo total en segundos y si rebalsó */
+  drain: z.object({ totalS: z.number().int().min(0).max(3600), overflow: z.boolean() }).optional(),
 })
 export type BrewReview = z.infer<typeof BrewReview>
 

@@ -114,7 +114,7 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 ## Estado del proyecto (actualizado 14 dic 2026)
 **En producción:** https://www.bloomcoffe.com. Vercel despliega solo desde `main` en GitHub `infogeorgeplua-code/bloom`. Supabase: proyecto `sedzxryrkljrzosadfid`, migraciones en `supabase/migrations/` (init, p15_recetas_v2, p15b_servicio, p17_motor_v2 y p18_brew_review aplicadas; la de P-18 el 14 dic, con respaldo `supabase/backups/2026-12-14-antes-de-p18-*` y OK de George). Hay proyectos duplicados en Vercel: George debe confirmar cuál tiene el dominio (probablemente `bloom-iz3x`) antes de borrar alguno.
 
-**Último commit:** "Bloom D-49 y P-68: evaluación con una sola cata final, Switch híbrido y migración 5 (George, 14 dic)" (`038a7e1`), en `main`. El bloque C (agua) va en el commit siguiente.
+**Último commit:** "Bloom P-17 bloque C: agua v3 con Splendor + Panna predeterminada, Epsom y D-37 (George, 14 dic)" (`f3790fc`), en `main` y en vivo.
 
 **Historial de entregas**
 | Commit | Entrega |
@@ -130,7 +130,8 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 | `559ba67`, `1279730` | Ajustes de George al bloque B (P-85, P-86): sin vista previa, "Tu café" una sola vez, Métodos recomendados, desgloses, decantación y Servir en cascada (13 dic) |
 | `d401318` | P-18: Evaluar receta en 3 pasos (perfil, calidad, resultado con radar), cata en 3 momentos, "Cata pendiente", Dexie v5 (14 dic) |
 | `038a7e1` | D-49: evaluación con una sola cata final (3 pantallas, calidad en 4), migración SQL 5 (`review`), Switch híbrido de Kasuya en el seed (P-68) (14 dic) |
-| (este commit) | P-17 bloque C: agua v3 (Splendor + Panna predeterminada, Splendor + Epsom, Tesalia retirada), D-37 en la evaluación, seed 3 (14 dic) |
+| (este commit) | P-17 bloque D: Able Kone ajusta la molienda por el drenaje (P-107), motor P-14.1 borrado (P-74) (14 dic) |
+| `f3790fc` | P-17 bloque C: agua v3 (Splendor + Panna predeterminada, Splendor + Epsom, Tesalia retirada), D-37 en la evaluación, seed 3 (14 dic) |
 
 **Qué existe hoy**
 - Home, Hacer café ("¿Qué receta preparas?": Recomendado + Otras recetas + objetivos), Ver receta, vista previa, Brew Mode, resumen y evaluación, Servir, Setup (molino, agua, termómetro, sifón, **Mi equipo**), inventario local de bolsas.
@@ -145,7 +146,8 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 - **Ajustes de George al bloque B (13 dic, P-85):** Brew Mode ya no tiene vista previa (`BrewMode` arranca solo; el aviso de implementos y el agua con desglose y "Base de hoy" van en "Preparando la magia", con ratio). "Tu café" se muestra una vez: un café del stock con tueste lo salta y lo que completas se guarda en la ficha (`stepsFor(mode, skipDescribe)`, `recordWithDraft`). Configuración = "Métodos recomendados" + "Sugerencia experimental". Tu receta: `recipeTitle`, `WaterTotal` y `DisclosureRow` (agua y vertidos), `leverText`, Implementos. El flujo se guarda en `sessionStorage` y se restaura al volver; "Salir" en prep vuelve a la receta (`brew-return.ts`). El último paso con tiempo máximo cuenta lo que falta para retirar el filtro. Servir: cascada en línea de tiempo. Agua compartida en `use-brew-water.ts`.
 - **D-49 (George, 14 dic) sobre P-18:** una sola cata, al final (sin momentos ni temperatura). Paso 1 perfil; Paso 2 calidad en 4 ítems (sabor, acidez, boca, retrogusto; número con 3) + síntomas + nota 1–5; Paso 3 resultado + "Para la próxima taza" en la misma pantalla (`Outcome` con `lead`). La cata se guarda en `tasting.al_enfriarse` (`FINAL_MOMENT`); `engineSymptoms` promueve la "pista" de un solo momento a cambio. `review` y `legacy_symptoms` ya sincronizan (migración SQL 5). Lógica para George en `docs/evaluar-receta-logica.md`. **Switch (P-68):** plantilla `kasuya-switch-hibrido@1` en el seed (delta + catálogo `switch`), `SEED_COPY_VERSION` 5; `switchSteps` usa sus tiempos (~) con las metas y temperaturas del motor.
 - **P-18 (14 dic, antes de D-49):** `/evaluar` es el Brew Review (`EvaluationScreen.tsx`, `EvaluationOutcome.tsx`, `LevelScale.tsx`, `ReviewRadar.tsx`, `review-flow.ts`). Paso 1: 8 atributos de intensidad + familias (máx. 3). Paso 2: 6 ítems de calidad + 12 síntomas (D-44) + "Sabor extraño" con defectos. Paso 3: `scoreReview` (estado, x de y, % truncado, radar + tabla, lectura, "~ Hipótesis de Bloom"), solo si el brew tiene perfil. Luego tibio y al enfriarse (solo síntomas, temperatura estimada ~ o medida) y la nota 1–5 al final. "Para la próxima taza": `engineSymptoms` (diagnoseTasting) → claves de diagnóstico → R1–R8 (P-99). `BrewSession.review` y `legacySymptoms` en **Dexie v5** (`migrateToV5`), solo locales (P-95: falta la migración SQL). Home: "Cata pendiente" + Retomar. `Symptom` del motor ganó `sabor_extrano` (también en `docs/recipe-engine.P-17.ts`). check-copy prohíbe "mejora/garantiza/asegura".
-- El motor P-14.1 (objetivos) está en cuarentena en `src/features/recipes/*.legacy.ts`: ya solo lo usan `library-db` (funciones viejas) y sus tests; se borra en el bloque D (P-74). Lo compartido (ebullición, `clampTempC`, `roundWater`, frescura con `freshnessRow`) vive en `src/lib/recipe-math.ts`.
+- **P-17 bloque D (14 dic, en producción):** el motor P-14.1 se borró (P-74): sin `*.legacy.ts`, sin `findActiveVersion`/`saveEngineVersion`; la ficha del café nombra los objetivos viejos con `LEGACY_OBJECTIVE_LABEL`; las pruebas de la fase 4 usan una V1 guardada como fixture (`tests/fixtures/engine-p14-v1.json`, `tests/unit/helpers/legacy-version.ts`). **Able Kone** (`src/features/evaluation/able-kone.ts`): con la configuración `v60-able`, el Paso 2 pregunta cuándo terminó de drenar (propone `durationS`, m:ss) y si rebalsó; `evaluateBrew({ drain, diagnosis })` usa `ableKoneGrindHint` y **manda el drenaje** (P-107): ±3 clics como propuesta R5, en la meta no hay cambio, la cata queda como texto. Se guarda en `review.drain`. Los puntos 12–13 del bloque D ya los cubrían D-49 y el bloque C.
+- Lo compartido (ebullición, `clampTempC`, `roundWater`, frescura con `freshnessRow`) vive en `src/lib/recipe-math.ts`.
 - La fase 4 con seed: como la base V60 ya no trae clics, el e2e es **V2 → V3 revertida → V2 ⭐** (P-73); el revertir con molienda lo cubre `evaluation-db.test.ts` (K-Ultra 73 → 71).
 - Sync con Supabase: brews, evaluaciones, recetas del usuario y Setup. Las recetas seed no se suben.
 
@@ -156,12 +158,13 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 - `src/lib/schemas/recipe-seed.ts` — Zod del seed. `src/lib/library-db.ts`, `src/lib/offline-db.ts` — Dexie (schema v4).
 - `src/features/brew-mode/brew-machine.ts` — máquina del brew (estados prep/countdown/timed/paused/post/finished). Pantallas en `src/features/brew-mode/screens/`.
 - `src/features/make-coffee/` — Hacer café v2 (P-17 bloque B). `src/lib/motor-db.ts` — versiones del motor, R0, "Lo de siempre".
-- `src/features/recipes/` — Otras recetas (`OtherRecipesScreen.tsx`), `RecipeGear.tsx` (implementos y café del autor), `use-recipe-gear.ts`, `grinders.ts` (K-Ultra), `engine-tables.legacy.ts` y `recipe-engine.legacy.ts` (motor P-14.1 en cuarentena). Capa de textos del seed: `src/lib/seed-copy.ts`.
+- `src/features/recipes/` — Otras recetas (`OtherRecipesScreen.tsx`), `RecipeGear.tsx` (implementos y café del autor), `use-recipe-gear.ts`, `grinders.ts` (K-Ultra). Capa de textos del seed: `src/lib/seed-copy.ts`.
 - `src/features/setup/` — Setup, `user-gear.ts`, `brew-kit.ts` (configuraciones y Bookoo) y `MyGearSection.tsx`. `src/features/serving/` — Servir.
 - `scripts/build-seed-v2.2.ts` y `scripts/seed-known-issues.ts` (falsos positivos conocidos, P-52).
 - Service worker: `src/app/serwist/[path]/route.ts` precachea cada `/brew-mode/<id>`.
 
-**Última verificación (bloque C, agua v3, 14 dic):** `npm run check` verde (548 unit, con `water-v3.test.ts`); e2e 48/48 en una corrida completa (con `agua.spec.ts` y el 358 + 192 en `p17b`). Sin migración SQL nueva (`waterBlendId` ya sincronizaba).
+**Última verificación (bloque D, 14 dic):** `npm run check` verde (497 unit: salieron las del motor P-14.1, entraron `able-kone.test.ts`); e2e 48/49 en la corrida completa con `able-kone.spec.ts`; `fase-3` se pasó de 30 s y pasa al repetirla sola (31,6 s: está al borde del límite).
+**Antes (bloque C, agua v3, 14 dic):** `npm run check` verde (548 unit, con `water-v3.test.ts`); e2e 48/48 en una corrida completa (con `agua.spec.ts` y el 358 + 192 en `p17b`). Sin migración SQL nueva (`waterBlendId` ya sincronizaba).
 **Antes (D-49 + P-68 + migración 5, 14 dic):** `npm run check` verde (537 unit); e2e 46/46 en una corrida completa; `test:cloud` 28/28 (con `migration-p18`, puertos 543xx solo durante la prueba). Migración 5 aplicada al Supabase real.
 **Antes (ajustes P-85 y P-86, 13 dic):** `npm run check` verde (519 unit); e2e 42/44 en la corrida completa y los 2 que fallaron (selectores de la prueba) pasan al repetir `fase-3` y `fase-4`. Sin migración nueva.
 **Antes (P-17 bloque B, 13 dic):** `npm run check` verde (515 unit); e2e 44/44 (43 en la corrida completa + `p17b` al repetir).
@@ -178,7 +181,7 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 | P-71 | Clics de K-Ultra para las bases V60, AeroPress y Espresso | Descriptor sin número (Simpo ya usa 73) |
 | P-80 | V60 en K-Ultra: motor 73 vs manual 7.5 | 73 en todo |
 | P-73 | La fase 4 no mueve molienda en bases seed sin clics | Solo temperatura; e2e V2 → V3 revertida → V2 ⭐ |
-| P-74 | Motor P-14.1 en cuarentena (`*.legacy.ts`) | Ya fuera de las pantallas; se borra en el D |
+| P-107 | Able Kone: drenaje vs cata | George (14 dic): manda el drenaje; la cata como texto |
 | P-102 | Switch: motor dice "10 s; abrir", la plantilla abre a ~1:45 | Brew Mode usa la plantilla; recomendación: cambiar la frase del motor |
 | P-103 | Recetas sin perfil | George: se asigna al trabajarlas y guardarlas; hoy "Tu perfil quedó registrado" |
 | P-104 | Alcalinidad 34–41 del doc de agua vs HCO₃ × 0,82 | Rangos de P-17: 52–54 y 32–34 |
@@ -203,6 +206,6 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 | P-10 | Fuentes del seed de campeones (grokipedia / wikipedia) | George reemplaza URL |
 | P-11, P-12, P-15, P-18, P-19, P-21, P-22 | `stock_adjustments`, Lighthouse por ruta, tema claro sin `--danger`/`--warning`, colores en sheet claro, Figma `6:2` desactualizado, tamaños sin token, `StepTimeline` | Ver `bloom_decisions.md` |
 
-**Siguiente:** prueba de George en el teléfono del bloque C en el teléfono (Setup → Agua, V60 4:6 con 550 g → 358 g de Splendor + 192 g de Panna, Floral con el aviso de alcalinidad, cambiar a Epsom y evaluar). Además: revisión en el teléfono de la evaluación sintetizada (D-49), del Switch híbrido y de los ajustes del bloque B; decidir P-102.
+**Siguiente:** prueba en el teléfono del Able Kone (Cuerpo → V60 · Able Kone → evaluar con 3:45 → +3 clics). Prueba en el teléfono del bloque C (Setup → Agua, V60 4:6 con 550 g → 358 g de Splendor + 192 g de Panna, Floral con el aviso de alcalinidad, cambiar a Epsom y evaluar). Además: revisión en el teléfono de la evaluación sintetizada (D-49), del Switch híbrido y de los ajustes del bloque B; decidir P-102.
 
 **Más adelante (no empezar sin OK):** fase 6 (IA: extracción de foto y resumen con URL, evals E-01/E-02), fase 7 (discurso), login con Google OAuth al final.

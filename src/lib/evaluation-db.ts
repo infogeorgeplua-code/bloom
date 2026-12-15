@@ -17,7 +17,8 @@ import { getSetup } from './library-db'
 import { K_ULTRA_GRIND_STEP } from '@/features/recipes/grinders'
 import { ensureSeed, type BloomDB, type BrewSessionRecord, type RecipeVersionRecord } from './offline-db'
 import { REVIEW_MODEL_VERSION } from './brew-review'
-import type { Moment, Symptom as EngineSymptom } from './recipe-engine'
+import type { Moment, Symptom as EngineSymptom, TastingResult } from './recipe-engine'
+import { drainOutcome, type DrainAnswer, type DrainResult } from '@/features/evaluation/able-kone'
 import type { BrewReview } from './schemas/brew-review'
 
 const uuid = () => crypto.randomUUID()
@@ -61,6 +62,8 @@ export interface EvaluationResult {
    * El agua fue el cambio de esta taza: no se propone otro ajuste. null = misma agua o sin dato
    */
   waterChange: { from: string; to: string } | null
+  /** Able Kone: lo que respondiste del drenaje y lo que pide la pista (P-17 bloque D). null = otra configuración */
+  drain: DrainResult | null
 }
 
 /** Ajustes que el cambio de agua confunde (D-37): ninguno se propone en la taza en que cambió el agua */
@@ -85,7 +88,17 @@ async function waterChangeOf(db: BloomDB, history: EvaluatedBrew[], sessionId: s
  */
 export async function evaluateBrew(
   db: BloomDB,
-  args: { sessionId: string; rating: RatingLevel; symptoms: Symptom[]; notes: string | null; todayISO: string },
+  args: {
+    sessionId: string
+    rating: RatingLevel
+    symptoms: Symptom[]
+    notes: string | null
+    todayISO: string
+    /** Able Kone (P-17 bloque D): tiempo total y si rebalsó. Con esto manda el drenaje (P-107) */
+    drain?: DrainAnswer
+    /** Diagnóstico de la cata final: la pista del Able Kone lo usa como sabor */
+    diagnosis?: TastingResult['diagnosis'] | null
+  },
 ): Promise<EvaluationResult | null> {
   const session = await db.brewSessions.get(args.sessionId)
   if (!session) return null
@@ -98,19 +111,23 @@ export async function evaluateBrew(
   const latest = history.find((b) => b.sessionId === session.id)
   if (!latest) return null
   const [setup, coffee] = await Promise.all([getSetup(db), current.coffeeId ? db.coffees.get(current.coffeeId) : undefined])
-  const outcome = proposeAdjustment({
+  const ctx = { method: current.method, grinder: setup.grinder ? K_ULTRA_GRIND_STEP : null, prepAltitudeM: setup.brewAltitudeM }
+  const proposed = proposeAdjustment({
     current,
     versions,
     history,
     latest,
-    ctx: { method: current.method, grinder: setup.grinder ? K_ULTRA_GRIND_STEP : null, prepAltitudeM: setup.brewAltitudeM },
+    ctx,
     roastDateISO: coffee?.roastDateISO ?? null,
     todayISO: args.todayISO,
   })
+  const able = args.drain ? drainOutcome({ outcome: proposed, current, latest, drain: args.drain, diagnosis: args.diagnosis ?? null, ctx }) : null
+  const outcome = able?.outcome ?? proposed
   const waterChange = await waterChangeOf(db, history, session.id)
   return {
     outcome: waterChange && WATER_CONFOUNDED.has(outcome.kind) ? { kind: 'keep', hint: null } : outcome,
     waterChange,
+    drain: able?.drain ?? null,
     current,
     evaluatedCount: history.length,
     nextNumber: Math.max(0, ...versions.map((v) => v.number)) + 1,

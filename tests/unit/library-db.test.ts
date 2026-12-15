@@ -5,16 +5,14 @@ import { BloomDB, ensureSeed, type BrewSessionRecord } from '@/lib/offline-db'
 import {
   adjustStockTo,
   createCoffee,
-  findActiveVersion,
   getRecipeVersion,
   getSetup,
   loadSummaries,
   openBag,
   saveBrewSession,
-  saveEngineVersion,
   saveSetup,
 } from '@/lib/library-db'
-import { generateRecipe } from '@/features/recipes/recipe-engine.legacy'
+import { addLegacyVersion } from './helpers/legacy-version'
 import { kUltraSetup } from '@/features/recipes/grinders'
 import { EMPTY_SETUP } from '@/lib/schemas/coffee'
 
@@ -58,8 +56,7 @@ describe('inventario local (P-25)', () => {
     await ensureSeed(db, 1)
     const coffeeId = await createCoffee(db, COFFEE, 250, 10)
     const coffee = (await db.coffees.get(coffeeId))!
-    const out = generateRecipe({ method: 'v60', objective: 'dulce', coffee, setup: EMPTY_SETUP, todayISO: '2026-11-04' })
-    const versionId = await saveEngineVersion(db, { coffee, method: 'v60', objective: 'dulce', output: out, nowEpochMs: 20 })
+    const versionId = await addLegacyVersion(db, { coffee, objective: 'dulce', nowEpochMs: 20 })
 
     await saveBrewSession(db, session('s1', versionId))
     const saved = (await db.brewSessions.get('s1'))!
@@ -91,8 +88,7 @@ describe('inventario local (P-25)', () => {
     const coffeeId = await createCoffee(db, { ...COFFEE, name: 'Sin bolsa' }, null, 10)
     expect(await db.bags.count()).toBe(0)
     const coffee = (await db.coffees.get(coffeeId))!
-    const out = generateRecipe({ method: 'v60', objective: 'equilibrado', coffee, setup: EMPTY_SETUP, todayISO: '2026-11-04' })
-    const v = await saveEngineVersion(db, { coffee, method: 'v60', objective: 'equilibrado', output: out })
+    const v = await addLegacyVersion(db, { coffee, objective: 'equilibrado' })
     await saveBrewSession(db, session('s2', v))
     expect((await db.brewSessions.get('s2'))!.bagId).toBeNull()
   })
@@ -105,16 +101,12 @@ describe('inventario local (P-25)', () => {
   })
 })
 
-describe('recetas del motor (R1)', () => {
-  it('guarda la V1 y la reutiliza para el mismo café + método + objetivo', async () => {
+describe('versiones guardadas (getRecipeVersion)', () => {
+  it('una V1 del motor P-14.1 guardada en el teléfono se sigue leyendo; el seed también', async () => {
     fresh()
     const coffeeId = await createCoffee(db, COFFEE, 250, 10)
     const coffee = (await db.coffees.get(coffeeId))!
-    expect(await findActiveVersion(db, coffeeId, 'v60', 'dulce')).toBeNull()
-    const out = generateRecipe({ method: 'v60', objective: 'dulce', coffee, setup: EMPTY_SETUP, todayISO: '2026-11-04' })
-    const id = await saveEngineVersion(db, { coffee, method: 'v60', objective: 'dulce', output: out })
-    expect((await findActiveVersion(db, coffeeId, 'v60', 'dulce'))?.id).toBe(id)
-    expect(await findActiveVersion(db, coffeeId, 'v60', 'brillante')).toBeNull()
+    const id = await addLegacyVersion(db, { coffee, objective: 'dulce' })
     const v = await getRecipeVersion(db, id)
     expect(v).toMatchObject({ source: 'engine', number: 1, coffeeId, name: 'El Paraíso Sidra · Dulce' })
     expect(await getRecipeVersion(db, 'espresso-base-v1')).toMatchObject({ source: 'seed' })

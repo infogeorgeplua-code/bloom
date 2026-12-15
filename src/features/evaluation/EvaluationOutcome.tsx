@@ -15,6 +15,7 @@ import type { TastingResult } from '@/lib/recipe-engine'
 import type { RecipeVersion } from '@/lib/schemas/recipe-seed'
 import { reasonFor } from './brew-adjust'
 import { basedOnText, diffRows } from './evaluation-copy'
+import { formatClock } from './able-kone'
 
 const DIAG_TEXT: Record<NonNullable<TastingResult['diagnosis']>, string> = {
   subextraido: 'le faltó extracción (ácido punzante, salado, aguado o final corto)',
@@ -63,6 +64,9 @@ export function Outcome({
   )
   const o = result?.outcome
   const line = tastingLine(tasting)
+  // Able Kone (P-17 bloque D, P-107): manda el drenaje; la cata queda como texto
+  const d = result?.drain
+  const drainLine = d ? `Tiempo total ${formatClock(d.totalS)}${d.overflow ? ' y rebalsó' : ''}. ${d.why}` : null
 
   if (message || !o) {
     return (
@@ -210,6 +214,7 @@ export function Outcome({
           </Banner>
         ) : null}
         {line && o.kind === 'propose' ? <p className="t-body text-fg-2">{line}</p> : null}
+        {drainLine && o.kind === 'propose' ? <p className="t-body text-fg">{drainLine}</p> : null}
         {diffRows(o.changes).length ? (
           <RecipeParams variant="diff" rows={diffRows(o.changes).map((r) => ({ label: r.label, before: r.before, value: r.value, unit: r.unit }))} />
         ) : null}
@@ -312,6 +317,7 @@ export function Outcome({
       <p className="t-label text-fg-3">Para la próxima taza</p>
       {lead ? null : <h1 className="t-title-lg text-fg">Guardado.</h1>}
       {line && tasting?.action === 'cambiar' && o.kind !== 'no_option' ? <p className="t-body text-fg-2">{line}</p> : null}
+      {drainLine && !water ? <p className="t-body text-fg">{drainLine}</p> : null}
       {body}
     </FlowShell>
   )

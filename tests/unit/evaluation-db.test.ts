@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it } from 'vitest'
 import { BloomDB, ensureSeed, type BrewSessionRecord } from '@/lib/offline-db'
-import { createCoffee, findActiveVersion, saveBrewSession, saveEngineVersion, saveSetup } from '@/lib/library-db'
+import { createCoffee, saveBrewSession, saveSetup } from '@/lib/library-db'
+import { addLegacyVersion } from './helpers/legacy-version'
 import {
   acceptProposal,
   evaluateBrew,
@@ -12,7 +13,6 @@ import {
   revertVersion,
   unlockVersion,
 } from '@/lib/evaluation-db'
-import { generateRecipe } from '@/features/recipes/recipe-engine.legacy'
 import { kUltraSetup } from '@/features/recipes/grinders'
 import type { RatingLevel, Symptom } from '@/lib/schemas/evaluation'
 
@@ -45,8 +45,8 @@ async function setupCoffee() {
   await saveSetup(db, SETUP)
   const coffeeId = await createCoffee(db, COFFEE, 250, 10)
   const coffee = (await db.coffees.get(coffeeId))!
-  const out = generateRecipe({ method: 'v60', objective: 'equilibrado', coffee, setup: SETUP, todayISO: TODAY })
-  const v1 = await saveEngineVersion(db, { coffee, method: 'v60', objective: 'equilibrado', output: out, nowEpochMs: 20 })
+  // V1 del motor P-14.1 (borrado en el bloque D): sus params quedaron como fixture
+  const v1 = await addLegacyVersion(db, { coffee, objective: 'equilibrado', nowEpochMs: 20 })
   return { coffeeId, v1 }
 }
 
@@ -64,7 +64,6 @@ describe('evaluación de punta a punta en IndexedDB (V1 → V2 revertida → V3 
     const v2 = await acceptProposal(db, { base: r1.outcome.base, changes: r1.outcome.changes, meta: r1.outcome.meta, nowEpochMs: 30 })
     expect(await db.recipes.get(v2)).toMatchObject({ number: 2, parentVersionId: v1, params: { tempC: 92.5 }, traceability: { kind: 'historial' } })
     expect((await nextVersionFor(db, v1))?.id).toBe(v2)
-    expect((await findActiveVersion(db, coffeeId, 'v60', 'equilibrado'))?.id).toBe(v2)
 
     // V2 peor → propone volver a V1 y probar medio paso más fino. K-Ultra (P-17): 3 clics por paso,
     // medio paso = 1,5 → 2 clics (regla 4 del motor v2): 73 → 71.
@@ -164,13 +163,6 @@ describe('recetas base (seed) y motor anterior', () => {
     expect(await db.recipes.get('base-v60@1')).toMatchObject({ status: 'locked', lockedAtEpochMs: 7, createdAtEpochMs: 1 })
   })
 
-  it('una V1 del motor P-14 sin evaluar no se reutiliza; con brews evaluados sí', async () => {
-    const { coffeeId, v1 } = await setupCoffee()
-    await db.recipes.update(v1, { engineVersion: null })
-    expect(await findActiveVersion(db, coffeeId, 'v60', 'equilibrado')).toBeNull()
-    await brewAndRate(v1, 4)
-    expect((await findActiveVersion(db, coffeeId, 'v60', 'equilibrado'))?.id).toBe(v1)
-  })
 })
 
 describe('evaluación pendiente en Home', () => {
