@@ -85,7 +85,7 @@ interface MethodRow {
 /** bloom-motor §3.1 */
 export const METHOD: Record<Family, MethodRow> = {
   sifon: { ratio: [15, 18], defaultWaterG: 360, time: 'Contacto 60–90 s · total 3:00–4:00', technique: 'Doble agitación: al echar el café y antes de quitar el fuego', firstLever: 'Tiempo de contacto ±15 s', ev: 'CAMP' },
-  switch: { ratio: [14, 16], defaultWaterG: 280, time: '≈3:00', technique: 'Abierta 60 g + 60 g; cerrar; resto a 70 °C; 10 s; abrir', firstLever: 'Temperatura de la 2.ª fase', ev: 'CAMP' },
+  switch: { ratio: [14, 16], defaultWaterG: 280, time: '≈3:00', technique: 'Abierta 60 g + 60 g; cerrar; resto a 70 °C; ~30 s cerrada; abrir', firstLever: 'Temperatura de la 2.ª fase', ev: 'CAMP' },
   v60: { ratio: [14, 16.7], defaultWaterG: 300, time: '3:00–3:30', technique: '4:6: el 40 % en 2 vertidos; el 60 % en 1–3', firstLever: 'Tamaño del 1.er vertido', ev: 'CAMP' },
   aeropress: { ratio: [15, 18], defaultWaterG: 200, time: 'Infusión 1:00–2:15', technique: 'Infusión y prensa; si es concentrado, diluir al final', firstLever: 'Molienda primero, luego temperatura', ev: 'CAMP' },
 }

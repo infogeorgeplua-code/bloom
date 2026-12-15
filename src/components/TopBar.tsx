@@ -16,6 +16,8 @@ interface HomeBar {
 interface FlowBar {
   variant: 'flow'
   onBack: () => void
+  /** ✕ a la derecha: salir del flujo en cualquier paso (George, 14 dic) */
+  onClose?: () => void
   current: number
   total: number
 }
@@ -65,7 +67,11 @@ export function TopBar(props: TopBarProps) {
       <header className={cn(SHELL, props.className)}>
         <IconButton label="Volver" icon={ArrowLeft} variant="ghost" onClick={props.onBack} />
         <ProgressDots total={props.total} current={props.current} />
-        <span className="size-12" aria-hidden="true" />
+        {props.onClose ? (
+          <IconButton label="Salir" icon={X} variant="ghost" onClick={props.onClose} />
+        ) : (
+          <span className="size-12" aria-hidden="true" />
+        )}
       </header>
     )
   }

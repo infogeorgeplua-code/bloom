@@ -1,5 +1,6 @@
 'use client'
 
+import { shownWarnings } from '@/features/make-coffee/motor-recipe'
 import { useState } from 'react'
 import { ChevronDown, ChevronUp, Timer } from 'lucide-react'
 import { Banner, Button, RecipeParams, SegmentedControl, StepTimeline, TopBar, type TimelineStep } from '@/components'
@@ -108,7 +109,7 @@ export function Preview({
         </section>
       ) : null}
 
-      {p.warnings.map((w) => (
+      {shownWarnings(p.warnings).map((w) => (
         <Banner key={w} tone="warning">
           {w}
         </Banner>

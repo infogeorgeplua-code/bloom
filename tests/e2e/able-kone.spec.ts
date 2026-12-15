@@ -20,6 +20,8 @@ test.describe('P-17 bloque D · Able Kone', () => {
 
   test('Cuerpo → V60 · Able Kone → drenó a las 3:45 → propone moler más grueso (+3 clics)', async ({ page }) => {
     await page.goto('/hacer-cafe')
+    // ✕ para salir en cualquier paso (George, 14 dic)
+    await expect(page.getByRole('button', { name: 'Salir', exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Agregar café nuevo' }).click()
     await page.getByRole('radiogroup', { name: 'Tueste' }).getByRole('radio', { name: 'Medio', exact: true }).click()
     await page.getByRole('radiogroup', { name: 'Proceso' }).getByRole('radio', { name: 'Lavado' }).click()
@@ -28,7 +30,13 @@ test.describe('P-17 bloque D · Able Kone', () => {
     await page.getByRole('radio', { name: 'Cuerpo' }).click()
     await page.getByRole('button', { name: 'Siguiente' }).click()
     await page.getByRole('button', { name: /^Hario V60 · Able Kone/ }).click()
+    // El aviso interno del motor (nombra ableKoneGrindHint) no es para ti: ni en Tu receta ni en el paso 1
+    await expect(page.getByRole('button', { name: 'Preparar', exact: true })).toBeVisible()
+    await expect(page.getByText(/ableKoneGrindHint|no hay regla única/)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Salir', exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Preparar', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Listo' })).toBeVisible()
+    await expect(page.getByText(/ableKoneGrindHint|no hay regla única/)).toHaveCount(0)
     await page.getByRole('button', { name: 'Listo' }).click()
     for (let i = 0; i < 6; i++) {
       await page.clock.fastForward(60_000)
@@ -37,6 +45,7 @@ test.describe('P-17 bloque D · Able Kone', () => {
     await page.getByRole('button', { name: 'Terminar brew' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Evaluar taza' }).click()
     await expect(page.getByRole('heading', { name: '¿Qué percibes en tu café?' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Salir', exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Siguiente' }).click()
 
     // Paso 2: el drenaje del Able Kone, con el tiempo del brew propuesto y corregible

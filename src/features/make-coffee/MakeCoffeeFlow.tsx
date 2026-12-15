@@ -10,8 +10,8 @@
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { BookOpen, ChevronDown, ChevronUp, Coffee, FlaskConical, Package, PenLine, Plus, Repeat, SlidersHorizontal } from 'lucide-react'
-import { Banner, Button, ChipGrid, ListRow, RecipeParams, TextField, Toggle, TopBar, type ParamRow } from '@/components'
+import { BookOpen, ChevronDown, ChevronUp, Coffee, Package, PenLine, Plus, Repeat, SlidersHorizontal } from 'lucide-react'
+import { Banner, Button, ChipGrid, ListRow, MethodIcon, RecipeParams, TextField, Toggle, TopBar, type ParamRow } from '@/components'
 import { FlowShell } from '@/features/shell/AppShell'
 import { CoffeeRow } from '@/features/coffees/StockScreen'
 import { daysWord, todayISO } from '@/features/coffees/coffee-form'
@@ -58,7 +58,7 @@ import {
   type DraftError,
   type FlowMode,
 } from './flow'
-import { configById, configLabel, familyOfConfig, methodOfConfig, motorParams, templateFor } from './motor-recipe'
+import { configById, configLabel, familyOfConfig, methodOfConfig, motorParams, shownWarnings, templateFor } from './motor-recipe'
 
 const NONE = 'sin_registro'
 const ROAST_OPTIONS = (Object.keys(ROAST_LABEL) as RoastLevel[]).map((v) => ({ value: v, label: ROAST_LABEL[v] }))
@@ -195,6 +195,15 @@ export function MakeCoffeeFlow() {
     return () => window.removeEventListener('popstate', onPop)
   }, [])
   const back = () => (idx > 0 ? window.history.back() : router.push('/'))
+  // ✕ en cualquier paso (George, 14 dic): sale al inicio y olvida el flujo a medias
+  const exit = () => {
+    try {
+      sessionStorage.removeItem(FLOW_KEY)
+    } catch {
+      // sin sessionStorage no hay nada que olvidar
+    }
+    router.push('/')
+  }
 
   // Se guarda en cada cambio: al volver de Brew Mode se restaura (sessionStorage: no es el brew)
   useEffect(() => {
@@ -251,7 +260,7 @@ export function MakeCoffeeFlow() {
 
   if (!list) return <main className="min-h-dvh" aria-busy="true" />
 
-  const header = <TopBar variant="flow" onBack={back} current={idx + 1} total={steps.length} />
+  const header = <TopBar variant="flow" onBack={back} onClose={exit} current={idx + 1} total={steps.length} />
   const title = input ? coffeeTitle(input) : null
   const contextLine = (...parts: (string | null | undefined)[]) => <p className="t-label text-fg-3">{parts.filter(Boolean).join(' · ')}</p>
 
@@ -570,7 +579,7 @@ export function MakeCoffeeFlow() {
               {top.map((r) => (
                 <ListRow
                   key={r.configId}
-                  thumb={<Coffee size={24} strokeWidth={1.5} aria-hidden="true" />}
+                  thumb={<ConfigIcon configId={r.configId} />}
                   title={configLabel(r.configId)}
                   subtitle={profile ? configReason(profile, r.configId, input, reasonText(r.reason)) : reasonText(r.reason)}
                   onClick={() => pickConfig(r.configId)}
@@ -587,7 +596,7 @@ export function MakeCoffeeFlow() {
             <ul className="m-0 flex list-none flex-col p-0">
               {experimental.map((x) => (
                 <li key={x.configId} className="flex flex-col">
-                  <ListRow thumb={<FlaskConical size={24} strokeWidth={1.5} aria-hidden="true" />} title={configLabel(x.configId)} onClick={() => pickConfig(x.configId)} />
+                  <ListRow thumb={<ConfigIcon configId={x.configId} />} title={configLabel(x.configId)} onClick={() => pickConfig(x.configId)} />
                   <p className="t-caption pt-1 pb-3 text-fg-2">
                     No es de las recomendadas para {PROFILE_LABEL[profile].toLowerCase()}: tu cata manda.
                     {x.bestFor.length ? ` Con este método rinde mejor en ${x.bestFor.map((p) => PROFILE_LABEL[p].toLowerCase()).join(' o ')}.` : null}
@@ -681,7 +690,7 @@ export function MakeCoffeeFlow() {
         </section>
       )}
 
-      {params.warnings.map((w) => (
+      {shownWarnings(params.warnings).map((w) => (
         <Banner key={w} tone="warning">
           {w}
         </Banner>
@@ -734,4 +743,10 @@ function readSnapshot(): FlowSnapshot | null {
   } catch {
     return null
   }
+}
+
+/** Dibujo del método de cada configuración (George, 14 dic); sin método conocido, la taza de Lucide */
+function ConfigIcon({ configId }: { configId: string }) {
+  const m = methodOfConfig(configId)
+  return m ? <MethodIcon method={m} /> : <Coffee size={24} strokeWidth={1.5} aria-hidden="true" />
 }

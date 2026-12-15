@@ -1,13 +1,13 @@
 import v60Dripper from '@/assets/illustrations/v60-dripper.svg'
 import v60Filtro from '@/assets/illustrations/v60-filtro.svg'
 import { cn } from '@/lib/cn'
+import { MethodIcon } from './MethodIcon'
 
 /** Next entrega `{ src }`; Vite (tests) entrega la URL como texto */
 const assetSrc = (asset: unknown): string =>
   typeof asset === 'string' ? asset : (asset as { src: string }).src
 
-/** sifon: placeholder hasta tener su SVG (P-31) */
-export type IllustratedMethod = 'v60' | 'aeropress' | 'espresso' | 'sifon'
+export type IllustratedMethod = 'v60' | 'aeropress' | 'espresso' | 'sifon' | 'switch'
 
 export interface MethodIllustrationProps {
   method: IllustratedMethod
@@ -18,7 +18,8 @@ export interface MethodIllustrationProps {
  * Dibujo lineal del método (DS §3.27). Decorativo: aria-hidden. Caja de 126 × 94 (hero de Home).
  * V60: los dos grupos exportados de Figma (`Illustration/V60`, nodo 16:1021) en su posición original.
  * TODO(ds-pendiente): P-08 — los SVG exportados traen el color fijo (no `currentColor`) y vienen
- * en dos grupos; falta exportarlos como un solo SVG simplificado. Faltan AeroPress y Espresso.
+ * en dos grupos; falta exportarlos como un solo SVG simplificado. AeroPress, Espresso, sifón y Switch
+ * usan el dibujo lineal de `MethodIcon` escalado (George, 14 dic) hasta que Figma tenga los suyos.
  */
 export function MethodIllustration({ method, className }: MethodIllustrationProps) {
   return (
@@ -41,7 +42,7 @@ export function MethodIllustration({ method, className }: MethodIllustrationProp
           </span>
         </>
       ) : (
-        <span className="absolute inset-0 rounded-chip border border-dashed border-line" />
+        <MethodIcon method={method} size={94} strokeWidth={0.45} className="absolute inset-0 m-auto text-fg-2" />
       )}
     </span>
   )

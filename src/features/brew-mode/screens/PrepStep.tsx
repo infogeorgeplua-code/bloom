@@ -1,4 +1,5 @@
 import { ListChecks } from 'lucide-react'
+import { shownWarnings } from '@/features/make-coffee/motor-recipe'
 import { Banner, Button, RecipeParams, TopBar } from '@/components'
 import { StepProgress } from './StepProgress'
 import { formatNumber, formatRatio } from '@/lib/format'
@@ -84,7 +85,7 @@ export function PrepStep({
       {first && !filterLine ? <GearHeadline recipe={gearRecipe} /> : null}
       {/* Avisos de la receta ("requiere calibración"), antes en la vista previa */}
       {first
-        ? p.warnings.map((w) => (
+        ? shownWarnings(p.warnings).map((w) => (
             <Banner key={w} tone="warning">
               {w}
             </Banner>

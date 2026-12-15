@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { BookOpen, Coffee, Package, Pencil, Plus } from 'lucide-react'
-import { Banner, Button, Chip, ChipGrid, ListRow, RecipeParams, TopBar, type ParamRow } from '@/components'
+import { Banner, Button, Chip, ChipGrid, ListRow, MethodIcon, RecipeParams, TopBar, type ParamRow } from '@/components'
 import { FlowShell } from '@/features/shell/AppShell'
 import { CoffeeRow } from '@/features/coffees/StockScreen'
 import { inStock, type CoffeeSummary } from '@/features/inventory/library'
@@ -141,7 +141,7 @@ export function OtherRecipesScreen() {
   if (!list) return <main className="min-h-dvh" aria-busy="true" />
 
   const available = inStock(list)
-  const header = <TopBar variant="flow" onBack={back} current={step} total={4} />
+  const header = <TopBar variant="flow" onBack={back} onClose={() => router.push('/')} current={step} total={4} />
 
   // 1 · Café
   if (step === 1) {
@@ -261,7 +261,7 @@ export function OtherRecipesScreen() {
               .map((r) => (
                 <ListRow
                   key={r.id}
-                  thumb={<BookOpen size={24} strokeWidth={1.5} aria-hidden="true" />}
+                  thumb={<MethodIcon method={r.method} />}
                   title={r.name}
                   subtitle={[r.origin ? ORIGIN_TEXT[r.origin] : null, r.author?.name].filter(Boolean).join(' · ')}
                   onClick={() => {

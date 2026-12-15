@@ -139,7 +139,8 @@ export function EvaluationScreen() {
 
   const { recipe, session } = loaded
   const meta = `${recipe.name} · V${recipe.number}`
-  const stepBar = (current: number, onBack: () => void) => <TopBar variant="flow" current={current} total={3} onBack={onBack} />
+  // ✕ en cualquier paso: la evaluación queda pendiente ("Cata pendiente" en el Home) y se retoma donde quedó
+  const stepBar = (current: number, onBack: () => void) => <TopBar variant="flow" current={current} total={3} onBack={onBack} onClose={home} />
 
   // ── Paso 1 · ¿Qué percibes en tu café? ──
   if (phase === 'perfil') {
@@ -425,7 +426,7 @@ export function EvaluationScreen() {
       onHome={home}
       onSetup={() => router.push('/setup')}
       lead={summary}
-      header={<TopBar variant="flow" current={3} total={3} onBack={home} />}
+      header={<TopBar variant="flow" current={3} total={3} onBack={home} onClose={home} />}
     />
   )
 }

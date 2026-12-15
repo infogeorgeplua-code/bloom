@@ -264,10 +264,21 @@ export function motorParams(out: EngineOutput, meta: MotorMeta): RecipeParams {
     steps,
     totalMinS: template?.params.totalMinS ?? null,
     totalMaxS: template?.params.totalMaxS ?? null,
-    warnings: [...templateWarnings, ...out.warnings],
+    warnings: shownWarnings([...templateWarnings, ...out.warnings]),
     motor: meta,
   }
 }
 
 /** Texto de tiempo y técnica del método (motor §3.1), para la pantalla de la receta */
 export const methodSummary = (family: Family) => ({ time: METHOD[family].time, technique: METHOD[family].technique })
+
+/**
+ * Avisos del motor que no son para ti (George, 14 dic): el de Able Kone nombra una función del código y pide
+ * la Bookoo; desde el bloque D la evaluación pregunta el tiempo de drenaje (P-107). Se quitan al generar la
+ * receta y también al mostrar versiones ya guardadas que lo traen.
+ */
+const INTERNAL_WARNING = /^Able Kone: no hay regla única/
+
+export function shownWarnings(warnings: readonly string[]): string[] {
+  return warnings.filter((w) => !INTERNAL_WARNING.test(w))
+}

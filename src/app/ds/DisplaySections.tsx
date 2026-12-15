@@ -74,11 +74,13 @@ export function HomeSections() {
         </State>
       </Section>
 
-      <Section name="MethodIllustration" note="Dibujo lineal, 126 × 94, decorativo. V60 exportado de Figma; AeroPress y Espresso pendientes (P-08).">
-        <State label="V60 · AeroPress · Espresso" row>
+      <Section name="MethodIllustration" note="Dibujo lineal, 126 × 94, decorativo. V60 exportado de Figma; los demás, dibujo lineal de MethodIcon (P-08).">
+        <State label="V60 · AeroPress · Espresso · Sifón · Switch" row>
           <MethodIllustration method="v60" />
           <MethodIllustration method="aeropress" />
           <MethodIllustration method="espresso" />
+          <MethodIllustration method="sifon" />
+          <MethodIllustration method="switch" />
         </State>
       </Section>
     </>
