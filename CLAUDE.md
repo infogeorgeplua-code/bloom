@@ -114,7 +114,7 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 ## Estado del proyecto (actualizado 15 dic 2026)
 **En producción:** https://www.bloomcoffe.com. Vercel despliega solo desde `main` en GitHub `infogeorgeplua-code/bloom`. Supabase: proyecto `sedzxryrkljrzosadfid`, migraciones en `supabase/migrations/` (init, p15_recetas_v2, p15b_servicio, p17_motor_v2 y p18_brew_review aplicadas; la de P-18 el 14 dic, con respaldo `supabase/backups/2026-12-14-antes-de-p18-*` y OK de George). Hay proyectos duplicados en Vercel: George debe confirmar cuál tiene el dominio (probablemente `bloom-iz3x`) antes de borrar alguno.
 
-**Último commit:** "Bloom P-17 bloque C: agua v3 con Splendor + Panna predeterminada, Epsom y D-37 (George, 14 dic)" (`f3790fc`), en `main` y en vivo.
+**Último commit:** "Bloom P-19 bloque C: Brew Mode con báscula, tara automática, vertidos y retiro del gotero (George, 15 dic)" (`f01b9f3`), en `main` y en vivo (deploy de producción READY, revisado el 16 dic).
 
 **Historial de entregas**
 | Commit | Entrega |
@@ -134,7 +134,7 @@ Versiones fijadas en `docs/SDD.md` §1.1 (`save-exact`). No actualizar ni cambia
 | `e67ac85` | P-17 bloque D: Able Kone ajusta la molienda por el drenaje (P-107), motor P-14.1 borrado (P-74) (14 dic) |
 | `f3790fc` | P-17 bloque C: agua v3 (Splendor + Panna predeterminada, Splendor + Epsom, Tesalia retirada), D-37 en la evaluación, seed 3 (14 dic) |
 | `4692348` | P-19 bloques A y B: lógica de la Bookoo (copia exacta + 165 chequeos), 8 trazas del spike, conexión por Web Bluetooth, chip y Mi equipo → Báscula (15 dic) |
-| (este) | P-19 bloque C: Brew Mode con báscula (anillo de tres zonas de George), tara automática, vertidos y retiro del gotero en el resumen, Dexie v6, navegación sin recargas (15 dic) |
+| `f01b9f3` | P-19 bloque C: Brew Mode con báscula (anillo de tres zonas de George), tara automática, vertidos y retiro del gotero en el resumen, Dexie v6, navegación sin recargas (15 dic) |
 
 **Qué existe hoy**
 - Home, Hacer café ("¿Qué receta preparas?": Recomendado + Otras recetas + objetivos), Ver receta, vista previa, Brew Mode, resumen y evaluación, Servir, Setup (molino, agua, termómetro, sifón, **Mi equipo**), inventario local de bolsas.

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spike Bookoo · Bloom P-19</title>
+<!--
+  P-19 · Spike de la Bookoo Themis Mini. Sin dependencias.
+  Dónde va: public/spike/bookoo.html → se abre en https://<tu-preview>.vercel.app/spike/bookoo.html desde Chrome Android.
+  Web Bluetooth exige HTTPS (o localhost) y un toque del usuario para abrir el selector.
+  Qué mide: nombre anunciado, servicios, firmware (si lo expone), Hz real, bytes de signo, standby, notificaciones en FF12,
+  reconexión sin selector, qué pasa con la pantalla apagada. Exporta trazas JSON para los tests (modo báscula simulada).
+  Se borra del repo (o queda tras un flag de desarrollo) antes de salir al aire.
+-->
+<style>
+  :root { color-scheme: dark; --bg:#141210; --card:#1e1b18; --line:#2f2a25; --text:#f2ece4; --muted:#a89d90; --accent:#d9a066; --ok:#7bc47f; --bad:#e07a6a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 15px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--text); padding:16px 16px 64px; }
+  h1 { font-size:18px; margin:0 0 4px; } h2 { font-size:14px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:24px 0 8px; }
+  p { margin:4px 0; color:var(--muted); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin:8px 0; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  button { font:inherit; min-height:48px; padding:0 16px; border-radius:10px; border:1px solid var(--line); background:#2a2520; color:var(--text); }
+  button.primary { background:var(--accent); color:#1a1410; border:0; font-weight:600; }
+  button:disabled { opacity:.4; }
+  .big { font: 600 44px/1.1 ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  .grid { display:grid; grid-template-columns: repeat(2, 1fr); gap:8px; }
+  .k { color:var(--muted); font-size:12px; } .v { font: 600 17px ui-monospace, monospace; }
+  pre { white-space:pre-wrap; word-break:break-all; font:12px/1.4 ui-monospace, monospace; max-height:260px; overflow:auto; margin:0; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); }
+  input { font:inherit; min-height:44px; padding:0 10px; border-radius:10px; border:1px solid var(--line); background:#111; color:var(--text); flex:1; }
+  ol { padding-left:20px; color:var(--muted); } li { margin:6px 0; }
+</style>
+</head>
+<body>
+<h1>Spike · Bookoo Themis Mini</h1>
+<p id="env"></p>
+
+<div class="card">
+  <div class="row">
+    <button class="primary" id="btnConnect">Conectar báscula</button>
+    <button id="btnReconnect" disabled>Reconectar (sin selector)</button>
+    <button id="btnDisconnect" disabled>Desconectar</button>
+  </div>
+  <p><label><input type="checkbox" id="acceptAll" style="flex:0;min-height:auto"> Mostrar todos los dispositivos (si no aparece con el filtro)</label></p>
+  <p id="status">Desconectada</p>
+</div>
+
+<div class="card">
+  <div class="big" id="weight">— g</div>
+  <div class="grid" style="margin-top:8px">
+    <div><div class="k">Caudal (báscula)</div><div class="v" id="flow">—</div></div>
+    <div><div class="k">Batería</div><div class="v" id="battery">—</div></div>
+    <div><div class="k">Hz (mediana)</div><div class="v" id="hz">—</div></div>
+    <div><div class="k">Intervalo p95</div><div class="v" id="p95">—</div></div>
+    <div><div class="k">Paquetes · errores</div><div class="v" id="counts">0 · 0</div></div>
+    <div><div class="k">ms de la báscula</div><div class="v" id="scaleMs">—</div></div>
+    <div><div class="k">Bytes de signo vistos</div><div class="v" id="signs">—</div></div>
+    <div><div class="k">Standby crudo (mín–máx)</div><div class="v" id="standby">—</div></div>
+  </div>
+</div>
+
+<h2>Comandos</h2>
+<div class="card">
+  <div class="row">
+    <button data-cmd="01">Tara</button>
+    <button data-cmd="07">Tara + timer</button>
+    <button data-cmd="04">Start</button>
+    <button data-cmd="05">Stop</button>
+    <button data-cmd="06">Reset</button>
+    <button data-cmd="03" data-d2="1e">Autoapagado 30 min</button>
+    <button data-cmd="03" data-d2="05">Autoapagado 5 min</button>
+    <button data-cmd="08" data-d2="01">Suavizado on</button>
+    <button data-cmd="08" data-d2="00">Suavizado off</button>
+    <button data-cmd="25" data-warn="1">Mantener despierta (0x25 · ≥ V1.4.3)</button>
+  </div>
+  <p>Escribe cómo: <span id="writeMode">—</span></p>
+</div>
+
+<h2>Traza</h2>
+<div class="card">
+  <div class="row"><input id="traceName" placeholder="nombre: v60-simpo, tara, signo, retiro-gotero…"></div>
+  <div class="row" style="margin-top:8px">
+    <button id="btnRec">Grabar</button>
+    <button id="btnStop" disabled>Parar y descargar</button>
+    <button id="btnSummary">Descargar resumen</button>
+  </div>
+  <p id="recInfo"></p>
+</div>
+
+<h2>Prueba guiada</h2>
+<div class="card">
+  <ol>
+    <li><b>Nombre y servicios.</b> Conecta. Anota el nombre y si aparece "Device Information" con firmware (abajo, en GATT).</li>
+    <li><b>Frecuencia.</b> Deja la báscula quieta 30 s. Anota Hz y p95.</li>
+    <li><b>Signo.</b> Pon la taza, toca Tara y retírala (peso negativo). Anota los bytes de signo vistos. Graba la traza "signo".</li>
+    <li><b>Tara y tara + timer.</b> En modo peso y en modo tiempo de la báscula. ¿Qué hace cada una?</li>
+    <li><b>Standby.</b> Mira si "Standby crudo" baja con el tiempo (cuenta regresiva) o queda fijo (duración). Prueba Autoapagado 5 y 30.</li>
+    <li><b>Brew real.</b> Graba "v60-…" de principio a fin, incluido retirar el V60 al terminar el drenaje.</li>
+    <li><b>AeroPress.</b> Graba "aeropress-presion": cuánto sube el peso al presionar.</li>
+    <li><b>Ocupada.</b> Con la app Bookoo conectada, intenta conectar desde aquí. ¿Aparece en el selector?</li>
+    <li><b>Apagado.</b> Conectado, apaga la báscula y enciéndela. Toca "Reconectar (sin selector)". ¿Funciona?</li>
+    <li><b>Pantalla.</b> Bloquea el teléfono 20 s y vuelve. Mira el log: ¿siguió llegando peso? ¿se desconectó?</li>
+    <li><b>Mantener despierta.</b> Solo si tu firmware es V1.4.3 o superior (míralo en la app Bookoo).</li>
+  </ol>
+</div>
+
+<h2>GATT</h2>
+<div class="card"><pre id="gatt">—</pre></div>
+<h2>Log</h2>
+<div class="card"><pre id="log"></pre></div>
+
+<script>
+const SERVICE = 0x0ffe, WEIGHT = 0xff11, CMD = 0xff12;
+const $ = (id) => document.getElementById(id);
+const hex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join(' ');
+const xor = (u8, end) => { let x = 0; for (let i = 0; i < end; i++) x ^= u8[i]; return x; };
+const t0 = performance.now();
+const now = () => Math.round(performance.now() - t0);
+
+let device = null, cmdChar = null, weightChar = null, writeWithResponse = true;
+let packets = 0, errors = 0, intervals = [], lastArrival = null;
+const signsSeen = new Set(); let standbyMin = Infinity, standbyMax = -Infinity;
+let recording = null; let hidden = false, hiddenPackets = 0;
+const summary = { startedAt: new Date().toISOString(), userAgent: navigator.userAgent, name: null, id: null, services: [], firmware: null, hz: null, p95ms: null, signBytes: [], standbyRaw: null, otherPacketTypes: {}, disconnects: [], notes: [] };
+
+function log(msg) { const el = $('log'); el.textContent = `${(now()/1000).toFixed(2)}s  ${msg}\n` + el.textContent.slice(0, 8000); }
+function setStatus(s, cls = '') { $('status').textContent = s; $('status').className = cls; }
+
+$('env').textContent = [
+  'bluetooth' in navigator ? 'Web Bluetooth: sí' : 'Web Bluetooth: NO',
+  window.isSecureContext ? 'HTTPS: sí' : 'HTTPS: NO',
+  'wakeLock' in navigator ? 'Wake Lock: sí' : 'Wake Lock: no',
+  'getDevices' in (navigator.bluetooth || {}) ? 'getDevices: expuesto' : 'getDevices: no',
+].join(' · ');
+if (navigator.bluetooth?.getAvailability) navigator.bluetooth.getAvailability().then((a) => log(`Bluetooth disponible: ${a}`));
+
+async function pick() {
+  const opts = $('acceptAll').checked
+    ? { acceptAllDevices: true, optionalServices: [SERVICE, 'device_information', 'battery_service'] }
+    : { filters: [{ services: [SERVICE] }, { namePrefix: 'BOOKOO' }, { namePrefix: 'Bookoo' }], optionalServices: [SERVICE, 'device_information', 'battery_service'] };
+  try {
+    device = await navigator.bluetooth.requestDevice(opts);
+  } catch (e) { log(`Selector: ${e.name} · ${e.message}`); setStatus(e.name === 'NotFoundError' ? 'Selector cerrado' : `${e.name}: ${e.message}`, 'bad'); return; }
+  summary.name = device.name; summary.id = device.id;
+  log(`Elegida: "${device.name}" · id ${device.id}`);
+  device.addEventListener('gattserverdisconnected', () => {
+    summary.disconnects.push({ t: now(), hidden }); log('gattserverdisconnected'); setStatus('Desconectada', 'bad');
+    $('btnReconnect').disabled = false;
+  });
+  await connect();
+}
+
+async function connect() {
+  setStatus('Conectando…');
+  const tStart = performance.now();
+  try {
+    const server = await device.gatt.connect();
+    log(`GATT conectado en ${Math.round(performance.now() - tStart)} ms`);
+    await describe(server);
+    const svc = await server.getPrimaryService(SERVICE);
+    weightChar = await svc.getCharacteristic(WEIGHT);
+    cmdChar = await svc.getCharacteristic(CMD);
+    writeWithResponse = !!cmdChar.properties.write;
+    $('writeMode').textContent = cmdChar.properties.write ? 'write (con respuesta)' : cmdChar.properties.writeWithoutResponse ? 'write sin respuesta' : 'NO ESCRIBIBLE';
+    weightChar.addEventListener('characteristicvaluechanged', onWeight);
+    await weightChar.startNotifications();
+    if (cmdChar.properties.notify || cmdChar.properties.indicate) {
+      cmdChar.addEventListener('characteristicvaluechanged', onCmdNotify);
+      await cmdChar.startNotifications();
+      log('FF12 también notifica: suscrito');
+    }
+    setStatus(`Conectada · ${device.name ?? 'sin nombre'}`, 'ok');
+    $('btnReconnect').disabled = true; $('btnDisconnect').disabled = false;
+  } catch (e) { log(`Conexión: ${e.name} · ${e.message}`); setStatus(`${e.name}: ${e.message}`, 'bad'); $('btnReconnect').disabled = false; }
+}
+
+async function describe(server) {
+  const lines = [];
+  try {
+    for (const s of await server.getPrimaryServices()) {
+      lines.push(`Servicio ${s.uuid}`); summary.services.push(s.uuid);
+      for (const c of await s.getCharacteristics()) {
+        const p = Object.entries(c.properties.toJSON ? c.properties.toJSON() : {}).filter(([, v]) => v).map(([k]) => k);
+        const props = p.length ? p : ['read','write','writeWithoutResponse','notify','indicate'].filter((k) => c.properties[k]);
+        lines.push(`  ${c.uuid}  [${props.join(', ')}]`);
+        if (s.uuid.startsWith('0000180a') && c.properties.read) {
+          try { const v = new TextDecoder().decode(await c.readValue()); lines.push(`    = "${v}"`); if (c.uuid.startsWith('00002a26')) summary.firmware = v; } catch (e) { lines.push(`    (no se pudo leer: ${e.name})`); }
+        }
+      }
+    }
+  } catch (e) { lines.push(`(listado incompleto: ${e.name} · ${e.message})`); }
+  $('gatt').textContent = lines.join('\n');
+}
+
+function onWeight(ev) {
+  const dv = ev.target.value; const b = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+  const t = performance.now();
+  if (lastArrival !== null) { intervals.push(t - lastArrival); if (intervals.length > 600) intervals.shift(); }
+  lastArrival = t; packets++; if (hidden) hiddenPackets++;
+  if (recording) recording.packets.push([Math.round(t - recording.t0), hex(b)]);
+  const valid = b.length === 20 && b[0] === 0x03 && b[1] === 0x0b && xor(b, 19) === b[19];
+  if (!valid) { errors++; log(`Paquete raro (${b.length} B): ${hex(b)}`); updateCounts(); return; }
+  const grams = ((b[7] << 16) | (b[8] << 8) | b[9]) / 100;
+  const flow = ((b[11] << 8) | b[12]) / 100;
+  signsSeen.add(`0x${b[6].toString(16).padStart(2, '0')}`);
+  const sb = (b[14] << 8) | b[15]; standbyMin = Math.min(standbyMin, sb); standbyMax = Math.max(standbyMax, sb);
+  $('weight').textContent = `${b[6] === 0x2d ? '−' : ''}${grams.toFixed(1).replace('.', ',')} g`;
+  $('flow').textContent = `${flow.toFixed(2).replace('.', ',')} g/s (signo 0x${b[10].toString(16)})`;
+  $('battery').textContent = `${b[13]} %`;
+  $('scaleMs').textContent = String((b[2] << 16) | (b[3] << 8) | b[4]);
+  $('signs').textContent = [...signsSeen].join(' ');
+  $('standby').textContent = `${standbyMin}–${standbyMax}`;
+  if (packets % 10 === 0) updateRate();
+  updateCounts();
+}
+
+function onCmdNotify(ev) {
+  const dv = ev.target.value; const b = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+  const type = `0x${(b[1] ?? 0).toString(16).padStart(2, '0')}`;
+  summary.otherPacketTypes[type] = (summary.otherPacketTypes[type] ?? 0) + 1;
+  if (recording) recording.cmdNotifications.push([Math.round(performance.now() - recording.t0), hex(b)]);
+  log(`FF12 notifica: ${hex(b)}`);
+}
+
+function updateRate() {
+  if (intervals.length < 5) return;
+  const s = [...intervals].sort((a, b) => a - b);
+  const med = s[Math.floor(s.length / 2)], p95 = s[Math.floor(s.length * 0.95)];
+  summary.hz = Math.round(1000 / med * 10) / 10; summary.p95ms = Math.round(p95);
+  $('hz').textContent = `${summary.hz} Hz`; $('p95').textContent = `${summary.p95ms} ms`;
+}
+function updateCounts() { $('counts').textContent = `${packets} · ${errors}`; }
+
+async function send(cmd, d2 = 0, d3 = 0) {
+  if (!cmdChar) return log('Sin conexión');
+  const u8 = new Uint8Array([0x03, 0x0a, cmd, d2, d3, 0]); u8[5] = xor(u8, 5);
+  try {
+    if (writeWithResponse && cmdChar.writeValueWithResponse) await cmdChar.writeValueWithResponse(u8);
+    else if (cmdChar.writeValueWithoutResponse) await cmdChar.writeValueWithoutResponse(u8);
+    else await cmdChar.writeValue(u8);
+    log(`→ ${hex(u8)}`);
+    if (recording) recording.commands.push([Math.round(performance.now() - recording.t0), hex(u8)]);
+  } catch (e) { log(`Error al escribir ${hex(u8)}: ${e.name} · ${e.message}`); }
+}
+
+document.querySelectorAll('[data-cmd]').forEach((btn) => btn.addEventListener('click', () => {
+  if (btn.dataset.warn && !confirm('0x25 solo existe desde V1.4.3. En otra versión el byte puede significar otra cosa. ¿Tu firmware es V1.4.3 o superior?')) return;
+  send(parseInt(btn.dataset.cmd, 16), parseInt(btn.dataset.d2 ?? '0', 16), parseInt(btn.dataset.d3 ?? '0', 16));
+}));
+
+$('btnConnect').addEventListener('click', pick);
+$('btnReconnect').addEventListener('click', () => device ? connect() : pick());
+$('btnDisconnect').addEventListener('click', () => { device?.gatt?.disconnect(); $('btnDisconnect').disabled = true; });
+
+$('btnRec').addEventListener('click', () => {
+  recording = { name: $('traceName').value.trim() || 'traza', device: device?.name ?? null, startedAt: new Date().toISOString(), t0: performance.now(), packets: [], commands: [], cmdNotifications: [] };
+  $('btnRec').disabled = true; $('btnStop').disabled = false; $('recInfo').textContent = `Grabando "${recording.name}"…`;
+});
+$('btnStop').addEventListener('click', () => {
+  const r = recording; recording = null; $('btnRec').disabled = false; $('btnStop').disabled = true;
+  const out = { format: 'bloom-scale-trace/1', ...r, t0: undefined, note: 'packets: [ms desde el inicio, hex]. Se reproducen con la báscula simulada.' };
+  download(`bookoo-${r.name}-${Date.now()}.json`, out);
+  $('recInfo').textContent = `"${r.name}": ${r.packets.length} paquetes, ${r.commands.length} comandos.`;
+});
+$('btnSummary').addEventListener('click', () => {
+  updateRate();
+  summary.signBytes = [...signsSeen]; summary.standbyRaw = { min: standbyMin, max: standbyMax };
+  summary.packets = packets; summary.checksumErrors = errors; summary.hiddenPackets = hiddenPackets;
+  download(`bookoo-resumen-${Date.now()}.json`, summary);
+});
+function download(name, obj) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' }));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+document.addEventListener('visibilitychange', () => {
+  hidden = document.visibilityState === 'hidden';
+  if (hidden) { hiddenPackets = 0; log('Pantalla oculta'); }
+  else log(`Visible de nuevo · paquetes recibidos oculta: ${hiddenPackets} · conectada: ${device?.gatt?.connected ?? false}`);
+});
+</script>
+</body>
+</html>
